@@ -106,19 +106,21 @@ describe('GET /projects', () => {
 
 describe('POST /projects', () => {
   test('rejects a missing or blank title with a validation error', async () => {
-    const res = await request(app).post('/api/projects').send({ title: '  ' });
+    const agent = await authenticatedAdmin();
+    const res = await agent.post('/api/projects').send({ title: '  ' });
     expect(res.status).toBe(400);
     expect(res.body.error.code).toBe('VALIDATION_ERROR');
   });
 
   test('creates the first project with projectId=1 and creates an empty board', async () => {
+    const agent = await authenticatedAdmin();
     const payload = {
       title: 'First Project',
       description: 'First description',
       lead: 'Lead Dev',
     };
 
-    const res = await request(app).post('/projects').send(payload);
+    const res = await agent.post('/projects').send(payload);
     expect(res.status).toBe(201);
     expect(res.body.projectId).toBe(1);
     expect(res.body.title).toBe('First Project');
@@ -131,8 +133,9 @@ describe('POST /projects', () => {
 
   test('auto-increments projectId when projects already exist', async () => {
     await seedProject({ projectId: 5 });
+    const agent = await authenticatedAdmin();
 
-    const res = await request(app).post('/projects').send({
+    const res = await agent.post('/projects').send({
       title: 'Next Project',
       description: 'Next description',
       lead: 'Lead Dev 2',
@@ -176,6 +179,7 @@ describe('POST /projects', () => {
 
   test('rolls back project creation and returns 500 when board creation fails', async () => {
     const createBoardSpy = jest.spyOn(projectRepository, 'createBoard').mockRejectedValueOnce(new Error('Board creation failed'));
+    const agent = await authenticatedAdmin();
 
     const payload = {
       title: 'Rollback Project',
@@ -184,7 +188,7 @@ describe('POST /projects', () => {
     };
 
     try {
-      const res = await request(app).post('/projects').send(payload);
+      const res = await agent.post('/projects').send(payload);
       expect(res.status).toBe(500);
       expect(res.body).toEqual({
         success: false,
@@ -206,8 +210,9 @@ describe('DELETE /projects/:id', () => {
   test('deletes a project and its board, returns 200', async () => {
     await seedProject({ projectId: 10 });
     await seedBoard({ projectId: 10 });
+    const agent = await authenticatedAdmin();
 
-    const res = await request(app).delete('/projects/10');
+    const res = await agent.delete('/projects/10');
     expect(res.status).toBe(200);
     expect(res.body.message).toContain('deleted successfully');
 
@@ -216,7 +221,8 @@ describe('DELETE /projects/:id', () => {
   });
 
   test('returns 404 when the project does not exist', async () => {
-    const res = await request(app).delete('/projects/9999');
+    const agent = await authenticatedAdmin();
+    const res = await agent.delete('/projects/9999');
     expect(res.status).toBe(404);
     expect(res.body.error.message).toContain('not found');
   });

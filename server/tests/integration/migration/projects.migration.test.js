@@ -24,6 +24,9 @@ const createAuthenticatedAgent = async (user) => {
   return agent;
 };
 
+const createProjectAdminAgent = async () =>
+  createAuthenticatedAgent(await createUser('Project Admin', ['admin']));
+
 const createProject = async (overrides = {}) => Project.create({
   projectId: 1,
   title: 'Migration Project',
@@ -50,7 +53,8 @@ afterAll(async () => {
 describe('projects feature migration integration', () => {
   describe('project routes and frontend API contract', () => {
     test('creates a project and board, then serves canonical and legacy list shapes', async () => {
-      const created = await request(app)
+      const agent = await createProjectAdminAgent();
+      const created = await agent
         .post('/api/projects')
         .send({ title: 'New Migration Project', description: 'Created through feature routes' })
         .expect(201);
@@ -71,12 +75,13 @@ describe('projects feature migration integration', () => {
     });
 
     test('rolls project creation back when board creation fails', async () => {
+      const agent = await createProjectAdminAgent();
       const createBoard = jest.spyOn(projectRepository, 'createBoard').mockRejectedValueOnce(new Error('board write failed'));
       try {
-        await request(app).post('/api/projects').send({ title: 'Rollback Project' }).expect(500);
+        await agent.post('/api/projects').send({ title: 'Rollback Project' }).expect(500);
         expect(await Project.countDocuments()).toBe(0);
         expect(await ProjectBoard.countDocuments()).toBe(0);
-        const nextProject = await request(app).post('/api/projects').send({ title: 'After Rollback' }).expect(201);
+        const nextProject = await agent.post('/api/projects').send({ title: 'After Rollback' }).expect(201);
         expect(nextProject.body.data.projectId).toBe(1);
       } finally {
         createBoard.mockRestore();
@@ -84,11 +89,12 @@ describe('projects feature migration integration', () => {
     });
 
     test('rolls project and board deletion back together when board deletion fails', async () => {
+      const agent = await createProjectAdminAgent();
       await createProject();
       await ProjectBoard.create({ projectId: 1, tasks: [] });
       const deleteBoard = jest.spyOn(projectRepository, 'deleteBoard').mockRejectedValueOnce(new Error('board delete failed'));
       try {
-        await request(app).delete('/api/projects/1').expect(500);
+        await agent.delete('/api/projects/1').expect(500);
         expect(await Project.findOne({ projectId: 1 })).not.toBeNull();
         expect(await ProjectBoard.findOne({ projectId: 1 })).not.toBeNull();
       } finally {
@@ -97,11 +103,12 @@ describe('projects feature migration integration', () => {
     });
 
     test('deletes a project and its board and reports missing projects', async () => {
+      const agent = await createProjectAdminAgent();
       await createProject();
       await ProjectBoard.create({ projectId: 1, tasks: [] });
       await ProjectBoard.create({ projectId: 2, tasks: [] });
 
-      const deleted = await request(app).delete('/api/projects/1').expect(200);
+      const deleted = await agent.delete('/api/projects/1').expect(200);
       expect(deleted.body).toMatchObject({
         success: true,
         data: { message: 'Project and project board deleted successfully' },
@@ -110,15 +117,16 @@ describe('projects feature migration integration', () => {
       expect(await ProjectBoard.findOne({ projectId: 1 })).toBeNull();
       expect(await ProjectBoard.findOne({ projectId: 2 })).not.toBeNull();
 
-      const missing = await request(app).delete('/api/projects/999').expect(404);
+      const missing = await agent.delete('/api/projects/999').expect(404);
       expect(missing.body.error.code).toBe('NOT_FOUND');
 
-      const invalid = await request(app).delete('/api/projects/1.5').expect(400);
+      const invalid = await agent.delete('/api/projects/1.5').expect(400);
       expect(invalid.body.error.code).toBe('VALIDATION_ERROR');
     });
 
     test('rejects project creation without a non-empty title', async () => {
-      const response = await request(app)
+      const agent = await createProjectAdminAgent();
+      const response = await agent
         .post('/api/projects')
         .send({ title: '   ' })
         .expect(400);
