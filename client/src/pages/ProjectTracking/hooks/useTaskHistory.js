@@ -9,7 +9,7 @@ const useTaskHistory = (taskId) => {
         
         try {
             const response = await apiClient.get(`/projects/tasks/${taskId}/history`);
-            return response.data;
+            return response.data.data ?? response.data;
         } catch (error) {
             console.error('Error fetching task history:', error.response?.data || error.message);
             throw error;

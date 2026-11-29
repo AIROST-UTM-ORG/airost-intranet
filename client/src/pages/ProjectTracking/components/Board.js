@@ -18,7 +18,7 @@ const Board = () => {
 
     const getProjectBoard = async () => {
         const response = await apiClient.get(`/projects/tracking/${projectId}`);
-        return response.data;
+        return response.data.data ?? response.data;
     };
 
     const { data: projectBoard } = useQuery({
