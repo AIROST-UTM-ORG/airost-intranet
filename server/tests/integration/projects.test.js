@@ -141,12 +141,32 @@ describe('POST /projects', () => {
     expect(res.body.projectId).toBe(6);
   });
 
+  test('finds the highest project ID only when initializing the counter', async () => {
+    const agent = await authenticatedAdmin();
+    const findOneSpy = jest.spyOn(Project, 'findOne');
+
+    try {
+      const firstRes = await agent.post('/projects').send({ title: 'First Project' });
+      expect(firstRes.status).toBe(201);
+      expect(firstRes.body.projectId).toBe(1);
+      expect(findOneSpy).toHaveBeenCalledTimes(1);
+
+      const secondRes = await agent.post('/projects').send({ title: 'Second Project' });
+      expect(secondRes.status).toBe(201);
+      expect(secondRes.body.projectId).toBe(2);
+      expect(findOneSpy).toHaveBeenCalledTimes(1);
+    } finally {
+      findOneSpy.mockRestore();
+    }
+  });
+
   test('allocates unique sequential project IDs for concurrent creations', async () => {
     await seedProject({ projectId: 20, title: 'Existing Project' });
+    const agent = await authenticatedAdmin();
 
     const responses = await Promise.all([
-      request(app).post('/projects').send({ title: 'Concurrent Project A' }),
-      request(app).post('/projects').send({ title: 'Concurrent Project B' }),
+      agent.post('/projects').send({ title: 'Concurrent Project A' }),
+      agent.post('/projects').send({ title: 'Concurrent Project B' }),
     ]);
 
     expect(responses.map((response) => response.status)).toEqual([201, 201]);

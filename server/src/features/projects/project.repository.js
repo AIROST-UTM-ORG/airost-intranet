@@ -33,12 +33,19 @@ const findProjectByProjectId = (projectId, session) =>
   Project.findOne({ projectId }).session(session || null);
 
 const allocateProjectId = async (session) => {
-  const latest = await findHighestProjectId(session);
-  await ProjectCounter.findOneAndUpdate(
-    { _id: "projects" },
-    { $max: { sequence: latest?.projectId ?? 0 } },
-    { upsert: true, new: true, setDefaultsOnInsert: true, session },
-  );
+  const counterExists = await ProjectCounter.findById("projects")
+    .session(session || null)
+    .lean();
+
+  if (!counterExists) {
+    const latest = await findHighestProjectId(session);
+    await ProjectCounter.findOneAndUpdate(
+      { _id: "projects" },
+      { $setOnInsert: { sequence: latest?.projectId ?? 0 } },
+      { upsert: true, new: true, setDefaultsOnInsert: true, session },
+    );
+  }
+
   const counter = await ProjectCounter.findOneAndUpdate(
     { _id: "projects" },
     { $inc: { sequence: 1 } },
