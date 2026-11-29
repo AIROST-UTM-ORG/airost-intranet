@@ -85,7 +85,14 @@ const validateCreateProject = (req) => {
     invalid("Request body must be an object.");
   if (typeof body.title !== "string" || !body.title.trim())
     invalid("Project title is required.");
-  return { sanitizedData: { ...body, title: body.title.trim() } };
+  const { title, description, lead } = body;
+  return {
+    sanitizedData: {
+      title: title.trim(),
+      ...(description !== undefined ? { description } : {}),
+      ...(lead !== undefined ? { lead } : {}),
+    },
+  };
 };
 
 const validateCreateOrUpdateProjectBoard = (req) => {

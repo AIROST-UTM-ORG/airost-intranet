@@ -168,7 +168,7 @@ describe('POST /projects', () => {
       expect(res.status).toBe(500);
       expect(res.body).toEqual({
         success: false,
-        error: { code: 'INTERNAL_SERVER_ERROR', message: 'Board creation failed' },
+        error: { code: 'INTERNAL_SERVER_ERROR', message: 'Failed to create project.' },
       });
 
       // Confirm project was rolled back and not found in database
