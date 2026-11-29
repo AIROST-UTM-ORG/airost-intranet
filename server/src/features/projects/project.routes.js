@@ -18,7 +18,7 @@ router.put('/update', requireAuth, validate(validateUpdateTask), taskController.
 router.get('/tasks/:taskId/history', taskController.getTaskHistory);
 router.get('/:projectId/history', validate(validateProjectIdParam('projectId')), taskController.getProjectHistory);
 router.get('/', projectController.getProjects);
-router.post('/', validate(validateCreateProject), projectController.createProject);
-router.delete('/:id', validate(validateProjectIdParam('id')), projectController.deleteProject);
+router.post('/', requireAuth,validate(validateCreateProject), projectController.createProject);
+router.delete('/:id', requireAuth,validate(validateProjectIdParam('id')), projectController.deleteProject);
 
 module.exports = router;
