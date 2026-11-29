@@ -11,8 +11,6 @@ const userRoutes = require('../features/members/member.routes');
 const memberRepository = require('../features/members/member.repository');
 const legacyEventRoutes = require('../../routes/eventRoutes');
 const projectRoutes = require('../features/projects/project.routes');
-const eventRoutes = require('../../routes/eventRoutes');
-const projectRoutes = require('../features/projects/project.routes');
 
 const router = express.Router();
 
