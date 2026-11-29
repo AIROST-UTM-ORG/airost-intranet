@@ -20,6 +20,8 @@ const Project = require('../../models/Project');
 const ProjectBoard = require('../../models/ProjectBoard');
 const User = require('../../models/User');
 const projectRepository = require('../../src/features/projects/project.repository');
+const User = require('../../models/User');
+const projectRepository = require('../../src/features/projects/project.repository');
 
 let app;
 
