@@ -2,6 +2,7 @@ const request = require('supertest');
 const { connect, clearDatabase, closeDatabase } = require('../../setup/mongoSetup');
 const { createApp } = require('../../../app');
 const User = require('../../../models/User');
+const Project = require('../../../models/Project');
 const DocumentationSpace = require('../../../src/features/documentation/models/documentationSpace.model');
 const Document = require('../../../src/features/documentation/models/document.model');
 
@@ -63,6 +64,41 @@ describe('documentation feature migration integration', () => {
         message: 'User session is not authenticated',
       },
     });
+  });
+
+  test('returns complete space metadata when listing spaces', async () => {
+    const admin = await createUser('Space List Admin', { position: 'admin' });
+    const agent = await createAuthenticatedAgent(admin);
+    const project = await Project.create({
+      projectId: 909,
+      title: 'Documentation Project',
+      description: 'Project for documentation metadata test',
+      lead: admin.name,
+    });
+    const createdSpace = await createSpace(agent, { projectId: project.id }).expect(201);
+
+    const response = await agent.get('/api/airost/doc/spaces').expect(200);
+    expect(response.body.success).toBe(true);
+    expect(response.body.data).toHaveLength(1);
+    expect(response.body.data[0]).toMatchObject({
+      _id: createdSpace.body.data._id,
+      title: 'Architecture Handbook',
+      description: 'Documentation migration test space',
+      projectId: { _id: project.id, title: project.title },
+      createdBy: admin.id,
+      accessType: 'all',
+      updateType: 'all',
+      accessMembers: [],
+      updateMembers: [],
+      canUpdate: true,
+      canManage: true,
+      isManager: true,
+      documentCount: 0,
+      activeDocumentCount: 0,
+      myAccess: 'update',
+    });
+    expect(response.body.data[0].createdAt).toEqual(expect.any(String));
+    expect(response.body.data[0].updatedAt).toEqual(expect.any(String));
   });
 
   test('creates link-only spaces and documents, searches them, and retains legacy API aliases', async () => {
