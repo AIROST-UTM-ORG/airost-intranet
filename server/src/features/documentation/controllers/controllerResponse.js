@@ -1,6 +1,6 @@
 const { sendSuccess, sendError } = require('../../../shared/utils/apiResponse');
 
-const isLegacyDocumentationRequest = (req) => req.baseUrl !== '/api/airost/doc';
+const isLegacyDocumentationRequest = (req) => req.baseUrl == '/airost/doc';
 
 const preserveLegacyResponse = (handler) => async (req, res, next) => {
   const legacy = isLegacyDocumentationRequest(req);
