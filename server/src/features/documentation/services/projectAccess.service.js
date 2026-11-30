@@ -1,4 +1,3 @@
-const mongoose = require('mongoose');
 const repository = require('../documentation.repository');
 const { isAdmin, registerProjectRoleResolver } = require('../docAccess');
 const {
@@ -94,9 +93,6 @@ const getUserProjectRolesMap = async (user) => {
     }
 
     const leadConditions = [{ lead: userIdStr }];
-    if (isValidObjectId(userIdStr)) {
-      leadConditions.push({ lead: new mongoose.Types.ObjectId(userIdStr) });
-    }
 
     if (fullUser.email && typeof fullUser.email === 'string') {
       const trimmedEmail = fullUser.email.trim();
@@ -148,19 +144,13 @@ const buildViewableSpacesQuery = (user, rolesMap, filter = {}) => {
   if (isAdmin(user)) return query;
 
   const rawUserId = user._id || user.id || user;
-  const userId = isValidObjectId(String(rawUserId))
-    ? new mongoose.Types.ObjectId(String(rawUserId))
-    : rawUserId;
+  const userId = rawUserId;
   const userProjectIds = [];
 
   if (rolesMap && rolesMap.size > 0) {
     for (const [projectId, role] of rolesMap.entries()) {
       if (['lead', 'advisor', 'member'].includes(role)) {
-        userProjectIds.push(
-          isValidObjectId(projectId)
-            ? new mongoose.Types.ObjectId(projectId)
-            : projectId
-        );
+        userProjectIds.push(projectId);
       }
     }
   }

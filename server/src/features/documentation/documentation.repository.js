@@ -1,3 +1,4 @@
+const mongoose = require('mongoose');
 const DocumentationSpace = require('./models/documentationSpace.model');
 const Document = require('./models/document.model');
 const Project = require('../../../models/Project');
@@ -45,8 +46,35 @@ const findSpaceById = (spaceId, populateReferences = false) => {
 };
 
 const saveSpace = (space) => space.save();
-const deleteDocumentsBySpaceId = (spaceId) => Document.deleteMany({ spaceId });
-const deleteSpaceById = (spaceId) => DocumentationSpace.findByIdAndDelete(spaceId);
+
+const deleteSpaceCascade = async (spaceId) => {
+  const session = await mongoose.startSession();
+  let result = null;
+
+  try {
+    await session.withTransaction(async () => {
+      const space = await DocumentationSpace.findById(spaceId).session(session);
+      if (!space) {
+        result = null;
+        return;
+      }
+
+      const deletedDocuments = await Document.deleteMany({ spaceId: space._id }).session(session);
+      await DocumentationSpace.findByIdAndDelete(spaceId).session(session);
+
+      result = {
+        deletedSpaceId: spaceId,
+        deletedDocumentsCount: deletedDocuments.deletedCount,
+        projectId: space.projectId,
+        title: space.title,
+      };
+    });
+
+    return result;
+  } finally {
+    await session.endSession();
+  }
+};
 
 const findProjectsMatchingSearch = (regex) =>
   Project.find({
@@ -114,8 +142,7 @@ module.exports = {
   createSpace,
   findSpaceById,
   saveSpace,
-  deleteDocumentsBySpaceId,
-  deleteSpaceById,
+  deleteSpaceCascade,
   findProjectsMatchingSearch,
   findUsersMatchingSearch,
   countSpaces,

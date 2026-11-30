@@ -1,4 +1,3 @@
-const mongoose = require('mongoose');
 const repository = require("../documentation.repository");
 const { isAdmin, canUpdateSpace, canManageSpace } = require("../docAccess");
 const projectAccess = require("./projectAccess.service");
@@ -165,49 +164,22 @@ const updateSpace = async (spaceId, updateData, actorId = null) => {
 };
 
 const deleteSpaceCascade = async (spaceId, actorId = null) => {
-  const session = await mongoose.startSession();
-
-  try {
-    let result;
-
-    await session.withTransaction(async () => {
-      const space = await repository.findSpaceById(spaceId, false, session);
-
-      if (!space) {
-        throw new AppError(
-          404,
-          "NOT_FOUND",
-          "Documentation space not found",
-          [],
-        );
-      }
-
-      const deletedDocs = await repository.deleteDocumentsBySpaceId(
-        space._id,
-        session,
-      );
-
-      await repository.deleteSpaceById(spaceId, session);
-
-      result = {
-        deletedSpaceId: spaceId,
-        deletedDocumentsCount: deletedDocs.deletedCount,
-        projectId: space.projectId,
-        title: space.title,
-      };
-    });
-
-    emitDocEvent("space.deleted", {
-      actorId: String(actorId || ""),
-      spaceId: String(spaceId),
-      projectId: result.projectId ? String(result.projectId) : null,
-      title: result.title,
-    });
-
-    return result;
-  } finally {
-    await session.endSession();
+  const result = await repository.deleteSpaceCascade(spaceId);
+  if (!result) {
+    throw new AppError(404, "NOT_FOUND", "Documentation space not found", []);
   }
+
+  emitDocEvent("space.deleted", {
+    actorId: String(actorId || ""),
+    spaceId: String(spaceId),
+    projectId: result.projectId ? String(result.projectId) : null,
+    title: result.title,
+  });
+
+  return {
+    deletedSpaceId: result.deletedSpaceId,
+    deletedDocumentsCount: result.deletedDocumentsCount,
+  };
 };
 
 const adminListSpaces = async ({ page = 1, limit = 25, q = "" } = {}) => {
