@@ -136,7 +136,7 @@ describe('Documentation Performance & Query Count Sanity (N+1 Verification)', ()
     ]);
 
     // Warm-up call
-    await memberAgent.get('/doc/spaces');
+    await memberAgent.get('/airost/doc/spaces');
 
     // Attach query logger after seeding and warm-up
     mongoose.set('debug', debugLogger);
@@ -155,47 +155,47 @@ describe('Documentation Performance & Query Count Sanity (N+1 Verification)', ()
 
   // Phase 1: Benchmark at 50 spaces
   describe('Phase 1: Measure Query Counts at 50 Spaces (500 documents)', () => {
-    it('measures GET /doc/spaces at 50 spaces', async () => {
+    it('measures GET /airost/doc/spaces at 50 spaces', async () => {
       executedQueries = [];
-      const res = await memberAgent.get('/doc/spaces');
+      const res = await memberAgent.get('/airost/doc/spaces');
       expect(res.status).toBe(200);
       expect(Array.isArray(res.body)).toBe(true);
       expect(res.body.length).toBeGreaterThanOrEqual(35);
-      queryCounts50['GET /doc/spaces'] = executedQueries.length;
+      queryCounts50['GET /airost/doc/spaces'] = executedQueries.length;
     });
 
-    it('measures GET /doc/spaces?projectId= at 50 spaces', async () => {
+    it('measures GET /airost/doc/spaces?projectId= at 50 spaces', async () => {
       executedQueries = [];
-      const res = await memberAgent.get(`/doc/spaces?projectId=${testProject._id}`);
+      const res = await memberAgent.get(`/airost/doc/spaces?projectId=${testProject._id}`);
       expect(res.status).toBe(200);
       expect(Array.isArray(res.body)).toBe(true);
-      queryCounts50['GET /doc/spaces?projectId='] = executedQueries.length;
+      queryCounts50['GET /airost/doc/spaces?projectId='] = executedQueries.length;
     });
 
-    it('measures GET /doc/search at 50 spaces (500 documents)', async () => {
+    it('measures GET /airost/doc/search at 50 spaces (500 documents)', async () => {
       executedQueries = [];
-      const res = await memberAgent.get('/doc/search?q=Document&limit=20');
+      const res = await memberAgent.get('/airost/doc/search?q=Document&limit=20');
       expect(res.status).toBe(200);
       expect(res.body.documents.length).toBe(20);
-      queryCounts50['GET /doc/search'] = executedQueries.length;
+      queryCounts50['GET /airost/doc/search'] = executedQueries.length;
     });
 
-    it('measures GET /doc/admin/spaces at 50 spaces', async () => {
+    it('measures GET /airost/doc/admin/spaces at 50 spaces', async () => {
       executedQueries = [];
-      const res = await adminAgent.get('/doc/admin/spaces?page=1&limit=25');
+      const res = await adminAgent.get('/airost/doc/admin/spaces?page=1&limit=25');
       expect(res.status).toBe(200);
       expect(res.body.spaces.length).toBe(25);
       expect(res.body.total).toBe(50);
-      queryCounts50['GET /doc/admin/spaces'] = executedQueries.length;
+      queryCounts50['GET /airost/doc/admin/spaces'] = executedQueries.length;
     });
 
-    it('measures GET /doc/spaces/:id/documents at 50 spaces', async () => {
+    it('measures GET /airost/doc/spaces/:id/documents at 50 spaces', async () => {
       executedQueries = [];
-      const res = await memberAgent.get(`/doc/spaces/${sampleSpace._id}/documents`);
+      const res = await memberAgent.get(`/airost/doc/spaces/${sampleSpace._id}/documents`);
       expect(res.status).toBe(200);
       expect(Array.isArray(res.body)).toBe(true);
       expect(res.body.length).toBe(9);
-      queryCounts50['GET /doc/spaces/:id/documents'] = executedQueries.length;
+      queryCounts50['GET /airost/doc/spaces/:id/documents'] = executedQueries.length;
     });
 
     it('measures GET /projects (linkable projects) at 50 spaces', async () => {
@@ -218,69 +218,69 @@ describe('Documentation Performance & Query Count Sanity (N+1 Verification)', ()
       mongoose.set('debug', debugLogger);
     }, 60000);
 
-    it('asserts GET /doc/spaces query count does NOT scale with dataset size (50 vs 200 spaces)', async () => {
+    it('asserts GET /airost/doc/spaces query count does NOT scale with dataset size (50 vs 200 spaces)', async () => {
       executedQueries = [];
-      const res = await memberAgent.get('/doc/spaces');
+      const res = await memberAgent.get('/airost/doc/spaces');
       expect(res.status).toBe(200);
       expect(Array.isArray(res.body)).toBe(true);
       expect(res.body.length).toBeGreaterThanOrEqual(150);
 
-      queryCounts200['GET /doc/spaces'] = executedQueries.length;
+      queryCounts200['GET /airost/doc/spaces'] = executedQueries.length;
 
       // Query count must be strictly equal between 50 and 200 spaces
-      expect(queryCounts200['GET /doc/spaces']).toBe(queryCounts50['GET /doc/spaces']);
+      expect(queryCounts200['GET /airost/doc/spaces']).toBe(queryCounts50['GET /airost/doc/spaces']);
       // Generous absolute cap <= 15
-      expect(queryCounts200['GET /doc/spaces']).toBeLessThanOrEqual(15);
+      expect(queryCounts200['GET /airost/doc/spaces']).toBeLessThanOrEqual(15);
     });
 
-    it('asserts GET /doc/spaces?projectId= query count does NOT scale with dataset size', async () => {
+    it('asserts GET /airost/doc/spaces?projectId= query count does NOT scale with dataset size', async () => {
       executedQueries = [];
-      const res = await memberAgent.get(`/doc/spaces?projectId=${testProject._id}`);
+      const res = await memberAgent.get(`/airost/doc/spaces?projectId=${testProject._id}`);
       expect(res.status).toBe(200);
       expect(Array.isArray(res.body)).toBe(true);
 
-      queryCounts200['GET /doc/spaces?projectId='] = executedQueries.length;
+      queryCounts200['GET /airost/doc/spaces?projectId='] = executedQueries.length;
 
-      expect(queryCounts200['GET /doc/spaces?projectId=']).toBe(queryCounts50['GET /doc/spaces?projectId=']);
-      expect(queryCounts200['GET /doc/spaces?projectId=']).toBeLessThanOrEqual(15);
+      expect(queryCounts200['GET /airost/doc/spaces?projectId=']).toBe(queryCounts50['GET /airost/doc/spaces?projectId=']);
+      expect(queryCounts200['GET /airost/doc/spaces?projectId=']).toBeLessThanOrEqual(15);
     });
 
-    it('asserts GET /doc/search query count does NOT scale with dataset size', async () => {
+    it('asserts GET /airost/doc/search query count does NOT scale with dataset size', async () => {
       executedQueries = [];
-      const res = await memberAgent.get('/doc/search?q=Document&limit=20');
+      const res = await memberAgent.get('/airost/doc/search?q=Document&limit=20');
       expect(res.status).toBe(200);
       expect(res.body.documents.length).toBe(20);
 
-      queryCounts200['GET /doc/search'] = executedQueries.length;
+      queryCounts200['GET /airost/doc/search'] = executedQueries.length;
 
-      expect(queryCounts200['GET /doc/search']).toBe(queryCounts50['GET /doc/search']);
-      expect(queryCounts200['GET /doc/search']).toBeLessThanOrEqual(15);
+      expect(queryCounts200['GET /airost/doc/search']).toBe(queryCounts50['GET /airost/doc/search']);
+      expect(queryCounts200['GET /airost/doc/search']).toBeLessThanOrEqual(15);
     });
 
-    it('asserts GET /doc/admin/spaces query count does NOT scale with dataset size', async () => {
+    it('asserts GET /airost/doc/admin/spaces query count does NOT scale with dataset size', async () => {
       executedQueries = [];
-      const res = await adminAgent.get('/doc/admin/spaces?page=1&limit=25');
+      const res = await adminAgent.get('/airost/doc/admin/spaces?page=1&limit=25');
       expect(res.status).toBe(200);
       expect(res.body.spaces.length).toBe(25);
       expect(res.body.total).toBe(200);
 
-      queryCounts200['GET /doc/admin/spaces'] = executedQueries.length;
+      queryCounts200['GET /airost/doc/admin/spaces'] = executedQueries.length;
 
-      expect(queryCounts200['GET /doc/admin/spaces']).toBe(queryCounts50['GET /doc/admin/spaces']);
-      expect(queryCounts200['GET /doc/admin/spaces']).toBeLessThanOrEqual(15);
+      expect(queryCounts200['GET /airost/doc/admin/spaces']).toBe(queryCounts50['GET /airost/doc/admin/spaces']);
+      expect(queryCounts200['GET /airost/doc/admin/spaces']).toBeLessThanOrEqual(15);
     });
 
-    it('asserts GET /doc/spaces/:id/documents query count does NOT scale with dataset size', async () => {
+    it('asserts GET /airost/doc/spaces/:id/documents query count does NOT scale with dataset size', async () => {
       executedQueries = [];
-      const res = await memberAgent.get(`/doc/spaces/${sampleSpace._id}/documents`);
+      const res = await memberAgent.get(`/airost/doc/spaces/${sampleSpace._id}/documents`);
       expect(res.status).toBe(200);
       expect(Array.isArray(res.body)).toBe(true);
       expect(res.body.length).toBe(9);
 
-      queryCounts200['GET /doc/spaces/:id/documents'] = executedQueries.length;
+      queryCounts200['GET /airost/doc/spaces/:id/documents'] = executedQueries.length;
 
-      expect(queryCounts200['GET /doc/spaces/:id/documents']).toBe(queryCounts50['GET /doc/spaces/:id/documents']);
-      expect(queryCounts200['GET /doc/spaces/:id/documents']).toBeLessThanOrEqual(15);
+      expect(queryCounts200['GET /airost/doc/spaces/:id/documents']).toBe(queryCounts50['GET /airost/doc/spaces/:id/documents']);
+      expect(queryCounts200['GET /airost/doc/spaces/:id/documents']).toBeLessThanOrEqual(15);
     });
 
     it('asserts GET /projects (linkable projects) query count does NOT scale with dataset size', async () => {

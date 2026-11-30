@@ -61,7 +61,7 @@ describe('documentation feature migration integration', () => {
       success: false,
       error: {
         code: 'UNAUTHENTICATED',
-        message: 'User session is not authenticated',
+        message: 'Authentication is required',
       },
     });
   });
@@ -149,10 +149,6 @@ describe('documentation feature migration integration', () => {
       },
     ]);
 
-    const legacyAliasResponse = await agent.get('/doc/spaces').expect(200);
-    expect(Array.isArray(legacyAliasResponse.body)).toBe(true);
-    expect(legacyAliasResponse.body.map(({ _id }) => _id)).toContain(space._id);
-
     const alternateAliasResponse = await agent.get('/airost/doc/spaces').expect(200);
     expect(Array.isArray(alternateAliasResponse.body)).toBe(true);
     expect(alternateAliasResponse.body.map(({ _id }) => _id)).toContain(space._id);
@@ -209,6 +205,7 @@ describe('documentation feature migration integration', () => {
   test('returns not found for removed blog endpoints without creating modern documentation records', async () => {
     const legacyRoutes = [
       ['GET', '/doc'],
+      ['GET', '/doc/spaces'],
       ['GET', '/doc/legacy-document-id'],
       ['POST', '/doc'],
       ['PATCH', '/doc/legacy-document-id'],

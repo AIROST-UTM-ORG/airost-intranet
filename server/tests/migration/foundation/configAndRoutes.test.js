@@ -204,7 +204,7 @@ describe('shared route assembly', () => {
 
   test.each([
     [['/api/auth', '/auth'], 'auth'],
-    [['/api/airost/doc', '/airost/doc', '/doc'], 'documents'],
+    [['/api/airost/doc', '/airost/doc'], 'documents'],
     [['/api/admin', '/admin'], 'admin'],
     [['/api/user', '/user'], 'users'],
     [['/api/projects', '/projects'], 'projects'],
