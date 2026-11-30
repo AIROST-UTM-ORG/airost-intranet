@@ -154,25 +154,58 @@ const updateSpace = async (spaceId, updateData, actorId = null) => {
 };
 
 const deleteSpaceCascade = async (spaceId, actorId = null) => {
-  const space = await repository.findSpaceById(spaceId);
-  if (!space) throw new AppError(404, 'NOT_FOUND', 'Documentation space not found', []);
+  const session = await mongoose.startSession();
 
-  const spaceTitle = space.title;
-  const projectId = space.projectId
-    ? String(space.projectId._id || space.projectId)
-    : null;
-  const deleteDocsResult = await repository.deleteDocumentsBySpaceId(space._id);
-  await repository.deleteSpaceById(spaceId);
-  emitDocEvent('space.deleted', {
-    actorId: String(actorId || ''),
-    spaceId: String(spaceId),
-    projectId,
-    title: spaceTitle,
-  });
-  return {
-    deletedSpaceId: spaceId,
-    deletedDocumentsCount: deleteDocsResult.deletedCount,
-  };
+  try {
+    let result;
+
+    await session.withTransaction(async () => {
+      const space = await repository.findSpaceById(
+        spaceId,
+        false,
+        session
+      );
+
+      if (!space) {
+        throw new AppError(
+          404,
+          'NOT_FOUND',
+          'Documentation space not found',
+          []
+        );
+      }
+
+      const deletedDocs = await repository.deleteDocumentsBySpaceId(
+        space._id,
+        session
+      );
+
+      await repository.deleteSpaceById(
+        spaceId,
+        session
+      );
+
+      result = {
+        deletedSpaceId: spaceId,
+        deletedDocumentsCount: deletedDocs.deletedCount,
+        projectId: space.projectId,
+        title: space.title,
+      };
+    });
+
+    emitDocEvent('space.deleted', {
+      actorId: String(actorId || ''),
+      spaceId: String(spaceId),
+      projectId: result.projectId
+        ? String(result.projectId)
+        : null,
+      title: result.title,
+    });
+
+    return result;
+  } finally {
+    await session.endSession();
+  }
 };
 
 const adminListSpaces = async ({ page = 1, limit = 25, q = '' } = {}) => {
