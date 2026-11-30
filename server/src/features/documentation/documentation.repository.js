@@ -3,7 +3,6 @@ const Document = require('./models/document.model');
 const Project = require('../../../models/Project');
 const ProjectMember = require('../../../models/ProjectMember');
 const User = require('../../../models/User');
-const Doc = require('./models/doc.model');
 
 const findProjectMember = (projectId, userId) =>
   ProjectMember.findOne({ projectId, userId });
@@ -106,13 +105,6 @@ const findDocumentById = (documentId) => Document.findById(documentId);
 const saveDocument = (document) => document.save();
 const deleteDocumentById = (documentId) => Document.findByIdAndDelete(documentId);
 
-const getLegacyDocs = () => Doc.find({}).sort({ createdAt: -1 });
-const getLegacyDocById = (id) => Doc.findById(id);
-const createLegacyDoc = (data) => Doc.create(data);
-const deleteLegacyDoc = (id) => Doc.findOneAndDelete({ _id: id });
-const updateLegacyDoc = (id, data) =>
-  Doc.findByIdAndUpdate({ _id: id }, { ...data }, { new: true });
-
 module.exports = {
   findProjectMember,
   findProjectById,
@@ -142,9 +134,4 @@ module.exports = {
   findDocumentById,
   saveDocument,
   deleteDocumentById,
-  getLegacyDocs,
-  getLegacyDocById,
-  createLegacyDoc,
-  deleteLegacyDoc,
-  updateLegacyDoc,
 };
