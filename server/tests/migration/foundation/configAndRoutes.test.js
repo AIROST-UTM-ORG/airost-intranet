@@ -10,6 +10,7 @@ const ROUTE_MODULES = [
   ['../../../src/features/auth/auth.routes', 'auth'],
   ['../../../src/features/events/event.routes', 'events'],
   ['../../../routes/docRoutes', 'documents'],
+  ['../../../src/features/members/admin.routes', 'admin'],
   ['../../../routes/adminRoutes', 'admin'],
   ['../../../src/features/members/member.routes', 'users'],
   ['../../../routes/eventRoutes', 'events'],
