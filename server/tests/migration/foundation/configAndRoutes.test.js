@@ -9,7 +9,7 @@ const { validateEnv } = require('../../../src/config/env');
 const ROUTE_MODULES = [
   ['../../../src/features/auth/auth.routes', 'auth'],
   ['../../../src/features/events/event.routes', 'events'],
-  ['../../../routes/docRoutes', 'documents'],
+  ['../../../src/features/documentation/documentation.routes', 'documents'],
   ['../../../src/features/members/admin.routes', 'admin'],
   ['../../../routes/adminRoutes', 'admin'],
   ['../../../src/features/members/member.routes', 'users'],
