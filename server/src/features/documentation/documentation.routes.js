@@ -1,22 +1,20 @@
 const express = require('express');
-const space = require('./controllers/spaces/space.controller');
-const admin = require('./controllers/adminDoc.controller');
-const search = require('./controllers/search.controller');
+const controllers = require('./controllers');
 const { preserveLegacyResponse } = require('./controllers/controllerResponse');
 
 const router = express.Router();
-router.get('/search', preserveLegacyResponse(search.searchDocuments));
-router.get('/admin/spaces', preserveLegacyResponse(admin.adminListSpaces));
-router.patch('/admin/spaces/:spaceId/owner', preserveLegacyResponse(admin.adminReassignSpaceOwner));
-router.get('/spaces', space.listSpaces);
-router.post('/spaces', space.createSpace);
-router.get('/spaces/:spaceId', space.getSpace);
-router.patch('/spaces/:spaceId', space.updateSpace);
-router.delete('/spaces/:spaceId', space.deleteSpace);
-router.get('/spaces/:spaceId/documents', space.listDocuments);
-router.post('/spaces/:spaceId/documents', space.createDocument);
-router.patch('/documents/:documentId', space.updateDocument);
-router.delete('/documents/:documentId/permanent', space.deleteDocumentPermanent);
-router.delete('/documents/:documentId', space.archiveDocument);
+router.get('/search', preserveLegacyResponse(controllers.searchDocuments));
+router.get('/admin/spaces', preserveLegacyResponse(controllers.adminListSpaces));
+router.patch('/admin/spaces/:spaceId/owner', preserveLegacyResponse(controllers.adminReassignSpaceOwner));
+router.get('/spaces', preserveLegacyResponse(controllers.listSpaces));
+router.post('/spaces', preserveLegacyResponse(controllers.createSpace));
+router.get('/spaces/:spaceId', preserveLegacyResponse(controllers.getSpace));
+router.patch('/spaces/:spaceId', preserveLegacyResponse(controllers.updateSpace));
+router.delete('/spaces/:spaceId', preserveLegacyResponse(controllers.deleteSpace));
+router.get('/spaces/:spaceId/documents', preserveLegacyResponse(controllers.listDocuments));
+router.post('/spaces/:spaceId/documents', preserveLegacyResponse(controllers.createDocument));
+router.patch('/documents/:documentId', preserveLegacyResponse(controllers.updateDocument));
+router.delete('/documents/:documentId/permanent', preserveLegacyResponse(controllers.deleteDocumentPermanent));
+router.delete('/documents/:documentId', preserveLegacyResponse(controllers.archiveDocument));
 
 module.exports = router;

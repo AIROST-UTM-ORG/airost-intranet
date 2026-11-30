@@ -79,9 +79,6 @@ const aggregateDocumentCountsBySpace = (spaceIds) =>
     },
   ]);
 
-const findUserByIdForReassignment = (userId) =>
-  User.findById(userId);
-
 const countActiveDocumentsBySpace = (spaceIds) =>
   Document.aggregate([
     { $match: { spaceId: { $in: spaceIds }, archived: false } },
@@ -124,7 +121,6 @@ module.exports = {
   countSpaces,
   findSpacesPage,
   aggregateDocumentCountsBySpace,
-  findUserByIdForReassignment,
   countActiveDocumentsBySpace,
   countDocuments,
   findDocumentAreas,

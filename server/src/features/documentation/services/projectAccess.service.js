@@ -1,21 +1,17 @@
 const mongoose = require('mongoose');
 const repository = require('../documentation.repository');
 const { isAdmin, registerProjectRoleResolver } = require('../docAccess');
+const {
+  escapeRegex,
+  isCanonicalObjectId,
+  normalizeWhitespace: normalizeWhitespaceValue,
+} = require('../../../shared/utils/validators');
 
-const escapeRegex = (str) =>
-  str.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+const isValidObjectId = (id) =>
+  typeof id === 'string' && isCanonicalObjectId(id);
 
-const isValidObjectId = (id) => {
-  if (!id || typeof id !== 'string' || !mongoose.Types.ObjectId.isValid(id)) {
-    return false;
-  }
-  return String(new mongoose.Types.ObjectId(id)) === String(id);
-};
-
-const normalizeWhitespace = (str) => {
-  if (!str || typeof str !== 'string') return '';
-  return str.trim().replace(/\s+/g, ' ').toLowerCase();
-};
+const normalizeWhitespace = (value) =>
+  normalizeWhitespaceValue(value).toLowerCase();
 
 const getUserProjectRole = async (userId, projectId) => {
   if (!userId || !projectId) return null;
