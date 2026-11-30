@@ -19,20 +19,21 @@ const {
   deleteDocumentPermanent,
 } = require('./controllers/documents/documentArchive.controller');
 const { preserveLegacyResponse } = require('./controllers/controllerResponse');
+const { requireAuth } = require('../../middleware/authenticate');
 
 const router = express.Router();
 router.get('/search', preserveLegacyResponse(searchDocuments));
 router.get('/admin/spaces', preserveLegacyResponse(adminListSpaces));
-router.patch('/admin/spaces/:spaceId/owner', preserveLegacyResponse(adminReassignSpaceOwner));
+router.patch('/admin/spaces/:spaceId/owner', requireAuth, preserveLegacyResponse(adminReassignSpaceOwner));
 router.get('/spaces', preserveLegacyResponse(listSpaces));
-router.post('/spaces', preserveLegacyResponse(createSpace));
+router.post('/spaces', requireAuth,preserveLegacyResponse(createSpace));
 router.get('/spaces/:spaceId', preserveLegacyResponse(getSpace));
-router.patch('/spaces/:spaceId', preserveLegacyResponse(updateSpace));
-router.delete('/spaces/:spaceId', preserveLegacyResponse(deleteSpace));
+router.patch('/spaces/:spaceId', requireAuth, preserveLegacyResponse(updateSpace));
+router.delete('/spaces/:spaceId', requireAuth, preserveLegacyResponse(deleteSpace));
 router.get('/spaces/:spaceId/documents', preserveLegacyResponse(listDocuments));
-router.post('/spaces/:spaceId/documents', preserveLegacyResponse(createDocument));
-router.patch('/documents/:documentId', preserveLegacyResponse(updateDocument));
-router.delete('/documents/:documentId/permanent', preserveLegacyResponse(deleteDocumentPermanent));
-router.delete('/documents/:documentId', preserveLegacyResponse(archiveDocument));
+router.post('/spaces/:spaceId/documents', requireAuth, preserveLegacyResponse(createDocument));
+router.patch('/documents/:documentId', requireAuth, preserveLegacyResponse(updateDocument));
+router.delete('/documents/:documentId/permanent', requireAuth,preserveLegacyResponse(deleteDocumentPermanent));
+router.delete('/documents/:documentId', requireAuth ,preserveLegacyResponse(archiveDocument));
 
 module.exports = router;
