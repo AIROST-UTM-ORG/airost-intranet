@@ -5,7 +5,7 @@ const express = require('express');
 
 const authRoutes = require('../features/auth/auth.routes');
 const eventRoutes = require('../features/events/event.routes');
-const docRoutes = require('../../routes/docRoutes');
+const docRoutes = require('../features/documentation/documentation.routes');
 const adminRoutes = require('../features/members/admin.routes');
 const userRoutes = require('../features/members/member.routes');
 const memberRepository = require('../features/members/member.repository');
