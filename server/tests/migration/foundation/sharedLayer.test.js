@@ -21,6 +21,7 @@ const {
 } = require('../../../src/shared/utils/dateUtils');
 const {
   isValidObjectId,
+  isCanonicalObjectId,
   escapeRegex,
   normalizeWhitespace,
 } = require('../../../src/shared/utils/validators');
@@ -364,6 +365,12 @@ describe('shared utility and constants behavior', () => {
     expect(isValidObjectId(507)).toBe(false);
     expect(isValidObjectId(null)).toBe(false);
     expect(isValidObjectId('507f1f77bcf86cd79943901Z')).toBe(false);
+  });
+
+  test('canonical ObjectId validation preserves case-sensitive documentation IDs', () => {
+    expect(isCanonicalObjectId('507f1f77bcf86cd799439011')).toBe(true);
+    expect(isCanonicalObjectId('507F1F77BCF86CD799439011')).toBe(false);
+    expect(isCanonicalObjectId('not-an-id')).toBe(false);
   });
 
   test('string normalizers escape regex syntax and reject non-string inputs safely', () => {
