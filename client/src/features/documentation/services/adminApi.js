@@ -1,4 +1,4 @@
-import { realApiClient, createError, sleep } from "./client";
+import { realApiClient, createError, sleep, unwrapApiData } from "./client";
 import { MockScenarios } from "./constants";
 import {
   USE_MOCK,
@@ -99,7 +99,7 @@ export const getAdminSpaces = async ({ page = 1, limit = 25, q = "" } = {}) => {
   const response = await realApiClient.get("/airost/doc/admin/spaces", {
     params: { page, limit, q: q || undefined },
   });
-  return response.data;
+  return unwrapApiData(response);
 };
 
 /**
@@ -145,5 +145,5 @@ export const reassignSpaceOwner = async (spaceId, userId) => {
   const response = await realApiClient.patch(`/airost/doc/admin/spaces/${spaceId}/owner`, {
     userId,
   });
-  return response.data;
+  return unwrapApiData(response);
 };

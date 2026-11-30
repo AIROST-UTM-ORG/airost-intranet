@@ -163,14 +163,4 @@ const canUpdateSpace = async (user, space, projectRole) => {
   return false;
 };
 
-module.exports = {
-  isAdmin,
-  isCreator,
-  isUserInList,
-  getUserProjectRole,
-  canCreateSpace,
-  canManageSpace,
-  canViewSpace,
-  canUpdateSpace,
-  registerProjectRoleResolver,
-};
+module.exports = require('../src/features/documentation/docAccess');

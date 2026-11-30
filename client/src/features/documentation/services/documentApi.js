@@ -1,4 +1,4 @@
-import { realApiClient, createError, sleep } from "./client";
+import { realApiClient, createError, sleep, unwrapApiData } from "./client";
 import { MockScenarios, VALID_AREAS, deriveProviderFromUrl } from "./constants";
 import {
   USE_MOCK,
@@ -51,7 +51,7 @@ export const listDocuments = async (spaceId, { area, includeArchived = false } =
   }
 
   const response = await realApiClient.get(`/airost/doc/spaces/${spaceId}/documents`, { params });
-  const docs = response.data || [];
+  const docs = unwrapApiData(response) || [];
   return docs.filter((d) => (includeArchived ? Boolean(d.archived) : !d.archived));
 };
 
@@ -72,7 +72,7 @@ export const getDocument = async (documentId) => {
   }
 
   const response = await realApiClient.get(`/airost/doc/documents/${documentId}`);
-  return response.data;
+  return unwrapApiData(response);
 };
 
 /**
@@ -134,7 +134,7 @@ export const createDocument = async (spaceId, payload) => {
   }
 
   const response = await realApiClient.post(`/airost/doc/spaces/${spaceId}/documents`, payload);
-  return response.data;
+  return unwrapApiData(response);
 };
 
 /**
@@ -194,7 +194,7 @@ export const updateDocument = async (documentId, payload) => {
   }
 
   const response = await realApiClient.patch(`/airost/doc/documents/${documentId}`, payload);
-  return response.data;
+  return unwrapApiData(response);
 };
 
 /**
@@ -221,7 +221,7 @@ export const archiveDocument = async (documentId) => {
   }
 
   const response = await realApiClient.delete(`/airost/doc/documents/${documentId}`);
-  return response.data;
+  return unwrapApiData(response);
 };
 
 /**
@@ -258,7 +258,7 @@ export const permanentlyDeleteDocument = async (documentId) => {
   }
 
   const response = await realApiClient.delete(`/airost/doc/documents/${documentId}/permanent`);
-  return response.data;
+  return unwrapApiData(response);
 };
 
 /**
@@ -326,5 +326,5 @@ export const searchDocuments = async ({ q, limit = 10, signal } = {}) => {
     params: { q, limit },
     signal,
   });
-  return response.data;
+  return unwrapApiData(response);
 };

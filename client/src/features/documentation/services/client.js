@@ -70,6 +70,8 @@ export const realApiClient = {
   request: (config) => delegate(() => apiClient.request(withDocConfig(config))),
 };
 
+export const unwrapApiData = (response) => response.data?.data ?? response.data;
+
 export const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 
 export const createError = (status, code, message, details = []) => {
