@@ -1,3 +1,4 @@
+const mongoose = require('mongoose');
 const repository = require("../documentation.repository");
 const { isAdmin, canUpdateSpace, canManageSpace } = require("../docAccess");
 const projectAccess = require("./projectAccess.service");
