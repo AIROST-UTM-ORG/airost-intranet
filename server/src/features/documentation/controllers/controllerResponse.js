@@ -19,4 +19,7 @@ const preserveLegacyResponse = (handler) => async (req, res, next) => {
   try { return await handler(req, response, next); } catch (error) { return next(error); }
 };
 
-module.exports = { isLegacyDocumentationRequest, preserveLegacyResponse };
+module.exports = {
+  isLegacyDocumentationRequest,
+  preserveLegacyResponse,
+};

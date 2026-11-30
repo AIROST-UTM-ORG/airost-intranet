@@ -7,6 +7,10 @@ const isValidObjectId = (value) =>
   typeof value === 'string' && mongoose.Types.ObjectId.isValid(value) &&
   String(new mongoose.Types.ObjectId(value)) === value.toLowerCase();
 
+const isCanonicalObjectId = (value) =>
+  Boolean(value) && mongoose.Types.ObjectId.isValid(value) &&
+  String(new mongoose.Types.ObjectId(value)) === String(value);
+
 const escapeRegex = (value = '') =>
   (typeof value === 'string' ? value.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') : '');
 
@@ -19,5 +23,11 @@ const SOCIAL_URL_REGEX = Object.freeze({
   github: /^(?:https:\/\/(?:www\.)?github\.com\/|@?)[a-zA-Z0-9._-]+\/?$/i,
 });
 
-module.exports = { isValidObjectId, escapeRegex, normalizeWhitespace, SOCIAL_URL_REGEX };
+module.exports = {
+  isValidObjectId,
+  isCanonicalObjectId,
+  escapeRegex,
+  normalizeWhitespace,
+  SOCIAL_URL_REGEX,
+};
                                               

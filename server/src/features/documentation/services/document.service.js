@@ -1,5 +1,5 @@
 const repository = require('../documentation.repository');
-const { DocError } = require('./space.service');
+const AppError = require('../../../shared/errors/AppError');
 const { emitDocEvent } = require('../../../../utils/docEvents');
 
 const listDocuments = (spaceId, options = {}) => {
@@ -41,7 +41,7 @@ const getDocumentById = (documentId) => repository.findDocumentById(documentId);
 
 const updateDocument = async (documentId, updateData, actorId = null) => {
   const doc = await repository.findDocumentById(documentId);
-  if (!doc) throw new DocError(404, 'NOT_FOUND', 'Document not found');
+  if (!doc) throw new AppError(404, 'NOT_FOUND', 'Document not found', []);
 
   const space = await repository.findSpaceById(doc.spaceId);
   const previousArchived = doc.archived;
@@ -70,7 +70,7 @@ const updateDocument = async (documentId, updateData, actorId = null) => {
 
 const archiveDocument = async (documentId, actorId = null) => {
   const doc = await repository.findDocumentById(documentId);
-  if (!doc) throw new DocError(404, 'NOT_FOUND', 'Document not found');
+  if (!doc) throw new AppError(404, 'NOT_FOUND', 'Document not found', []);
 
   const space = await repository.findSpaceById(doc.spaceId);
   doc.archived = true;
@@ -93,7 +93,7 @@ const archiveDocument = async (documentId, actorId = null) => {
 
 const deleteDocumentPermanent = async (documentId, actorId = null) => {
   const doc = await repository.findDocumentById(documentId);
-  if (!doc) throw new DocError(404, 'NOT_FOUND', 'Document not found');
+  if (!doc) throw new AppError(404, 'NOT_FOUND', 'Document not found', []);
 
   const space = await repository.findSpaceById(doc.spaceId);
   const docTitle = doc.title;

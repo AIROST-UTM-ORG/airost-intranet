@@ -5,17 +5,8 @@ const {
   canManageSpace,
 } = require('../docAccess');
 const projectAccess = require('./projectAccess.service');
+const AppError = require('../../../shared/errors/AppError');
 const { emitDocEvent } = require('../../../../utils/docEvents');
-
-class DocError extends Error {
-  constructor(status, code, message, details = []) {
-    super(message);
-    this.name = 'DocError';
-    this.status = status;
-    this.code = code;
-    this.details = details;
-  }
-}
 
 const getViewableSpaces = async (user, filter = {}, passedRolesMap = null) => {
   if (!user) return [];
@@ -149,7 +140,7 @@ const getSpaceDetail = async (space, user, projectRole) => {
 
 const updateSpace = async (spaceId, updateData, actorId = null) => {
   const space = await repository.findSpaceById(spaceId);
-  if (!space) throw new DocError(404, 'NOT_FOUND', 'Documentation space not found');
+  if (!space) throw new AppError(404, 'NOT_FOUND', 'Documentation space not found', []);
 
   Object.assign(space, updateData);
   await repository.saveSpace(space);
@@ -164,7 +155,7 @@ const updateSpace = async (spaceId, updateData, actorId = null) => {
 
 const deleteSpaceCascade = async (spaceId, actorId = null) => {
   const space = await repository.findSpaceById(spaceId);
-  if (!space) throw new DocError(404, 'NOT_FOUND', 'Documentation space not found');
+  if (!space) throw new AppError(404, 'NOT_FOUND', 'Documentation space not found', []);
 
   const spaceTitle = space.title;
   const projectId = space.projectId
@@ -252,14 +243,15 @@ const adminListSpaces = async ({ page = 1, limit = 25, q = '' } = {}) => {
 
 const adminReassignSpaceOwner = async (spaceId, newOwnerId, actorId) => {
   const space = await repository.findSpaceById(spaceId);
-  if (!space) throw new DocError(404, 'NOT_FOUND', 'Documentation space not found');
+  if (!space) throw new AppError(404, 'NOT_FOUND', 'Documentation space not found', []);
 
-  const user = await repository.findUserByIdForReassignment(newOwnerId);
+  const user = await repository.findUserById(newOwnerId, 'isActive');
   if (!user || user.isActive === false) {
-    throw new DocError(
+    throw new AppError(
       400,
       'VALIDATION_ERROR',
-      'Target user does not exist or is inactive'
+      'Target user does not exist or is inactive',
+      []
     );
   }
 
@@ -275,7 +267,6 @@ const adminReassignSpaceOwner = async (spaceId, newOwnerId, actorId) => {
 };
 
 module.exports = {
-  DocError,
   findProjectById: repository.findProjectById,
   getViewableSpaces,
   listSpaces,

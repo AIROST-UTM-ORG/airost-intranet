@@ -1,15 +1,12 @@
-const modules = [
-  require('./controllers/spaceRead.controller'),
-  require('./controllers/spaceCreate.controller'),
-  require('./controllers/spaceSettings.controller'),
-  require('./controllers/spaceDelete.controller'),
-  require('./controllers/documentRead.controller'),
-  require('./controllers/documentCreate.controller'),
-  require('./controllers/documentUpdate.controller'),
-  require('./controllers/documentArchive.controller'),
-  require('./adminDoc.controller'),
-  require('./search.controller'),
-  require('./controllers/legacyDocRead.controller'),
-  require('./controllers/legacyDocWrite.controller'),
-];
-module.exports = Object.assign({}, ...modules);
+module.exports = {
+  ...require('./spaces/spaceRead.controller'),
+  ...require('./spaces/spaceCreate.controller'),
+  ...require('./spaces/spaceSettings.controller'),
+  ...require('./spaces/spaceDelete.controller'),
+  ...require('./documents/documentRead.controller'),
+  ...require('./documents/documentCreate.controller'),
+  ...require('./documents/documentUpdate.controller'),
+  ...require('./documents/documentArchive.controller'),
+  ...require('./adminDoc.controller'),
+  ...require('./search.controller'),
+};

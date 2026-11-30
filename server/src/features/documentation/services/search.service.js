@@ -1,7 +1,7 @@
 const repository = require('../documentation.repository');
 const { isAdmin } = require('../docAccess');
 const projectAccess = require('./projectAccess.service');
-const { getViewableSpaces } = require('./space.service');
+const { getViewableSpaces } = require('./spaces.service');
 
 const searchDocuments = async (user, { q, limit = 10 }) => {
   const rolesMap = isAdmin(user)
