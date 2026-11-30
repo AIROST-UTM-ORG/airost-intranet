@@ -1,9 +1,12 @@
-const docService = require('../../services');
 const asyncHandler = require('../../../../shared/utils/asyncHandler');
 const {
-  isValidObjectId,
-  validateSpaceUpdate,
-} = require('../../validation');
+  getSpaceById,
+  findProjectById,
+  updateSpace: updateSpaceService,
+} = require('../../services/spaces.service');
+const { getUserProjectRole } = require('../../services/projectAccess.service');
+const { isValidObjectId } = require('../../validation/validation.shared');
+const { validateSpaceUpdate } = require('../../validation/space.validation');
 const {
   isAdmin,
   canManageSpace,
@@ -21,13 +24,13 @@ const updateSpace = asyncHandler(async (req, res) => {
     return sendError(res, 400, 'INVALID_ID', 'Invalid spaceId format');
   }
 
-  const space = await docService.getSpaceById(spaceId);
+  const space = await getSpaceById(spaceId);
   if (!space) {
     return sendError(res, 404, 'NOT_FOUND', 'Documentation space not found');
   }
 
   const role = space.projectId
-    ? await docService.getUserProjectRole(req.user._id, space.projectId._id || space.projectId)
+    ? await getUserProjectRole(req.user._id, space.projectId._id || space.projectId)
     : null;
 
   const canView = await canViewSpace(req.user, space, role);
@@ -49,7 +52,7 @@ const updateSpace = asyncHandler(async (req, res) => {
   }
 
   if (validation.data.projectId) {
-    const project = await docService.findProjectById(validation.data.projectId);
+    const project = await findProjectById(validation.data.projectId);
     if (!project) {
       return sendError(res, 404, 'NOT_FOUND', 'Linked project not found');
     }
@@ -63,7 +66,7 @@ const updateSpace = asyncHandler(async (req, res) => {
       const currentProjId = space.projectId ? String(space.projectId._id || space.projectId) : null;
       const targetProjId = String(validation.data.projectId);
       if (currentProjId !== targetProjId) {
-        const targetRole = await docService.getUserProjectRole(req.user._id, validation.data.projectId);
+        const targetRole = await getUserProjectRole(req.user._id, validation.data.projectId);
         if (targetRole !== 'lead') {
           return sendError(
             res,
@@ -76,7 +79,7 @@ const updateSpace = asyncHandler(async (req, res) => {
     }
   }
 
-  const updatedSpace = await docService.updateSpace(spaceId, validation.data, req.user._id);
+  const updatedSpace = await updateSpaceService(spaceId, validation.data, req.user._id);
   return res.status(200).json(updatedSpace);
 });
 

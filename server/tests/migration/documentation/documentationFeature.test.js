@@ -1,4 +1,6 @@
-const documentationValidation = require('../../../src/features/documentation/validation');
+const { validateSpaceCreate } = require('../../../src/features/documentation/validation/space.validation');
+const { validateDocumentCreate } = require('../../../src/features/documentation/validation/document.validation');
+const { validateDocSearch } = require('../../../src/features/documentation/validation/query.validation');
 const {
   canUpdateSpace,
   canViewSpace,
@@ -7,7 +9,7 @@ const {
 
 describe('documentation feature migration validation', () => {
   test('normalizes a valid space payload and applies link-only defaults', () => {
-    const result = documentationValidation.validateSpaceCreate({
+    const result = validateSpaceCreate({
       title: '  Engineering Handbook  ',
       description: '  Shared engineering guidance  ',
     });
@@ -28,7 +30,7 @@ describe('documentation feature migration validation', () => {
   });
 
   test('rejects project-member permissions on a standalone space', () => {
-    const result = documentationValidation.validateSpaceCreate({
+    const result = validateSpaceCreate({
       title: 'Standalone Space',
       description: 'A standalone space',
       accessType: 'project_members',
@@ -41,7 +43,7 @@ describe('documentation feature migration validation', () => {
   });
 
   test('derives a Google Docs provider from the URL instead of trusting the submitted provider', () => {
-    const result = documentationValidation.validateDocumentCreate({
+    const result = validateDocumentCreate({
       title: '  API Design  ',
       url: ' https://docs.google.com/document/d/example/edit ',
       area: 'design',
@@ -60,7 +62,7 @@ describe('documentation feature migration validation', () => {
   });
 
   test('rejects non-HTTPS document links', () => {
-    const result = documentationValidation.validateDocumentCreate({
+    const result = validateDocumentCreate({
       title: 'Insecure link',
       url: 'http://example.com/handbook',
     });
@@ -72,7 +74,7 @@ describe('documentation feature migration validation', () => {
   });
 
   test('trims search input and defaults the result limit', () => {
-    expect(documentationValidation.validateDocSearch({ q: '  auth  ' })).toMatchObject({
+    expect(validateDocSearch({ q: '  auth  ' })).toMatchObject({
       valid: true,
       data: { q: 'auth', limit: 10 },
     });

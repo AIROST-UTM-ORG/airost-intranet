@@ -1,2 +1,6 @@
-// Legacy import kept until issue #90 removes the old service path.
-module.exports = require('../src/features/documentation/services');
+module.exports = {
+  ...require('../src/features/documentation/services/projectAccess.service'),
+  ...require('../src/features/documentation/services/spaces.service'),
+  ...require('../src/features/documentation/services/document.service'),
+  ...require('../src/features/documentation/services/search.service'),
+};

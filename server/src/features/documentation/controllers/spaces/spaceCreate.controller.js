@@ -1,6 +1,6 @@
-const docService = require('../../services');
 const asyncHandler = require('../../../../shared/utils/asyncHandler');
-const { validateSpaceCreate } = require('../../validation');
+const { findProjectById, createSpace: createSpaceService } = require('../../services/spaces.service');
+const { validateSpaceCreate } = require('../../validation/space.validation');
 const { canCreateSpace, getUserProjectRole } = require('../../docAccess');
 const { sendError } = require('../../../../shared/utils/apiResponse');
 
@@ -18,14 +18,14 @@ const createSpace = asyncHandler(async (req, res) => {
   }
 
   if (validation.data.projectId) {
-    const project = await docService.findProjectById(validation.data.projectId);
+    const project = await findProjectById(validation.data.projectId);
     if (!project) {
       return sendError(res, 404, 'NOT_FOUND', 'Linked project not found');
     }
   }
 
   const role = validation.data.projectId
-    ? await docService.getUserProjectRole(req.user._id, validation.data.projectId)
+    ? await getUserProjectRole(req.user._id, validation.data.projectId)
     : null;
 
   const permitted = await canCreateSpace(req.user, validation.data.projectId, role);
@@ -40,7 +40,7 @@ const createSpace = asyncHandler(async (req, res) => {
     );
   }
 
-  const space = await docService.createSpace(req.user._id, validation.data);
+  const space = await createSpaceService(req.user._id, validation.data);
   return res.status(201).json(space);
 });
 

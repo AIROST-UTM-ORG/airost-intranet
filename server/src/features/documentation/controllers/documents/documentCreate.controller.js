@@ -1,9 +1,11 @@
-const docService = require('../../services');
 const asyncHandler = require('../../../../shared/utils/asyncHandler');
+const { getSpaceById } = require('../../services/spaces.service');
+const { createDocument: createDocumentService } = require('../../services/document.service');
+const { getUserProjectRole } = require('../../services/projectAccess.service');
 const {
   isValidObjectId,
-  validateDocumentCreate,
-} = require('../../validation');
+} = require('../../validation/validation.shared');
+const { validateDocumentCreate } = require('../../validation/document.validation');
 const {
   canViewSpace,
   canUpdateSpace,
@@ -20,13 +22,13 @@ const createDocument = asyncHandler(async (req, res) => {
     return sendError(res, 400, 'INVALID_ID', 'Invalid spaceId format');
   }
 
-  const space = await docService.getSpaceById(spaceId);
+  const space = await getSpaceById(spaceId);
   if (!space) {
     return sendError(res, 404, 'NOT_FOUND', 'Documentation space not found');
   }
 
   const role = space.projectId
-    ? await docService.getUserProjectRole(req.user._id, space.projectId._id || space.projectId)
+    ? await getUserProjectRole(req.user._id, space.projectId._id || space.projectId)
     : null;
 
   const canView = await canViewSpace(req.user, space, role);
@@ -44,7 +46,7 @@ const createDocument = asyncHandler(async (req, res) => {
     return sendError(res, 400, 'VALIDATION_ERROR', 'Request validation failed', validation.details);
   }
 
-  const doc = await docService.createDocument(spaceId, req.user._id, validation.data);
+  const doc = await createDocumentService(spaceId, req.user._id, validation.data);
   return res.status(201).json(doc);
 });
 

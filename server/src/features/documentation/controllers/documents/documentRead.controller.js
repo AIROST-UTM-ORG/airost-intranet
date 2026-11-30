@@ -1,9 +1,11 @@
-const docService = require('../../services');
 const asyncHandler = require('../../../../shared/utils/asyncHandler');
+const { getSpaceById } = require('../../services/spaces.service');
+const { listDocuments: listDocumentsService } = require('../../services/document.service');
+const { getUserProjectRole } = require('../../services/projectAccess.service');
 const {
   VALID_AREAS,
   isValidObjectId,
-} = require('../../validation');
+} = require('../../validation/validation.shared');
 const {
   canViewSpace,
   canUpdateSpace,
@@ -20,13 +22,13 @@ const listDocuments = asyncHandler(async (req, res) => {
     return sendError(res, 400, 'INVALID_ID', 'Invalid spaceId format');
   }
 
-  const space = await docService.getSpaceById(spaceId);
+  const space = await getSpaceById(spaceId);
   if (!space) {
     return sendError(res, 404, 'NOT_FOUND', 'Documentation space not found');
   }
 
   const role = space.projectId
-    ? await docService.getUserProjectRole(req.user._id, space.projectId._id || space.projectId)
+    ? await getUserProjectRole(req.user._id, space.projectId._id || space.projectId)
     : null;
 
   const canView = await canViewSpace(req.user, space, role);
@@ -50,7 +52,7 @@ const listDocuments = asyncHandler(async (req, res) => {
     );
   }
 
-  const documents = await docService.listDocuments(spaceId, { area, includeArchived, archivedOnly });
+  const documents = await listDocumentsService(spaceId, { area, includeArchived, archivedOnly });
   return res.status(200).json(documents);
 });
 

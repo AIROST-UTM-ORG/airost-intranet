@@ -1,6 +1,6 @@
-const docService = require('../services');
 const asyncHandler = require('../../../shared/utils/asyncHandler');
-const { validateDocSearch } = require('../validation');
+const { searchDocuments: searchDocumentsService } = require('../services/search.service');
+const { validateDocSearch } = require('../validation/query.validation');
 const { sendError } = require('../../../shared/utils/apiResponse');
 
 const searchDocuments = asyncHandler(async (req, res) => {
@@ -13,7 +13,7 @@ const searchDocuments = asyncHandler(async (req, res) => {
     return sendError(res, 400, 'VALIDATION_ERROR', 'Validation failed for search query', validation.details);
   }
 
-  const result = await docService.searchDocuments(req.user, validation.data);
+  const result = await searchDocumentsService(req.user, validation.data);
   return res.status(200).json(result);
 });
 

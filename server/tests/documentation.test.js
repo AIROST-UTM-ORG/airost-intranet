@@ -644,7 +644,7 @@ describe('Documentation Backend API Tests', () => {
   });
 
   describe('12. Safe & Explicit Project Lead / Member Resolution', () => {
-    const docService = require('../services/docService');
+    const { getUserProjectRole } = require('../src/features/documentation/services/projectAccess.service');
     let warnSpy;
 
     beforeEach(() => {
@@ -671,7 +671,7 @@ describe('Documentation Backend API Tests', () => {
         lead: objectIdUser._id.toString(),
       });
 
-      const role = await docService.getUserProjectRole(objectIdUser._id, objectIdProject._id);
+      const role = await getUserProjectRole(objectIdUser._id, objectIdProject._id);
       expect(role).toBe('lead');
 
       const agent = request.agent(app);
@@ -703,7 +703,7 @@ describe('Documentation Backend API Tests', () => {
         lead: 'lead.email@airost.org',
       });
 
-      const role = await docService.getUserProjectRole(emailUser._id, emailProject._id);
+      const role = await getUserProjectRole(emailUser._id, emailProject._id);
       expect(role).toBe('lead');
 
       const agent = request.agent(app);
@@ -735,7 +735,7 @@ describe('Documentation Backend API Tests', () => {
         lead: 'Zara UniqueLeader',
       });
 
-      const role = await docService.getUserProjectRole(uniqueNameUser._id, uniqueProject._id);
+      const role = await getUserProjectRole(uniqueNameUser._id, uniqueProject._id);
       expect(role).toBe('lead');
 
       const agent = request.agent(app);
@@ -776,10 +776,10 @@ describe('Documentation Backend API Tests', () => {
       });
 
       // Both users denied
-      const role1 = await docService.getUserProjectRole(dupUser1._id, dupProject._id);
+      const role1 = await getUserProjectRole(dupUser1._id, dupProject._id);
       expect(role1).toBeNull();
 
-      const role2 = await docService.getUserProjectRole(dupUser2._id, dupProject._id);
+      const role2 = await getUserProjectRole(dupUser2._id, dupProject._id);
       expect(role2).toBeNull();
 
       // Verify warning contains project id and count (2), but NEVER user details
@@ -836,7 +836,7 @@ describe('Documentation Backend API Tests', () => {
         lead: '   mOrGaN   cAsElEaD   ',
       });
 
-      const role = await docService.getUserProjectRole(caseUser._id, whitespaceProject._id);
+      const role = await getUserProjectRole(caseUser._id, whitespaceProject._id);
       expect(role).toBe('lead');
 
       // Rejects partial match
@@ -847,7 +847,7 @@ describe('Documentation Backend API Tests', () => {
         lead: 'Morgan',
       });
 
-      const partialRole = await docService.getUserProjectRole(caseUser._id, partialProject._id);
+      const partialRole = await getUserProjectRole(caseUser._id, partialProject._id);
       expect(partialRole).toBeNull();
     });
 
@@ -867,7 +867,7 @@ describe('Documentation Backend API Tests', () => {
         lead: '   ',
       });
 
-      const role = await docService.getUserProjectRole(normalUser._id, noLeadProject._id);
+      const role = await getUserProjectRole(normalUser._id, noLeadProject._id);
       expect(role).toBeNull();
 
       const agent = request.agent(app);
@@ -892,7 +892,7 @@ describe('Documentation Backend API Tests', () => {
         lead: adminUser._id.toString(),
       });
 
-      const role = await docService.getUserProjectRole(creatorUser._id, projectWithOtherLead._id);
+      const role = await getUserProjectRole(creatorUser._id, projectWithOtherLead._id);
       expect(role).toBeNull();
     });
 
@@ -1984,7 +1984,8 @@ describe('Documentation Backend API Tests', () => {
     });
   });
   describe('15. Parity Matrix: Database View Filter vs Pure canViewSpace Helper', () => {
-    const docService = require('../services/docService');
+    const { getViewableSpaces } = require('../src/features/documentation/services/spaces.service');
+    const { getUserProjectRole } = require('../src/features/documentation/services/projectAccess.service');
     const { canViewSpace } = require('../utils/docAccess');
     let paritySpaces = [];
 
@@ -2033,7 +2034,7 @@ describe('Documentation Backend API Tests', () => {
         const user = persona.getUser();
 
         // 1. Database View Filter results
-        const filterSpaces = await docService.getViewableSpaces(user);
+        const filterSpaces = await getViewableSpaces(user);
         const filterSpaceIds = filterSpaces
           .filter((s) => paritySpaces.some((ps) => ps._id.equals(s._id)))
           .map((s) => String(s._id))
@@ -2043,7 +2044,7 @@ describe('Documentation Backend API Tests', () => {
         const helperSpaceIds = [];
         for (const space of paritySpaces) {
           const pId = space.projectId ? String(space.projectId._id || space.projectId) : null;
-          const role = pId ? await docService.getUserProjectRole(user._id, pId) : null;
+          const role = pId ? await getUserProjectRole(user._id, pId) : null;
           const allowed = await canViewSpace(user, space, role);
           if (allowed) {
             helperSpaceIds.push(String(space._id));

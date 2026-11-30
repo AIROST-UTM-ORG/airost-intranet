@@ -1,6 +1,6 @@
-const docService = require('../../services');
 const asyncHandler = require('../../../../shared/utils/asyncHandler');
-const { isValidObjectId } = require('../../validation');
+const { getSpaceById, deleteSpaceCascade } = require('../../services/spaces.service');
+const { isValidObjectId } = require('../../validation/validation.shared');
 const { isAdmin } = require('../../docAccess');
 const { sendError } = require('../../../../shared/utils/apiResponse');
 
@@ -18,12 +18,12 @@ const deleteSpace = asyncHandler(async (req, res) => {
     return sendError(res, 403, 'FORBIDDEN', 'Only platform admins can delete documentation spaces');
   }
 
-  const space = await docService.getSpaceById(spaceId);
+  const space = await getSpaceById(spaceId);
   if (!space) {
     return sendError(res, 404, 'NOT_FOUND', 'Documentation space not found');
   }
 
-  const result = await docService.deleteSpaceCascade(spaceId, req.user._id);
+  const result = await deleteSpaceCascade(spaceId, req.user._id);
   return res.status(200).json({
     message: 'Space and associated documents deleted successfully',
     deletedSpaceId: spaceId,
