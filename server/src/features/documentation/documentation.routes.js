@@ -1,8 +1,7 @@
 const express = require('express');
-const space = require('./controllers/space.controller');
+const space = require('./controllers/spaces/space.controller');
 const admin = require('./controllers/adminDoc.controller');
 const search = require('./controllers/search.controller');
-const legacy = require('./documentation.controllerHandlers');
 const { preserveLegacyResponse } = require('./controllers/controllerResponse');
 
 const router = express.Router();
@@ -19,10 +18,5 @@ router.post('/spaces/:spaceId/documents', space.createDocument);
 router.patch('/documents/:documentId', space.updateDocument);
 router.delete('/documents/:documentId/permanent', space.deleteDocumentPermanent);
 router.delete('/documents/:documentId', space.archiveDocument);
-router.get('/', preserveLegacyResponse(legacy.getDocs));
-router.get('/:id', preserveLegacyResponse(legacy.getDoc));
-router.post('/', preserveLegacyResponse(legacy.createDoc));
-router.delete('/:id', preserveLegacyResponse(legacy.deleteDoc));
-router.patch('/:id', preserveLegacyResponse(legacy.updateDoc));
 
 module.exports = router;
