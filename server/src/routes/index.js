@@ -25,6 +25,7 @@ router.use('/api/calendar', eventRoutes);
 // Legacy API aliases retained for existing clients and integrations.
 router.use('/auth', authRoutes);
 router.use('/airost/doc', docRoutes);
+router.use('/doc', docRoutes);
 router.use('/admin', adminRoutes);
 router.use('/user', userRoutes);
 router.use('/projects', projectRoutes);

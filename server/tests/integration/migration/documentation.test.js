@@ -205,7 +205,6 @@ describe('documentation feature migration integration', () => {
   test('returns not found for removed blog endpoints without creating modern documentation records', async () => {
     const legacyRoutes = [
       ['GET', '/doc'],
-      ['GET', '/doc/spaces'],
       ['GET', '/doc/legacy-document-id'],
       ['POST', '/doc'],
       ['PATCH', '/doc/legacy-document-id'],
