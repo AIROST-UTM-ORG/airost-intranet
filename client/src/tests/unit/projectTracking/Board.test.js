@@ -84,8 +84,11 @@ describe('Board component', () => {
 
     apiClient.get.mockResolvedValueOnce({
       data: {
-        projectId: '42',
-        tasks: mockTasks,
+        success: true,
+        data: {
+          projectId: '42',
+          tasks: mockTasks,
+        },
       },
     });
 
@@ -110,6 +113,21 @@ describe('Board component', () => {
 
     // Ensure unscoped queryKey ["projectBoard"] does not exist
     expect(queryClient.getQueryState(['projectBoard'])).toBeUndefined();
+  });
+
+  test('continues to accept a raw board response', async () => {
+    apiClient.get.mockResolvedValueOnce({
+      data: {
+        projectId: '42',
+        tasks: [{ _id: 't-1', title: 'Legacy task', column: 'backlog' }],
+      },
+    });
+
+    renderBoard('42');
+
+    await waitFor(() => {
+      expect(screen.getByText('Legacy task')).toBeInTheDocument();
+    });
   });
 
   test('propagates query errors so TanStack Query enters error state instead of swallowing them', async () => {
