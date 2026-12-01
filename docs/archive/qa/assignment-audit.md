@@ -14,14 +14,14 @@ Every requirement in the Definition of Done has been audited by directly inspect
 
 | ID | Requirement Area | Verdict | One-Line Assessment | Key Evidence |
 | :--- | :--- | :---: | :--- | :--- |
-| **F1** | Documentation Page & UI Components | **DONE** | All 14 screens from `SCREEN_SPEC.md` plus Admin and Project extensions are fully implemented with real React router paths and deep linking. | [`Documentation.js:866-921`](../../client/src/pages/Documentation/Documentation.js#L866-L921); `Documentation.test.js` (54 tests passed) |
-| **F2** | Document & Space CRUD Operations | **DONE** | Full listing, creation, editing, soft deletion (archive/restore), and admin permanent deletion implemented and wired to real API endpoints. | [`documentationApi.js:639-950`](../../client/src/pages/Documentation/documentationApi.js#L639-L950); [`docRoutes.js:31-53`](../../server/routes/docRoutes.js#L31-L53) |
-| **F3** | Google Docs/Drive Links & Opening | **DONE** | Server-side provider derivation, display labels, HTTPS-only validation, and secure new tab opening (`target="_blank" rel="noopener noreferrer"`). | [`SpaceDetailScreen.js:389-405`](../../client/src/pages/Documentation/components/SpaceDetailScreen.js#L389-L405); `documentation.test.js:380-410` |
-| **F4** | Loading, Empty & Error States | **DONE** | Skeletons, empty state cards with CTAs, error banners with Retry buttons, and 401/403/404 handlers implemented across every screen and data fetch. | [`SpaceListScreen.js:60-150`](../../client/src/pages/Documentation/components/SpaceListScreen.js#L60-L150); [`SpaceDetailScreen.js:280-360`](../../client/src/pages/Documentation/components/SpaceDetailScreen.js#L280-L360) |
-| **B1** | API Endpoints & MongoDB Integration | **DONE** | All 13 endpoints implemented in service layer; Mongoose models match contract; N+1 queries eliminated with verified O(1) query scaling. | [`docService.js`](../../server/services/docService.js); `documentationPerformance.test.js` (13 tests passed, O(1) verified) |
-| **B2** | Input Validation & Sanitization | **DONE** | Strict URL parsing (HTTPS max 2048 chars), field length bounds, enum checking, ObjectId validation, and unknown field rejection. | [`docValidation.js:15-180`](../../server/utils/docValidation.js#L15-L180); `documentation.test.js` (Section 2 & 3) |
-| **B3** | Access Rules & Permission Matrix | **DONE** | Pure access helpers enforce 404 stealth rule, space creator/manager permissions, updateMembers lists, safe project lead resolution, and parity matrix. | [`docAccess.js:1-180`](../../server/utils/docAccess.js#L1-L180); `documentation.test.js:Section 6, 7, 12, 15` (100% parity) |
-| **B4** | Error Handling & Resilience | **DONE** | Unified JSON error envelope `{ error: { code, message, details? } }` across all status codes (400, 401, 403, 404, 500); zero DB internals or stack leaks. | [`docController.js:24-44`](../../server/controller/docController.js#L24-L44); [`docService.js:20-28`](../../server/services/docService.js#L20-L28) |
+| **F1** | Documentation Page & UI Components | **DONE** | All 14 screens from `SCREEN_SPEC.md` plus Admin and Project extensions are fully implemented with real React router paths and deep linking. | [`Documentation.js:866-921`](../../../client/src/pages/Documentation/Documentation.js#L866-L921); `Documentation.test.js` (54 tests passed) |
+| **F2** | Document & Space CRUD Operations | **DONE** | Full listing, creation, editing, soft deletion (archive/restore), and admin permanent deletion implemented and wired to real API endpoints. | [`documentationApi.js:639-950`](../../../client/src/pages/Documentation/documentationApi.js#L639-L950); [`docRoutes.js:31-53`](../../../server/routes/docRoutes.js#L31-L53) |
+| **F3** | Google Docs/Drive Links & Opening | **DONE** | Server-side provider derivation, display labels, HTTPS-only validation, and secure new tab opening (`target="_blank" rel="noopener noreferrer"`). | `SpaceDetailScreen.js:389-405`; `documentation.test.js:380-410` |
+| **F4** | Loading, Empty & Error States | **DONE** | Skeletons, empty state cards with CTAs, error banners with Retry buttons, and 401/403/404 handlers implemented across every screen and data fetch. | `SpaceListScreen.js:60-150`; `SpaceDetailScreen.js:280-360` |
+| **B1** | API Endpoints & MongoDB Integration | **DONE** | All 13 endpoints implemented in service layer; Mongoose models match contract; N+1 queries eliminated with verified O(1) query scaling. | [`docService.js`](../../../server/services/docService.js); `documentationPerformance.test.js` (13 tests passed, O(1) verified) |
+| **B2** | Input Validation & Sanitization | **DONE** | Strict URL parsing (HTTPS max 2048 chars), field length bounds, enum checking, ObjectId validation, and unknown field rejection. | [`docValidation.js:15-180`](../../../server/utils/docValidation.js#L15-L180); `documentation.test.js` (Section 2 & 3) |
+| **B3** | Access Rules & Permission Matrix | **DONE** | Pure access helpers enforce 404 stealth rule, space creator/manager permissions, updateMembers lists, safe project lead resolution, and parity matrix. | [`docAccess.js:1-180`](../../../server/utils/docAccess.js#L1-L180); `documentation.test.js:Section 6, 7, 12, 15` (100% parity) |
+| **B4** | Error Handling & Resilience | **DONE** | Unified JSON error envelope `{ error: { code, message, details? } }` across all status codes (400, 401, 403, 404, 500); zero DB internals or stack leaks. | [`docController.js:24-44`](../../../server/controller/docController.js#L24-L44); [`docService.js:20-28`](../../../server/services/docService.js#L20-L28) |
 
 ---
 
@@ -30,31 +30,31 @@ Every requirement in the Definition of Done has been audited by directly inspect
 ### F1: Documentation Page & UI Components
 
 #### Screen Map & Routing Verification
-Every screen specified in `SCREEN_SPEC.md` and related contracts is mounted to a distinct URL route inside [`client/src/pages/Documentation/Documentation.js`](../../client/src/pages/Documentation/Documentation.js) and rendered via dedicated modular components.
+Every screen specified in `SCREEN_SPEC.md` and related contracts is mounted to a distinct URL route inside [`client/src/pages/Documentation/Documentation.js`](../../../client/src/pages/Documentation/Documentation.js) and rendered via dedicated modular components.
 
 | Screen # | Specification / Purpose | URL Route | Implementing Component | Status | Evidence & Test Reference |
 | :---: | :--- | :--- | :--- | :---: | :--- |
-| **1** | Main Spaces List (Populated) | `/doc` (or `/doc/spaces`) | [`SpaceListScreen.js`](../../client/src/pages/Documentation/components/SpaceListScreen.js) | **DONE** | `Documentation.test.js:91` ("renders spaces list with populated spaces") |
-| **2** | Spaces List First Use (0 spaces) | `/doc` | [`SpaceListScreen.js`](../../client/src/pages/Documentation/components/SpaceListScreen.js) | **DONE** | `Documentation.test.js:123` ("renders first use card when 0 spaces exist") |
-| **3** | Spaces List Search Empty State | `/doc?q=...` | [`SpaceListScreen.js`](../../client/src/pages/Documentation/components/SpaceListScreen.js) | **DONE** | `Documentation.test.js:152` ("renders empty state when search matches 0 spaces") |
-| **4** | Space Card Manager Overflow Menu | `/doc` (card menu `⋯`) | [`SpaceListScreen.js`](../../client/src/pages/Documentation/components/SpaceListScreen.js) | **DONE** | `Documentation.test.js:185` ("renders manager options (Edit space, Manage permissions)") |
-| **5** | Create Space (Linked Project) | `/doc/spaces/new` | [`SpaceFormScreen.js`](../../client/src/pages/Documentation/components/SpaceFormScreen.js) | **DONE** | `Documentation.test.js:212` ("shows linked project subtitle and enables project members radio") |
-| **6** | Create Space (Standalone) | `/doc/spaces/new` | [`SpaceFormScreen.js`](../../client/src/pages/Documentation/components/SpaceFormScreen.js) | **DONE** | `Documentation.test.js:237` ("hides project members radio when 'No project' selected") |
-| **7** | Edit Space Settings & Permissions | `/doc/spaces/:spaceId/edit` | [`SpaceFormScreen.js`](../../client/src/pages/Documentation/components/SpaceFormScreen.js) | **DONE** | `Documentation.test.js:266` ("prefills space details and submits updates") |
-| **8** | Space Detail (Active Documents) | `/doc/spaces/:spaceId` | [`SpaceDetailScreen.js`](../../client/src/pages/Documentation/components/SpaceDetailScreen.js) | **DONE** | `Documentation.test.js:295` ("renders 6 workflow area tabs with counts and documents") |
-| **9** | Document Card Overflow Menu | `/doc/spaces/:spaceId` | [`SpaceDetailScreen.js`](../../client/src/pages/Documentation/components/SpaceDetailScreen.js) | **DONE** | `Documentation.test.js:325` ("archives document via overflow menu") |
-| **10** | Empty Workflow Area Tab | `/doc/spaces/:spaceId?area=...` | [`SpaceDetailScreen.js`](../../client/src/pages/Documentation/components/SpaceDetailScreen.js) | **DONE** | `Documentation.test.js:349` ("renders empty area state with Add Document CTA") |
-| **11** | Space Detail (Read-Only Mode) | `/doc/spaces/:spaceId` | [`SpaceDetailScreen.js`](../../client/src/pages/Documentation/components/SpaceDetailScreen.js) | **DONE** | `Documentation.test.js:379` ("renders read-only badge, hides Add Doc and menu triggers") |
-| **12** | Add Document Form | `/doc/spaces/:spaceId/documents/new` | [`DocumentFormScreen.js`](../../client/src/pages/Documentation/components/DocumentFormScreen.js) | **DONE** | `Documentation.test.js:409` ("validates HTTPS url and adds document") |
-| **13** | Edit Document Form | `/doc/spaces/:spaceId/documents/:docId/edit` | [`DocumentFormScreen.js`](../../client/src/pages/Documentation/components/DocumentFormScreen.js) | **DONE** | `Documentation.test.js:444` ("preserves existing URL when input is empty") |
-| **14** | Archived Documents Screen | `/doc/spaces/:spaceId/archived` | [`ArchivedDocumentsScreen.js`](../../client/src/pages/Documentation/components/ArchivedDocumentsScreen.js) | **DONE** | `Documentation.test.js:480` ("restores archived document back to active area") |
-| **Ext A** | Admin Documentation Oversight Panel | `/admin` (Documentation tab) | [`AdminDocumentationPanel.js`](../../client/src/pages/Admin/AdminDocumentationPanel.js) | **DONE** | `AdminDocumentationPanel.test.js:90` ("renders table with pagination, debounced search, owner reassignment") |
-| **Ext B** | Project Page Documentation Link | `/projects/:id` | [`ProjectDocumentationLink.js`](../../client/src/pages/Documentation/components/ProjectDocumentationLink.js) | **DONE** | `ProjectDocumentationLink.test.js:88` ("displays linked documentation space card or Create CTA") |
+| **1** | Main Spaces List (Populated) | `/doc` (or `/doc/spaces`) | `SpaceListScreen.js` | **DONE** | `Documentation.test.js:91` ("renders spaces list with populated spaces") |
+| **2** | Spaces List First Use (0 spaces) | `/doc` | `SpaceListScreen.js` | **DONE** | `Documentation.test.js:123` ("renders first use card when 0 spaces exist") |
+| **3** | Spaces List Search Empty State | `/doc?q=...` | `SpaceListScreen.js` | **DONE** | `Documentation.test.js:152` ("renders empty state when search matches 0 spaces") |
+| **4** | Space Card Manager Overflow Menu | `/doc` (card menu `⋯`) | `SpaceListScreen.js` | **DONE** | `Documentation.test.js:185` ("renders manager options (Edit space, Manage permissions)") |
+| **5** | Create Space (Linked Project) | `/doc/spaces/new` | `SpaceFormScreen.js` | **DONE** | `Documentation.test.js:212` ("shows linked project subtitle and enables project members radio") |
+| **6** | Create Space (Standalone) | `/doc/spaces/new` | `SpaceFormScreen.js` | **DONE** | `Documentation.test.js:237` ("hides project members radio when 'No project' selected") |
+| **7** | Edit Space Settings & Permissions | `/doc/spaces/:spaceId/edit` | `SpaceFormScreen.js` | **DONE** | `Documentation.test.js:266` ("prefills space details and submits updates") |
+| **8** | Space Detail (Active Documents) | `/doc/spaces/:spaceId` | `SpaceDetailScreen.js` | **DONE** | `Documentation.test.js:295` ("renders 6 workflow area tabs with counts and documents") |
+| **9** | Document Card Overflow Menu | `/doc/spaces/:spaceId` | `SpaceDetailScreen.js` | **DONE** | `Documentation.test.js:325` ("archives document via overflow menu") |
+| **10** | Empty Workflow Area Tab | `/doc/spaces/:spaceId?area=...` | `SpaceDetailScreen.js` | **DONE** | `Documentation.test.js:349` ("renders empty area state with Add Document CTA") |
+| **11** | Space Detail (Read-Only Mode) | `/doc/spaces/:spaceId` | `SpaceDetailScreen.js` | **DONE** | `Documentation.test.js:379` ("renders read-only badge, hides Add Doc and menu triggers") |
+| **12** | Add Document Form | `/doc/spaces/:spaceId/documents/new` | `DocumentFormScreen.js` | **DONE** | `Documentation.test.js:409` ("validates HTTPS url and adds document") |
+| **13** | Edit Document Form | `/doc/spaces/:spaceId/documents/:docId/edit` | `DocumentFormScreen.js` | **DONE** | `Documentation.test.js:444` ("preserves existing URL when input is empty") |
+| **14** | Archived Documents Screen | `/doc/spaces/:spaceId/archived` | `ArchivedDocumentsScreen.js` | **DONE** | `Documentation.test.js:480` ("restores archived document back to active area") |
+| **Ext A** | Admin Documentation Oversight Panel | `/admin` (Documentation tab) | [`AdminDocumentationPanel.js`](../../../client/src/pages/Admin/AdminDocumentationPanel.js) | **DONE** | `AdminDocumentationPanel.test.js:90` ("renders table with pagination, debounced search, owner reassignment") |
+| **Ext B** | Project Page Documentation Link | `/projects/:id` | `ProjectDocumentationLink.js` | **DONE** | `ProjectDocumentationLink.test.js:88` ("displays linked documentation space card or Create CTA") |
 
 #### Deep Linking & Refresh Verification
 - **Route Persistence:** Navigation relies on standard `react-router-dom` URL paths and query parameters (`?area=...`, `?q=...`, `?projectId=...`), not transient React component state.
-- **Direct Access:** Refreshing `/doc/spaces/:spaceId` directly fetches space data using `useParams()` and renders [`SpaceDetailScreen.js`](../../client/src/pages/Documentation/components/SpaceDetailScreen.js).
-- **Graceful Not Found:** Invalid Hex ObjectIds or unknown space IDs render [`DocNotFound`](../../client/src/pages/Documentation/Documentation.js#L69-L111) with a "Back to Documentation" CTA rather than crashing or throwing an unhandled exception.
+- **Direct Access:** Refreshing `/doc/spaces/:spaceId` directly fetches space data using `useParams()` and renders `SpaceDetailScreen.js`.
+- **Graceful Not Found:** Invalid Hex ObjectIds or unknown space IDs render [`DocNotFound`](../../../client/src/pages/Documentation/Documentation.js#L69-L111) with a "Back to Documentation" CTA rather than crashing or throwing an unhandled exception.
 
 ---
 
@@ -62,36 +62,36 @@ Every screen specified in `SCREEN_SPEC.md` and related contracts is mounted to a
 
 | Operation | Entity | UI Control Location | Target Role / Visibility | Wired Endpoint | Verdict | Evidence |
 | :--- | :--- | :--- | :--- | :--- | :---: | :--- |
-| **List** | Space | Top-level `/doc` cards | All authenticated members | `GET /doc/spaces` | **DONE** | [`documentationApi.js:682`](../../client/src/pages/Documentation/documentationApi.js#L682) |
-| **Create** | Space | `+ Create Space` button on `/doc` header | Admin or Project Lead | `POST /doc/spaces` | **DONE** | [`documentationApi.js:772`](../../client/src/pages/Documentation/documentationApi.js#L772) |
-| **Edit** | Space | Card menu `Edit space` or detail header | Space Creator, Manager, Admin | `PATCH /doc/spaces/:spaceId` | **DONE** | [`documentationApi.js:840`](../../client/src/pages/Documentation/documentationApi.js#L840) |
-| **Delete** | Space | Card menu / Admin panel `DeleteConfirmModal` | Platform Admin only | `DELETE /doc/spaces/:spaceId` | **DONE** | [`documentationApi.js:920`](../../client/src/pages/Documentation/documentationApi.js#L920); cascades to child documents |
-| **List** | Document | Area tabs on Space Detail screen | Viewers of the space | `GET /doc/spaces/:spaceId/documents` | **DONE** | [`documentationApi.js:960`](../../client/src/pages/Documentation/documentationApi.js#L960) |
-| **Create** | Document | `+ Add Document` button on header / tab | Space Editors (canUpdate=true) | `POST /doc/spaces/:spaceId/documents` | **DONE** | [`documentationApi.js:1010`](../../client/src/pages/Documentation/documentationApi.js#L1010) |
-| **Edit** | Document | Card menu `Edit document` | Space Editors (canUpdate=true) | `PATCH /doc/documents/:documentId` | **DONE** | [`documentationApi.js:1060`](../../client/src/pages/Documentation/documentationApi.js#L1060) |
-| **Archive** | Document | Card menu `Archive` | Space Editors (canUpdate=true) | `DELETE /doc/documents/:documentId` | **DONE** | [`documentationApi.js:1110`](../../client/src/pages/Documentation/documentationApi.js#L1110) (`archived: true`) |
-| **Restore** | Document | `Restore` button on Archived Documents | Space Editors (canUpdate=true) | `PATCH /doc/documents/:documentId` | **DONE** | [`documentationApi.js:1150`](../../client/src/pages/Documentation/documentationApi.js#L1150) (`archived: false`) |
-| **Hard Delete**| Document | `Delete permanently` button on Archived screen | Platform Admin only | `DELETE /doc/documents/:documentId/permanent`| **DONE** | [`documentationApi.js:1190`](../../client/src/pages/Documentation/documentationApi.js#L1190) |
+| **List** | Space | Top-level `/doc` cards | All authenticated members | `GET /doc/spaces` | **DONE** | [`documentationApi.js:682`](../../../client/src/pages/Documentation/documentationApi.js#L682) |
+| **Create** | Space | `+ Create Space` button on `/doc` header | Admin or Project Lead | `POST /doc/spaces` | **DONE** | [`documentationApi.js:772`](../../../client/src/pages/Documentation/documentationApi.js#L772) |
+| **Edit** | Space | Card menu `Edit space` or detail header | Space Creator, Manager, Admin | `PATCH /doc/spaces/:spaceId` | **DONE** | [`documentationApi.js:840`](../../../client/src/pages/Documentation/documentationApi.js#L840) |
+| **Delete** | Space | Card menu / Admin panel `DeleteConfirmModal` | Platform Admin only | `DELETE /doc/spaces/:spaceId` | **DONE** | [`documentationApi.js:920`](../../../client/src/pages/Documentation/documentationApi.js#L920); cascades to child documents |
+| **List** | Document | Area tabs on Space Detail screen | Viewers of the space | `GET /doc/spaces/:spaceId/documents` | **DONE** | [`documentationApi.js:960`](../../../client/src/pages/Documentation/documentationApi.js#L960) |
+| **Create** | Document | `+ Add Document` button on header / tab | Space Editors (canUpdate=true) | `POST /doc/spaces/:spaceId/documents` | **DONE** | [`documentationApi.js:1010`](../../../client/src/pages/Documentation/documentationApi.js#L1010) |
+| **Edit** | Document | Card menu `Edit document` | Space Editors (canUpdate=true) | `PATCH /doc/documents/:documentId` | **DONE** | [`documentationApi.js:1060`](../../../client/src/pages/Documentation/documentationApi.js#L1060) |
+| **Archive** | Document | Card menu `Archive` | Space Editors (canUpdate=true) | `DELETE /doc/documents/:documentId` | **DONE** | [`documentationApi.js:1110`](../../../client/src/pages/Documentation/documentationApi.js#L1110) (`archived: true`) |
+| **Restore** | Document | `Restore` button on Archived Documents | Space Editors (canUpdate=true) | `PATCH /doc/documents/:documentId` | **DONE** | [`documentationApi.js:1150`](../../../client/src/pages/Documentation/documentationApi.js#L1150) (`archived: false`) |
+| **Hard Delete**| Document | `Delete permanently` button on Archived screen | Platform Admin only | `DELETE /doc/documents/:documentId/permanent`| **DONE** | [`documentationApi.js:1190`](../../../client/src/pages/Documentation/documentationApi.js#L1190) |
 
 ---
 
 ### F3: Google Docs/Drive Links and Document-Opening Behavior
 
 - **Provider Derivation:**
-  - Client side: [`documentationApi.js:453`](../../client/src/pages/Documentation/documentationApi.js#L453) (`deriveProviderFromUrl`).
-  - Server side (Authoritative): [`server/utils/docValidation.js:57`](../../server/utils/docValidation.js#L57) (`deriveProvider`). Client-supplied provider in request body is completely ignored and overwritten.
+  - Client side: [`documentationApi.js:453`](../../../client/src/pages/Documentation/documentationApi.js#L453) (`deriveProviderFromUrl`).
+  - Server side (Authoritative): [`server/utils/docValidation.js:57`](../../../server/utils/docValidation.js#L57) (`deriveProvider`). Client-supplied provider in request body is completely ignored and overwritten.
   - Matches:
     - Host `docs.google.com` $\rightarrow$ `'google_doc'`
     - Host `drive.google.com` $\rightarrow$ `'google_drive'`
     - Any other valid HTTPS host $\rightarrow$ `'external_url'`
 - **Display Labels & Icons:**
-  - [`documentationApi.js:469`](../../client/src/pages/Documentation/documentationApi.js#L469) (`getProviderDisplayName`): Returns `"Google Docs"`, `"Google Drive"`, or `"External Link"`.
-  - Icon badge rendered consistently with a 44x44 leading icon container ([`SpaceDetailScreen.js:357`](../../client/src/pages/Documentation/components/SpaceDetailScreen.js#L357)).
+  - [`documentationApi.js:469`](../../../client/src/pages/Documentation/documentationApi.js#L469) (`getProviderDisplayName`): Returns `"Google Docs"`, `"Google Drive"`, or `"External Link"`.
+  - Icon badge rendered consistently with a 44x44 leading icon container (`SpaceDetailScreen.js:357`).
 - **HTTPS Enforcement:**
-  - Client Form: [`DocumentFormScreen.js:68`](../../client/src/pages/Documentation/components/DocumentFormScreen.js#L68) prevents submission and displays `"Only HTTPS URLs are allowed"` if URL scheme is not `https:`.
-  - Server Validation: [`server/utils/docValidation.js:47`](../../server/utils/docValidation.js#L47) validates protocol with `new URL()`. Rejects `http:`, `javascript:`, `data:`, etc. with status 400 and `VALIDATION_ERROR`.
+  - Client Form: `DocumentFormScreen.js:68` prevents submission and displays `"Only HTTPS URLs are allowed"` if URL scheme is not `https:`.
+  - Server Validation: [`server/utils/docValidation.js:47`](../../../server/utils/docValidation.js#L47) validates protocol with `new URL()`. Rejects `http:`, `javascript:`, `data:`, etc. with status 400 and `VALIDATION_ERROR`.
 - **Opening Behavior:**
-  - Open buttons use `<a href={doc.url} target="_blank" rel="noopener noreferrer">` ([`SpaceDetailScreen.js:389-392`](../../client/src/pages/Documentation/components/SpaceDetailScreen.js#L389-L392), [`SpaceListScreen.js:780-783`](../../client/src/pages/Documentation/components/SpaceListScreen.js#L780-L783)).
+  - Open buttons use `<a href={doc.url} target="_blank" rel="noopener noreferrer">` (`SpaceDetailScreen.js:389-392`, `SpaceListScreen.js:780-783`).
   - Tested in `Documentation.test.js:323, 1541`.
 - **Malformed / Unsupported Links:**
   - Client flags invalid formats with immediate field-level error messages.
@@ -161,18 +161,18 @@ Results from `tests/documentationPerformance.test.js` benchmarking 50 spaces (50
 
 | Field / Rule | Constraints Enforced | Code Location | Test Coverage |
 | :--- | :--- | :--- | :--- |
-| **Space Title** | Required, trimmed, 1–120 characters | [`docValidation.js:135`](../../server/utils/docValidation.js#L135) | `documentation.test.js:80` |
-| **Space Description** | Required, trimmed, 1–1000 characters | [`docValidation.js:142`](../../server/utils/docValidation.js#L142) | `documentation.test.js:86` |
-| **Project ID** | Optional, valid 24-char Hex ObjectId | [`docValidation.js:149`](../../server/utils/docValidation.js#L149) | `documentation.test.js:1161` |
-| **Space Access / Update Types** | Enum `['all', 'project_members', 'selected']` | [`docValidation.js:156`](../../server/utils/docValidation.js#L156) | `documentation.test.js:98` |
-| **Standalone Restriction** | `project_members` disallowed if `projectId` is null | [`docValidation.js:165`](../../server/utils/docValidation.js#L165) | `documentation.test.js:98` |
-| **Member Arrays** | ObjectIds validated, reset if not `selected` | [`docValidation.js:180`](../../server/utils/docValidation.js#L180) | `documentation.test.js:105` |
-| **Document Title** | Required, trimmed, 1–120 characters | [`docValidation.js:235`](../../server/utils/docValidation.js#L235) | `documentation.test.js:290` |
-| **Document URL** | Required on create, HTTPS protocol, max 2048 chars | [`docValidation.js:28-52`](../../server/utils/docValidation.js#L28-L52) | `documentation.test.js:112` |
-| **Optional URL on Update** | Empty or omitted URL keeps existing URL & provider | [`docValidation.js:260`](../../server/utils/docValidation.js#L260) | `documentation.test.js:130` |
-| **Workflow Area** | Enum `['general', 'requirements', 'design', 'development', 'testing', 'deployment']` | [`docValidation.js:248`](../../server/utils/docValidation.js#L248) | `documentation.test.js:295` |
-| **Unknown Payload Fields** | Strict rejection (`allowedKeys` check) | [`docValidation.js:125, 225`](../../server/utils/docValidation.js#L125) | `documentation.test.js:92` |
-| **Search Query (`q`)** | 2–100 chars, regex escaped, type validated string | [`docValidation.js:320-350`](../../server/utils/docValidation.js#L320-L350) | `documentation.test.js:1200-1280` |
+| **Space Title** | Required, trimmed, 1–120 characters | [`docValidation.js:135`](../../../server/utils/docValidation.js#L135) | `documentation.test.js:80` |
+| **Space Description** | Required, trimmed, 1–1000 characters | [`docValidation.js:142`](../../../server/utils/docValidation.js#L142) | `documentation.test.js:86` |
+| **Project ID** | Optional, valid 24-char Hex ObjectId | [`docValidation.js:149`](../../../server/utils/docValidation.js#L149) | `documentation.test.js:1161` |
+| **Space Access / Update Types** | Enum `['all', 'project_members', 'selected']` | [`docValidation.js:156`](../../../server/utils/docValidation.js#L156) | `documentation.test.js:98` |
+| **Standalone Restriction** | `project_members` disallowed if `projectId` is null | [`docValidation.js:165`](../../../server/utils/docValidation.js#L165) | `documentation.test.js:98` |
+| **Member Arrays** | ObjectIds validated, reset if not `selected` | [`docValidation.js:180`](../../../server/utils/docValidation.js#L180) | `documentation.test.js:105` |
+| **Document Title** | Required, trimmed, 1–120 characters | [`docValidation.js:235`](../../../server/utils/docValidation.js#L235) | `documentation.test.js:290` |
+| **Document URL** | Required on create, HTTPS protocol, max 2048 chars | [`docValidation.js:28-52`](../../../server/utils/docValidation.js#L28-L52) | `documentation.test.js:112` |
+| **Optional URL on Update** | Empty or omitted URL keeps existing URL & provider | [`docValidation.js:260`](../../../server/utils/docValidation.js#L260) | `documentation.test.js:130` |
+| **Workflow Area** | Enum `['general', 'requirements', 'design', 'development', 'testing', 'deployment']` | [`docValidation.js:248`](../../../server/utils/docValidation.js#L248) | `documentation.test.js:295` |
+| **Unknown Payload Fields** | Strict rejection (`allowedKeys` check) | [`docValidation.js:125, 225`](../../../server/utils/docValidation.js#L125) | `documentation.test.js:92` |
+| **Search Query (`q`)** | 2–100 chars, regex escaped, type validated string | [`docValidation.js:320-350`](../../../server/utils/docValidation.js#L320-L350) | `documentation.test.js:1200-1280` |
 
 ---
 
@@ -191,7 +191,7 @@ Results from `tests/documentationPerformance.test.js` benchmarking 50 spaces (50
 | **Platform Admin** | 200 (`doc.test:425`)| 201 (`doc.test:425`)| 200 (`doc.test:470`)| 200 (`doc.test:480`)| 200 (`doc.test:240`)| 200 (`doc.test:503`)| 200 (`doc.test:1380`) |
 
 - **404 Stealth Rule:** Confirmed that non-members receive HTTP 404 with zero leaked space metadata, preventing attackers from mapping hidden spaces.
-- **Project Lead Resolution:** Order of resolution implemented in [`server/services/docService.js:55-130`](../../server/services/docService.js#L55-L130). Resolves `ProjectMember` join entity first, then `Project.lead` unique match (ObjectId, email, unique name). Denies access if names are duplicated and logs a server warning without leaking PII.
+- **Project Lead Resolution:** Order of resolution implemented in [`server/services/docService.js:55-130`](../../../server/services/docService.js#L55-L130). Resolves `ProjectMember` join entity first, then `Project.lead` unique match (ObjectId, email, unique name). Denies access if names are duplicated and logs a server warning without leaking PII.
 - **Mathematical Parity Suite:** Section 15 of `documentation.test.js` tests 6 personas against 18 distinct space variations, asserting 100% parity between MongoDB query filters and pure access functions.
 
 ---
@@ -215,7 +215,7 @@ Results from `tests/documentationPerformance.test.js` benchmarking 50 spaces (50
   - `403 FORBIDDEN`: Insufficient role or access permissions.
   - `404 NOT_FOUND`: Resource does not exist, or stealth rule triggered for unviewable spaces.
   - `500 INTERNAL_ERROR`: Server or database failure; database driver errors and stack traces are suppressed.
-- **Centralized Handler:** [`server/controller/docController.js:37`](../../server/controller/docController.js#L37) (`handleServiceError`) catches all service errors and ensures clean JSON delivery.
+- **Centralized Handler:** [`server/controller/docController.js:37`](../../../server/controller/docController.js#L37) (`handleServiceError`) catches all service errors and ensures clean JSON delivery.
 
 ---
 
