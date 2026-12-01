@@ -154,6 +154,27 @@ describe('documentation feature migration integration', () => {
     expect(alternateAliasResponse.body.map(({ _id }) => _id)).toContain(space._id);
   });
 
+  test('preserves Documentation Spaces routes and response shape under the /doc alias', async () => {
+    const admin = await createUser('Documentation Alias Admin', { position: 'admin' });
+    const agent = await createAuthenticatedAgent(admin);
+
+    const createResponse = await agent
+      .post('/doc/spaces')
+      .send({
+        title: 'Legacy Alias Handbook',
+        description: 'Testing the legacy documentation alias',
+      })
+      .expect(201);
+
+    expect(createResponse.body).not.toHaveProperty('success');
+
+    const spaceId = createResponse.body._id;
+    const listResponse = await agent.get('/doc/spaces').expect(200);
+
+    expect(Array.isArray(listResponse.body)).toBe(true);
+    expect(listResponse.body.map(({ _id }) => _id)).toContain(spaceId);
+  });
+
   test('preserves space-level view access while denying document writes and admin access to members', async () => {
     const admin = await createUser('Space Admin', { position: 'admin' });
     const member = await createUser('Space Member');
