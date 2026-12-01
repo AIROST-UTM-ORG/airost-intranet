@@ -1400,7 +1400,7 @@ describe('Documentation Backend API Tests', () => {
 
     it('GET /doc/admin/spaces: returns spaces of all users with correct document counts and pagination metadata', async () => {
       const adminListProject = await Project.create({
-        projectId: 301,
+        projectId: 305,
         title: 'Project Admin Oversight',
         description: 'Testing admin oversight list',
       });
@@ -1529,7 +1529,7 @@ describe('Documentation Backend API Tests', () => {
 
     it('GET /doc/admin/spaces: correctly filters by q matching space title, project title, or owner name (with regex escaping)', async () => {
       const qProject = await Project.create({
-        projectId: 302,
+        projectId: 304,
         title: 'Quantum Robotics Search Project',
         description: 'Unique project title for q filter',
       });

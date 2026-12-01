@@ -349,7 +349,8 @@ export const listProjects = async () => {
 
   try {
     const res = await realApiClient.get("/projects");
-    return (res.data || []).map((p) => ({
+    const projects = res.data.data ?? res.data;
+    return projects.map((p) => ({
       _id: p._id,
       title: p.title || p.name || `Project ${p.projectId || ""}`,
     }));
