@@ -2,7 +2,7 @@ const asyncHandler = require('../../../shared/utils/asyncHandler');
 const {
   adminListSpaces: adminListSpacesService,
   adminReassignSpaceOwner: adminReassignSpaceOwnerService,
-} = require('../services/spaces.service');
+} = require('../services/adminSpace.service');
 const { isValidObjectId } = require('../validation/validation.shared');
 const {
   validateAdminSpacesQuery,
