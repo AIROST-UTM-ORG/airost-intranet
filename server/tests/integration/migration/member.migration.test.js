@@ -3,8 +3,8 @@ const mongoose = require('mongoose');
 const session = require('express-session');
 const { connect, clearDatabase, closeDatabase } = require('../../setup/mongoSetup');
 const { createApp } = require('../../../app');
-const User = require('../../../models/User');
-const Project = require('../../../models/Project');
+const User = require('../../../src/features/members/models/member.model');
+const Project = require('../../../src/features/projects/models/project.model');
 
 let app;
 let sessionStore;

@@ -9,7 +9,6 @@ const docRoutes = require('../features/documentation/documentation.routes');
 const adminRoutes = require('../features/members/admin.routes');
 const userRoutes = require('../features/members/member.routes');
 const memberRepository = require('../features/members/member.repository');
-const legacyEventRoutes = require('../../routes/eventRoutes');
 const projectRoutes = require('../features/projects/project.routes');
 
 const router = express.Router();
@@ -29,7 +28,7 @@ router.use('/doc', docRoutes);
 router.use('/admin', adminRoutes);
 router.use('/user', userRoutes);
 router.use('/projects', projectRoutes);
-router.use('/calendar', legacyEventRoutes);
+router.use('/calendar', eventRoutes);
 
 // Test-only session bootstrap used by the existing Supertest integration suite.
 if (process.env.NODE_ENV === 'test') {

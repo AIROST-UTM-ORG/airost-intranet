@@ -2,10 +2,10 @@ const request = require('supertest');
 const session = require('express-session');
 const { connect, clearDatabase, closeDatabase } = require('../../setup/mongoSetup');
 const { createApp } = require('../../../app');
-const User = require('../../../models/User');
-const Project = require('../../../models/Project');
-const ProjectBoard = require('../../../models/ProjectBoard');
-const TaskHistory = require('../../../models/TaskHistory');
+const User = require('../../../src/features/members/models/member.model');
+const Project = require('../../../src/features/projects/models/project.model');
+const ProjectBoard = require('../../../src/features/projects/models/projectBoard.model');
+const TaskHistory = require('../../../src/features/projects/models/taskHistory.model');
 const projectRepository = require('../../../src/features/projects/project.repository');
 const historyService = require('../../../src/features/projects/services/history.service');
 

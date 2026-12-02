@@ -1,7 +1,7 @@
 const repository = require('../documentation.repository');
 const projectAccess = require('./projectAccess.service');
 const AppError = require('../../../shared/errors/AppError');
-const { emitDocEvent } = require('../../../../utils/docEvents');
+const { emitDocEvent } = require('../docEvents');
 
 const adminListSpaces = async ({ page = 1, limit = 25, q = '' } = {}) => {
   const filter = {};

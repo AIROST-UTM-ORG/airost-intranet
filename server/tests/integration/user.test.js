@@ -11,8 +11,8 @@ const request = require('supertest');
 const mongoose = require('mongoose');
 const { connect, clearDatabase, closeDatabase } = require('../setup/mongoSetup');
 const { createApp } = require('../../app');
-const User = require('../../models/User');
-const Project = require('../../models/Project');
+const User = require('../../src/features/members/models/member.model');
+const Project = require('../../src/features/projects/models/project.model');
 const session = require('express-session');
 const cookieSignature = require('cookie-signature');
 

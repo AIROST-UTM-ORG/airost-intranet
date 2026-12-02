@@ -1,6 +1,6 @@
 const repository = require('../documentation.repository');
 const AppError = require('../../../shared/errors/AppError');
-const { emitDocEvent } = require('../../../../utils/docEvents');
+const { emitDocEvent } = require('../docEvents');
 
 const listDocuments = (spaceId, options = {}) => {
   const { area, includeArchived, archivedOnly } = options;

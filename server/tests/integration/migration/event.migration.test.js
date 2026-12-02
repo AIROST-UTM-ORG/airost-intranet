@@ -1,7 +1,7 @@
 const request = require('supertest');
 const { connect, clearDatabase, closeDatabase } = require('../../setup/mongoSetup');
 const { createApp } = require('../../../app');
-const User = require('../../../models/User');
+const User = require('../../../src/features/members/models/member.model');
 
 jest.mock('../../../src/config/googleCalendar', () => ({
   getEvents: jest.fn(),
@@ -239,8 +239,8 @@ describe('Google Calendar feature migration (/api/calendar)', () => {
     });
   });
 
-  describe('Legacy /calendar route compatibility', () => {
-    test('GET /calendar/upcoming-events returns unwrapped array directly', async () => {
+  describe('/calendar alias route compatibility', () => {
+    test('GET /calendar/upcoming-events returns standard envelope', async () => {
       const mockEvents = [
         { id: 'evt-1', summary: 'Hackathon Kickoff' },
       ];
@@ -248,28 +248,40 @@ describe('Google Calendar feature migration (/api/calendar)', () => {
 
       const res = await request(app).get('/calendar/upcoming-events').expect(200);
 
-      expect(res.body).toEqual(mockEvents);
-      expect(Array.isArray(res.body)).toBe(true);
+      expect(res.body).toEqual({
+        success: true,
+        data: mockEvents,
+      });
     });
 
-    test('POST /calendar/add returns unwrapped 201 response', async () => {
+    test('POST /calendar/add requires auth and returns standard 201 envelope', async () => {
+      const user = await createUser();
+      const agent = await createAuthenticatedAgent(user);
       googleCalendar.insertEvent.mockResolvedValueOnce(1);
 
       const payload = {
-        summary: 'Legacy Event',
+        summary: 'Alias Event',
         start: '2026-10-15T10:00:00Z',
         end: '2026-10-15T11:00:00Z',
       };
 
-      const res = await request(app).post('/calendar/add').send(payload).expect(201);
-      expect(res.body).toBe(1);
+      const res = await agent.post('/calendar/add').send(payload).expect(201);
+      expect(res.body).toEqual({
+        success: true,
+        data: 1,
+      });
     });
 
-    test('DELETE /calendar/:id returns unwrapped 200 response', async () => {
+    test('DELETE /calendar/:id requires auth and returns standard 200 envelope', async () => {
+      const user = await createUser();
+      const agent = await createAuthenticatedAgent(user);
       googleCalendar.removeEvent.mockResolvedValueOnce(1);
 
-      const res = await request(app).delete('/calendar/evt-legacy').expect(200);
-      expect(res.body).toBe(1);
+      const res = await agent.delete('/calendar/evt-alias').expect(200);
+      expect(res.body).toEqual({
+        success: true,
+        data: 1,
+      });
     });
   });
 });

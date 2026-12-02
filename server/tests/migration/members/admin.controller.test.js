@@ -9,24 +9,10 @@ const {
   getUsers,
   createVerifiedUser,
 } = require('../../../src/features/members/admin.controller');
-const legacyAdminController = require('../../../controller/adminController');
-const legacyAdminRoutes = require('../../../routes/adminRoutes');
-const featureAdminRoutes = require('../../../src/features/members/admin.routes');
 
 describe('admin controller unit tests', () => {
   beforeEach(() => {
     jest.clearAllMocks();
-  });
-
-  describe('legacy shims compatibility', () => {
-    test('legacy controller re-exports feature controller handlers', () => {
-      expect(legacyAdminController.getUsers).toBe(getUsers);
-      expect(legacyAdminController.createVerifiedUser).toBe(createVerifiedUser);
-    });
-
-    test('legacy routes re-exports feature routes router', () => {
-      expect(legacyAdminRoutes).toBe(featureAdminRoutes);
-    });
   });
 
   describe('isLegacyAdminRequest', () => {

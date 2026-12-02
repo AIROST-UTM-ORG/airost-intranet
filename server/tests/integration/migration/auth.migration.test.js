@@ -3,7 +3,7 @@ const passport = require('passport');
 const session = require('express-session');
 const { connect, clearDatabase, closeDatabase } = require('../../setup/mongoSetup');
 const { createApp } = require('../../../app');
-const User = require('../../../models/User');
+const User = require('../../../src/features/members/models/member.model');
 
 let app;
 

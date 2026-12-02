@@ -1,8 +1,6 @@
 describe('member persistence models', () => {
-  test('reuses the User model when the legacy model was loaded first', () => {
-    const LegacyUser = require('../../../models/User');
+  test('defines User model with expected schema paths', () => {
     const User = require('../../../src/features/members/models/member.model');
-    expect(User).toBe(LegacyUser);
     expect(User.modelName).toBe('User');
     expect(User.schema.path('name').isRequired).toBe(true);
     expect(User.schema.path('email')).toBeDefined();
@@ -10,10 +8,8 @@ describe('member persistence models', () => {
     expect(User.schema.path('featuredProjectIds').caster.options.ref).toBe('Project');
   });
 
-  test('reuses the VerifiedUser model when the legacy model was loaded first', () => {
-    const LegacyVerifiedUser = require('../../../models/VerifiedUser');
+  test('defines VerifiedUser model with expected schema paths', () => {
     const VerifiedUser = require('../../../src/features/members/models/verifiedUser.model');
-    expect(VerifiedUser).toBe(LegacyVerifiedUser);
     expect(VerifiedUser.modelName).toBe('VerifiedUser');
     expect(VerifiedUser.schema.path('email').isRequired).toBe(true);
     expect(VerifiedUser.schema.path('name').isRequired).toBe(true);

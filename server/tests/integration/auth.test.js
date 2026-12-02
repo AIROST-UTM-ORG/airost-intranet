@@ -13,8 +13,8 @@
 const request = require('supertest');
 const { connect, clearDatabase, closeDatabase } = require('../setup/mongoSetup');
 const { createApp } = require('../../app');
-const User = require('../../models/User');
-const { requireAuth } = require('../../middleware/auth');
+const User = require('../../src/features/members/models/member.model');
+const { requireAuth } = require('../../src/middleware/authenticate');
 
 let app;
 
@@ -182,7 +182,7 @@ describe('Security: unauthenticated requests', () => {
 // ── requireAuth Middleware ────────────────────────────────────────────────────
 
 describe('requireAuth middleware', () => {
-  test('returns 401 when request is not authenticated', () => {
+  test('forwards 401 AppError to next when request is not authenticated', () => {
     const req = { isAuthenticated: () => false };
     const res = {
       status: jest.fn().mockReturnThis(),
@@ -192,14 +192,11 @@ describe('requireAuth middleware', () => {
 
     requireAuth(req, res, next);
 
-    expect(res.status).toHaveBeenCalledWith(401);
-    expect(res.json).toHaveBeenCalledWith(
-      expect.objectContaining({
-        success: false,
-        message: expect.stringMatching(/unauthorized/i),
-      })
-    );
-    expect(next).not.toHaveBeenCalled();
+    expect(res.status).not.toHaveBeenCalled();
+    expect(next).toHaveBeenCalledTimes(1);
+    const err = next.mock.calls[0][0];
+    expect(err.statusCode).toBe(401);
+    expect(err.code).toBe('UNAUTHENTICATED');
   });
 
   test('calls next when request is authenticated', () => {

@@ -1,7 +1,7 @@
 const GoogleStrategy = require('passport-google-oauth20').Strategy;
 const passport = require("passport");
 const dotenv = require('dotenv');
-const User = require('./models/User');
+const { User } = require('./src/features/members');
 
 dotenv.config();
 

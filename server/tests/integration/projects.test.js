@@ -16,9 +16,9 @@
 const request = require('supertest');
 const { connect, clearDatabase, closeDatabase } = require('../setup/mongoSetup');
 const { createApp } = require('../../app');
-const Project = require('../../models/Project');
-const ProjectBoard = require('../../models/ProjectBoard');
-const User = require('../../models/User');
+const Project = require('../../src/features/projects/models/project.model');
+const ProjectBoard = require('../../src/features/projects/models/projectBoard.model');
+const User = require('../../src/features/members/models/member.model');
 const projectRepository = require('../../src/features/projects/project.repository');
 
 let app;

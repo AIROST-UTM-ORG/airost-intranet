@@ -14,9 +14,9 @@ const session = require('express-session');
 const cookieSignature = require('cookie-signature');
 const { connect, clearDatabase, closeDatabase } = require('../setup/mongoSetup');
 const { createApp } = require('../../app');
-const User = require('../../models/User');
-const VerifiedUser = require('../../models/VerifiedUser');
-require('../../models/Project');
+const User = require('../../src/features/members/models/member.model');
+const VerifiedUser = require('../../src/features/members/models/verifiedUser.model');
+require('../../src/features/projects/models/project.model');
 
 let app;
 let sessionStore;

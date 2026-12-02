@@ -9,8 +9,8 @@ const {
   trackTaskChanges,
   getTaskHistory,
   getProjectHistory,
-} = require('../../utils/historyHelper');
-const TaskHistory = require('../../models/TaskHistory');
+} = require('../../src/features/projects/services/history.service');
+const TaskHistory = require('../../src/features/projects/models/taskHistory.model');
 
 beforeAll(async () => {
   await connect();

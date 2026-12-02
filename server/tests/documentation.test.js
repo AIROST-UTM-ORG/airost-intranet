@@ -50,11 +50,11 @@ beforeAll(async () => {
   await mongoose.connect(uri);
 
   app = require('../server');
-  User = require('../models/User');
-  Project = require('../models/Project');
-  ProjectMember = require('../models/ProjectMember');
-  DocumentationSpace = require('../models/DocumentationSpace');
-  Document = require('../models/Document');
+  User = require('../src/features/members/models/member.model');
+  Project = require('../src/features/projects/models/project.model');
+  ProjectMember = require('../src/features/projects/models/projectMember.model');
+  DocumentationSpace = require('../src/features/documentation/models/documentationSpace.model');
+  Document = require('../src/features/documentation/models/document.model');
 
   // Seed test users
   adminUser = await User.create({
@@ -1338,7 +1338,7 @@ describe('Documentation Backend API Tests', () => {
   });
 
   describe('14. Admin Oversight Endpoints & Internal Event Hook System', () => {
-    const docEvents = require('../utils/docEvents');
+    const docEvents = require('../src/features/documentation/docEvents');
     let errorSpy;
 
     beforeEach(() => {
@@ -1986,7 +1986,7 @@ describe('Documentation Backend API Tests', () => {
   describe('15. Parity Matrix: Database View Filter vs Pure canViewSpace Helper', () => {
     const { getViewableSpaces } = require('../src/features/documentation/services/spaces.service');
     const { getUserProjectRole } = require('../src/features/documentation/services/projectAccess.service');
-    const { canViewSpace } = require('../utils/docAccess');
+    const { canViewSpace } = require('../src/features/documentation/docAccess');
     let paritySpaces = [];
 
     beforeAll(async () => {

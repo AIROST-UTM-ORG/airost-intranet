@@ -1,8 +1,8 @@
 const request = require('supertest');
 const { connect, clearDatabase, closeDatabase } = require('../../setup/mongoSetup');
 const { createApp } = require('../../../app');
-const User = require('../../../models/User');
-const Project = require('../../../models/Project');
+const User = require('../../../src/features/members/models/member.model');
+const Project = require('../../../src/features/projects/models/project.model');
 const DocumentationSpace = require('../../../src/features/documentation/models/documentationSpace.model');
 const Document = require('../../../src/features/documentation/models/document.model');
 

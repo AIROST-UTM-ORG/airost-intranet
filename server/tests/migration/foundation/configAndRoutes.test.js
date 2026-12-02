@@ -11,9 +11,7 @@ const ROUTE_MODULES = [
   ['../../../src/features/events/event.routes', 'events'],
   ['../../../src/features/documentation/documentation.routes', 'documents'],
   ['../../../src/features/members/admin.routes', 'admin'],
-  ['../../../routes/adminRoutes', 'admin'],
   ['../../../src/features/members/member.routes', 'users'],
-  ['../../../routes/eventRoutes', 'events'],
   ['../../../src/features/projects/project.routes', 'projects'],
 ];
 

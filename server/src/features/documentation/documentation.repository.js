@@ -1,9 +1,8 @@
 const mongoose = require('mongoose');
 const DocumentationSpace = require('./models/documentationSpace.model');
 const Document = require('./models/document.model');
-const Project = require('../../../models/Project');
-const ProjectMember = require('../../../models/ProjectMember');
-const User = require('../../../models/User');
+const { Project, ProjectMember } = require('../projects');
+const { User } = require('../members');
 
 const findProjectMember = (projectId, userId) =>
   ProjectMember.findOne({ projectId, userId });

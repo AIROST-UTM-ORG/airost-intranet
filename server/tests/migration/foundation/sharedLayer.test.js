@@ -5,7 +5,7 @@
  */
 
 const AppError = require('../../../src/shared/errors/AppError');
-const User = require('../../../models/User');
+const User = require('../../../src/features/members/models/member.model');
 const { sendSuccess, sendError } = require('../../../src/shared/utils/apiResponse');
 const { globalErrorHandler } = require('../../../src/middleware/errorHandler');
 const { notFoundHandler } = require('../../../src/middleware/notFound');

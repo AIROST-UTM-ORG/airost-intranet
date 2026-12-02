@@ -78,11 +78,11 @@ describe('Documentation Performance & Query Count Sanity (N+1 Verification)', ()
     await mongoose.connect(uri);
 
     app = require('../server');
-    const User = require('../models/User');
-    const Project = require('../models/Project');
-    const ProjectMember = require('../models/ProjectMember');
-    DocumentationSpace = require('../models/DocumentationSpace');
-    Document = require('../models/Document');
+    const User = require('../src/features/members/models/member.model');
+    const Project = require('../src/features/projects/models/project.model');
+    const ProjectMember = require('../src/features/projects/models/projectMember.model');
+    DocumentationSpace = require('../src/features/documentation/models/documentationSpace.model');
+    Document = require('../src/features/documentation/models/document.model');
 
     // Create users
     adminUser = await User.create({
