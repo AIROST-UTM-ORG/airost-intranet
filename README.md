@@ -4,11 +4,17 @@ Internal operations portal for AIROST club members, managing project boards, doc
 
 ## Architecture
 
-The system consists of three primary components:
+The system consists of three components:
 
-- **Client**: React single-page application built with Create React App and Tailwind CSS. Runs on port `3000`.
-- **Server**: Express REST API with session authentication and Google OAuth 2.0. Runs on port `4000`.
-- **Database**: MongoDB instance for member data, projects, and documents. Runs on port `27017`.
+- **Client:** React single-page application built with Create React App and Tailwind CSS. Runs on port `3000`.
+- **Server:** Express REST API with session authentication and Google OAuth 2.0. Runs on port `4000`.
+- **Database:** MongoDB instance for member data, projects, and documents. Runs on port `27017`.
+
+Architecture contracts and specifications are located in `docs/architecture/`:
+
+- [Database schema](docs/architecture/database_schema.md) for data models and collections.
+- [Technology stack](docs/architecture/techstack.md) for frontend, backend, and infrastructure specifications.
+- [Feature specifications](docs/architecture/features.md) for feature scope and implementation roadmap.
 
 ## Local development
 
@@ -31,42 +37,27 @@ Refer to the project guidelines before opening pull requests or proposing change
 
 ## Testing
 
-Run the following command from the `client` directory to execute the `MemberDirectory` unit tests and generate a code coverage report.
+Run test suites from the respective package directories:
+
+### Client tests
 
 ```bash
 cd client
-
-npm test -- --coverage --watchAll=false --runInBand --collectCoverageFrom="src/pages/{MemberDirectory,Profile}/**/*.{js,jsx}" src/tests/unit/MemberDirectory src/tests/unit/Profile
+npm test
 ```
 
-### Command Options
+For non-interactive CI test runs:
 
-| Option | Purpose |
-|---|---|
-| `--coverage` | Generate a code coverage report. |
-| `--watchAll=false` | Disable Jest watch mode so tests run once and exit. |
-| `--runInBand` | Run tests sequentially in a single process. |
-| `--collectCoverageFrom` | Collect coverage for JavaScript and JSX files under `src/pages/MemberDirectory` and `src/pages/Profile`, including files not imported by the executed tests. |
-| `src/tests/unit/MemberDirectory src/tests/unit/Profile` | Run both unit test directories. |
+```bash
+cd client
+npm run test:ci
+```
 
-### Review the Results
+### Server tests
 
-After execution, review the coverage summary for:
+```bash
+cd server
+npm test
+```
 
-- **Statements:** Percentage of executable statements covered by tests.
-- **Branches:** Percentage of conditional branches covered.
-- **Functions:** Percentage of functions called during tests.
-- **Lines:** Percentage of executable lines covered.
-
-Inspect uncovered lines and branches to identify missing test cases.
-
-**Note:** Coverage measures how much code is exercised, not whether the tests adequately verify its behavior. Review assertions and edge cases alongside the coverage percentages.
-
-### Recommended Coverage Benchmarks
-
-| Metric | Minimum | Healthy Target | Excellent |
-| :--- | :--- | :--- | :--- |
-| **% Stmts** | 70% | 80–90% | 90–100% |
-| **% Branch** | 60% | 75–85% | 90–100% |
-| **% Funcs** | 70% | 80–90% | 90–100% |
-| **% Lines** | 70% | 80–90% | 90–100% |
+Server tests run in-band using Jest and in-memory MongoDB (`mongodb-memory-server`).
