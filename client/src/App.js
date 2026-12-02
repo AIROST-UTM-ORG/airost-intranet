@@ -16,9 +16,9 @@ import Events from "./pages/Events/Events";
 import ProjectTracking from "./features/project-tracking/pages/ProjectTracking.js";
 import Board from "./features/project-tracking/components/Board.js";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import MemberDirectory from "./pages/MemberDirectory/MemberDirectory.js";
-import EditProfile from "./pages/Profile/EditProfile.js";
-import Profile from "./pages/Profile/Profile.js";
+import MemberDirectory from "./features/members/pages/MemberDirectory.js";
+import EditProfile from "./features/members/pages/Profile/EditProfile.js";
+import Profile from "./features/members/pages/Profile/Profile.js";
 
 const queryClient = new QueryClient();
 
