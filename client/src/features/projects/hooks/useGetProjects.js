@@ -5,7 +5,7 @@ const useGetProjects = () => {
     const getProjects = async () => {
         try {
           const res = await apiClient.get('/projects');
-          return res.data;
+          return res.data.data ?? res.data;
         } catch (err) {
           throw new Error("Failed to fetch projects");
         }

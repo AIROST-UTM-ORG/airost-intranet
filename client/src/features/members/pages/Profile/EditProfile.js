@@ -25,7 +25,10 @@ const EditProfile = () => {
 
   useEffect(() => {
     apiClient.get('/projects')
-      .then((response) => setProjects(Array.isArray(response.data) ? response.data : []))
+      .then((response) => {
+        const projectsData = response.data.data ?? response.data;
+        setProjects(Array.isArray(projectsData) ? projectsData : []);
+      })
       .catch(() => setProjects([]));
   }, []);
 

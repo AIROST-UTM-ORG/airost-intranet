@@ -14,7 +14,7 @@ process.env.CREDENTIALS = JSON.stringify({
 process.env.CALENDAR_ID = 'test-calendar';
 
 const request = require('supertest');
-const { MongoMemoryServer } = require('mongodb-memory-server');
+const { MongoMemoryReplSet } = require('mongodb-memory-server');
 const mongoose = require('mongoose');
 
 let mongoServer;
@@ -45,7 +45,7 @@ let selectedAgent;
 let outsiderAgent;
 
 beforeAll(async () => {
-  mongoServer = await MongoMemoryServer.create();
+  mongoServer = await MongoMemoryReplSet.create({ replSet: { count: 1 } });
   const uri = mongoServer.getUri();
   await mongoose.connect(uri);
 
@@ -157,14 +157,14 @@ afterAll(async () => {
 
 describe('Documentation Backend API Tests', () => {
   describe('1. Unauthenticated Requests (401)', () => {
-    it('returns 401 UNAUTHENTICATED on GET /doc/spaces without session', async () => {
-      const res = await request(app).get('/doc/spaces');
+    it('returns 401 UNAUTHENTICATED on GET /airost/doc/spaces without session', async () => {
+      const res = await request(app).get('/airost/doc/spaces');
       expect(res.status).toBe(401);
       expect(res.body.error.code).toBe('UNAUTHENTICATED');
     });
 
-    it('returns 401 UNAUTHENTICATED on POST /doc/spaces without session', async () => {
-      const res = await request(app).post('/doc/spaces').send({ title: 'Test Space' });
+    it('returns 401 UNAUTHENTICATED on POST /airost/doc/spaces without session', async () => {
+      const res = await request(app).post('/airost/doc/spaces').send({ title: 'Test Space' });
       expect(res.status).toBe(401);
       expect(res.body.error.code).toBe('UNAUTHENTICATED');
     });
@@ -172,7 +172,7 @@ describe('Documentation Backend API Tests', () => {
 
   describe('2. Validation Failures (400 VALIDATION_ERROR & INVALID_ID)', () => {
     it('rejects space creation with missing title', async () => {
-      const res = await adminAgent.post('/doc/spaces').send({
+      const res = await adminAgent.post('/airost/doc/spaces').send({
         description: 'Valid description',
       });
       expect(res.status).toBe(400);
@@ -181,7 +181,7 @@ describe('Documentation Backend API Tests', () => {
     });
 
     it('rejects space creation with missing description', async () => {
-      const res = await adminAgent.post('/doc/spaces').send({
+      const res = await adminAgent.post('/airost/doc/spaces').send({
         title: 'Valid Title',
       });
       expect(res.status).toBe(400);
@@ -190,7 +190,7 @@ describe('Documentation Backend API Tests', () => {
     });
 
     it('rejects unknown fields on space creation', async () => {
-      const res = await adminAgent.post('/doc/spaces').send({
+      const res = await adminAgent.post('/airost/doc/spaces').send({
         title: 'Valid Title',
         description: 'Valid Description',
         maliciousField: 'hack',
@@ -201,7 +201,7 @@ describe('Documentation Backend API Tests', () => {
     });
 
     it('rejects project_members accessType on standalone space', async () => {
-      const res = await adminAgent.post('/doc/spaces').send({
+      const res = await adminAgent.post('/airost/doc/spaces').send({
         title: 'Standalone Space',
         description: 'No project space',
         accessType: 'project_members',
@@ -212,7 +212,7 @@ describe('Documentation Backend API Tests', () => {
     });
 
     it('rejects invalid ObjectId parameter format with 400 INVALID_ID', async () => {
-      const res = await adminAgent.get('/doc/spaces/invalid-hex-id');
+      const res = await adminAgent.get('/airost/doc/spaces/invalid-hex-id');
       expect(res.status).toBe(400);
       expect(res.body.error.code).toBe('INVALID_ID');
     });
@@ -226,7 +226,7 @@ describe('Documentation Backend API Tests', () => {
         updateType: 'all',
       });
 
-      const res = await adminAgent.post(`/doc/spaces/${space._id}/documents`).send({
+      const res = await adminAgent.post(`/airost/doc/spaces/${space._id}/documents`).send({
         title: 'Insecure Link',
         url: 'http://docs.google.com/document/d/123/edit',
       });
@@ -244,7 +244,7 @@ describe('Documentation Backend API Tests', () => {
         updateType: 'all',
       });
 
-      const res = await adminAgent.post(`/doc/spaces/${space._id}/documents`).send({
+      const res = await adminAgent.post(`/airost/doc/spaces/${space._id}/documents`).send({
         title: 'XSS Link',
         url: 'javascript:alert(1)',
       });
@@ -267,7 +267,7 @@ describe('Documentation Backend API Tests', () => {
     });
 
     it('derives google_doc from docs.google.com', async () => {
-      const res = await adminAgent.post(`/doc/spaces/${testSpace._id}/documents`).send({
+      const res = await adminAgent.post(`/airost/doc/spaces/${testSpace._id}/documents`).send({
         title: 'Google Doc Link',
         url: 'https://docs.google.com/document/d/1abc123/edit',
       });
@@ -276,7 +276,7 @@ describe('Documentation Backend API Tests', () => {
     });
 
     it('derives google_drive from drive.google.com', async () => {
-      const res = await adminAgent.post(`/doc/spaces/${testSpace._id}/documents`).send({
+      const res = await adminAgent.post(`/airost/doc/spaces/${testSpace._id}/documents`).send({
         title: 'Google Drive Link',
         url: 'https://drive.google.com/drive/folders/1folder123',
       });
@@ -285,7 +285,7 @@ describe('Documentation Backend API Tests', () => {
     });
 
     it('derives external_url for any other HTTPS host', async () => {
-      const res = await adminAgent.post(`/doc/spaces/${testSpace._id}/documents`).send({
+      const res = await adminAgent.post(`/airost/doc/spaces/${testSpace._id}/documents`).send({
         title: 'Figma Design',
         url: 'https://www.figma.com/file/12345/App-Design',
       });
@@ -314,7 +314,7 @@ describe('Documentation Backend API Tests', () => {
         archived: false,
       });
 
-      const res = await adminAgent.patch(`/doc/documents/${doc._id}`).send({
+      const res = await adminAgent.patch(`/airost/doc/documents/${doc._id}`).send({
         title: 'Updated Title Only',
         url: '', // Screen 13: Leave empty to keep the current link
       });
@@ -386,7 +386,7 @@ describe('Documentation Backend API Tests', () => {
         archived: true,
       });
 
-      const res = await adminAgent.get(`/doc/spaces/${space._id}`);
+      const res = await adminAgent.get(`/airost/doc/spaces/${space._id}`);
       expect(res.status).toBe(200);
       expect(res.body.documentCount).toBe(3);
       expect(res.body.activeDocumentCount).toBe(3);
@@ -407,7 +407,7 @@ describe('Documentation Backend API Tests', () => {
 
   describe('6. Permission Matrix: Space Creation (admin vs lead vs outsider)', () => {
     it('allows Admin to create a project-linked space', async () => {
-      const res = await adminAgent.post('/doc/spaces').send({
+      const res = await adminAgent.post('/airost/doc/spaces').send({
         title: 'Admin Created Project Space',
         description: 'Admin created',
         projectId: testProject._id,
@@ -418,7 +418,7 @@ describe('Documentation Backend API Tests', () => {
     });
 
     it('allows Project Lead to create a space for their project', async () => {
-      const res = await leadAgent.post('/doc/spaces').send({
+      const res = await leadAgent.post('/airost/doc/spaces').send({
         title: 'Lead Created Space',
         description: 'Lead created',
         projectId: testProject._id,
@@ -429,7 +429,7 @@ describe('Documentation Backend API Tests', () => {
     });
 
     it('rejects regular project member from creating a space for the project (403)', async () => {
-      const res = await memberAgent.post('/doc/spaces').send({
+      const res = await memberAgent.post('/airost/doc/spaces').send({
         title: 'Member Attempt Space',
         description: 'Should fail',
         projectId: testProject._id,
@@ -438,7 +438,7 @@ describe('Documentation Backend API Tests', () => {
     });
 
     it('rejects non-admin from creating a standalone space without a project (403)', async () => {
-      const res = await leadAgent.post('/doc/spaces').send({
+      const res = await leadAgent.post('/airost/doc/spaces').send({
         title: 'Standalone Space Attempt',
         description: 'Should fail',
       });
@@ -463,28 +463,28 @@ describe('Documentation Backend API Tests', () => {
     });
 
     it('Admin can view restricted space (200)', async () => {
-      const res = await adminAgent.get(`/doc/spaces/${restrictedSpace._id}`);
+      const res = await adminAgent.get(`/airost/doc/spaces/${restrictedSpace._id}`);
       expect(res.status).toBe(200);
       expect(res.body.canUpdate).toBe(true);
       expect(res.body.canManage).toBe(true);
     });
 
     it('Creator can view and update restricted space (200)', async () => {
-      const res = await creatorAgent.get(`/doc/spaces/${restrictedSpace._id}`);
+      const res = await creatorAgent.get(`/airost/doc/spaces/${restrictedSpace._id}`);
       expect(res.status).toBe(200);
       expect(res.body.canUpdate).toBe(true);
       expect(res.body.canManage).toBe(true);
     });
 
     it('Project Member has view rights (200) but canUpdate is false (Read-only UI)', async () => {
-      const res = await memberAgent.get(`/doc/spaces/${restrictedSpace._id}`);
+      const res = await memberAgent.get(`/airost/doc/spaces/${restrictedSpace._id}`);
       expect(res.status).toBe(200);
       expect(res.body.canUpdate).toBe(false);
       expect(res.body.canManage).toBe(false);
     });
 
     it('Project Member with view-only receives 403 FORBIDDEN when attempting to add document', async () => {
-      const res = await memberAgent.post(`/doc/spaces/${restrictedSpace._id}/documents`).send({
+      const res = await memberAgent.post(`/airost/doc/spaces/${restrictedSpace._id}/documents`).send({
         title: 'Unauthorized Doc',
         url: 'https://docs.google.com/unauthorized',
       });
@@ -492,12 +492,12 @@ describe('Documentation Backend API Tests', () => {
     });
 
     it('Project Member with view-only receives 403 FORBIDDEN when requesting includeArchived=true', async () => {
-      const res = await memberAgent.get(`/doc/spaces/${restrictedSpace._id}/documents?includeArchived=true`);
+      const res = await memberAgent.get(`/airost/doc/spaces/${restrictedSpace._id}/documents?includeArchived=true`);
       expect(res.status).toBe(403);
     });
 
     it('Selected User in updateMembers can update documents (201)', async () => {
-      const res = await selectedAgent.post(`/doc/spaces/${restrictedSpace._id}/documents`).send({
+      const res = await selectedAgent.post(`/airost/doc/spaces/${restrictedSpace._id}/documents`).send({
         title: 'Selected Member Doc',
         url: 'https://docs.google.com/selected',
       });
@@ -505,13 +505,13 @@ describe('Documentation Backend API Tests', () => {
     });
 
     it('Outsider without view rights receives 404 NOT_FOUND (View Stealth Rule)', async () => {
-      const res = await outsiderAgent.get(`/doc/spaces/${restrictedSpace._id}`);
+      const res = await outsiderAgent.get(`/airost/doc/spaces/${restrictedSpace._id}`);
       expect(res.status).toBe(404);
       expect(res.body.error.code).toBe('NOT_FOUND');
     });
 
     it('Outsider attempting to add document to unviewable space receives 404 NOT_FOUND', async () => {
-      const res = await outsiderAgent.post(`/doc/spaces/${restrictedSpace._id}/documents`).send({
+      const res = await outsiderAgent.post(`/airost/doc/spaces/${restrictedSpace._id}/documents`).send({
         title: 'Outsider Doc',
         url: 'https://docs.google.com/outsider',
       });
@@ -543,8 +543,8 @@ describe('Documentation Backend API Tests', () => {
       });
     });
 
-    it('archives document via DELETE /doc/documents/:documentId', async () => {
-      const res = await adminAgent.delete(`/doc/documents/${testDoc._id}`);
+    it('archives document via DELETE /airost/doc/documents/:documentId', async () => {
+      const res = await adminAgent.delete(`/airost/doc/documents/${testDoc._id}`);
       expect(res.status).toBe(200);
       expect(res.body.document.archived).toBe(true);
 
@@ -553,13 +553,13 @@ describe('Documentation Backend API Tests', () => {
     });
 
     it('excludes archived document from active document listings', async () => {
-      const res = await adminAgent.get(`/doc/spaces/${testSpace._id}/documents`);
+      const res = await adminAgent.get(`/airost/doc/spaces/${testSpace._id}/documents`);
       expect(res.status).toBe(200);
       expect(res.body.some((d) => d._id === String(testDoc._id))).toBe(false);
     });
 
-    it('restores archived document via PATCH /doc/documents/:documentId with archived: false', async () => {
-      const res = await adminAgent.patch(`/doc/documents/${testDoc._id}`).send({
+    it('restores archived document via PATCH /airost/doc/documents/:documentId with archived: false', async () => {
+      const res = await adminAgent.patch(`/airost/doc/documents/${testDoc._id}`).send({
         archived: false,
       });
       expect(res.status).toBe(200);
@@ -595,12 +595,12 @@ describe('Documentation Backend API Tests', () => {
     });
 
     it('rejects non-admin from permanently deleting a document (403)', async () => {
-      const res = await creatorAgent.delete(`/doc/documents/${testDoc._id}/permanent`);
+      const res = await creatorAgent.delete(`/airost/doc/documents/${testDoc._id}/permanent`);
       expect(res.status).toBe(403);
     });
 
     it('allows Admin to permanently delete a document from the database', async () => {
-      const res = await adminAgent.delete(`/doc/documents/${testDoc._id}/permanent`);
+      const res = await adminAgent.delete(`/airost/doc/documents/${testDoc._id}/permanent`);
       expect(res.status).toBe(200);
 
       const check = await Document.findById(testDoc._id);
@@ -608,12 +608,12 @@ describe('Documentation Backend API Tests', () => {
     });
 
     it('rejects non-admin from deleting a documentation space (403)', async () => {
-      const res = await creatorAgent.delete(`/doc/spaces/${testSpace._id}`);
+      const res = await creatorAgent.delete(`/airost/doc/spaces/${testSpace._id}`);
       expect(res.status).toBe(403);
     });
 
     it('allows Admin to delete space and cascade deletes its documents', async () => {
-      const res = await adminAgent.delete(`/doc/spaces/${testSpace._id}`);
+      const res = await adminAgent.delete(`/airost/doc/spaces/${testSpace._id}`);
       expect(res.status).toBe(200);
       expect(res.body.deletedDocumentsCount).toBeGreaterThanOrEqual(1);
 
@@ -628,14 +628,14 @@ describe('Documentation Backend API Tests', () => {
   describe('10. Missing Document and Non-Existent Resources (404)', () => {
     it('returns 404 for non-existent document ID', async () => {
       const nonExistentId = new mongoose.Types.ObjectId();
-      const res = await adminAgent.get(`/doc/documents/${nonExistentId}`);
-      // Since GET /doc/documents/:id is not defined, Express router falls through or returns 404
+      const res = await adminAgent.get(`/airost/doc/documents/${nonExistentId}`);
+      // Since GET /airost/doc/documents/:id is not defined, Express router falls through or returns 404
       expect(res.status).toBe(404);
     });
 
     it('returns 404 when patching non-existent document', async () => {
       const nonExistentId = new mongoose.Types.ObjectId();
-      const res = await adminAgent.patch(`/doc/documents/${nonExistentId}`).send({
+      const res = await adminAgent.patch(`/airost/doc/documents/${nonExistentId}`).send({
         title: 'New Title',
       });
       expect(res.status).toBe(404);
@@ -643,21 +643,8 @@ describe('Documentation Backend API Tests', () => {
     });
   });
 
-  describe('11. Architecture & Service Layer Isolation', () => {
-    it('ensures docController.js does not require anything from ../models', () => {
-      const fs = require('fs');
-      const path = require('path');
-      const controllerPath = path.join(__dirname, '../controller/docController.js');
-      const content = fs.readFileSync(controllerPath, 'utf8');
-
-      const modelRequireRegex = /require\s*\(\s*['"][^'"]*models\/[^'"]*['"]\s*\)/g;
-      const matches = content.match(modelRequireRegex);
-      expect(matches).toBeNull();
-    });
-  });
-
   describe('12. Safe & Explicit Project Lead / Member Resolution', () => {
-    const docService = require('../services/docService');
+    const { getUserProjectRole } = require('../src/features/documentation/services/projectAccess.service');
     let warnSpy;
 
     beforeEach(() => {
@@ -684,13 +671,13 @@ describe('Documentation Backend API Tests', () => {
         lead: objectIdUser._id.toString(),
       });
 
-      const role = await docService.getUserProjectRole(objectIdUser._id, objectIdProject._id);
+      const role = await getUserProjectRole(objectIdUser._id, objectIdProject._id);
       expect(role).toBe('lead');
 
       const agent = request.agent(app);
       await agent.post('/test/auth/login').send({ userId: objectIdUser._id });
 
-      const res = await agent.post('/doc/spaces').send({
+      const res = await agent.post('/airost/doc/spaces').send({
         title: 'ObjectId Lead Space',
         description: 'Testing ObjectId lead space creation',
         projectId: objectIdProject._id.toString(),
@@ -716,13 +703,13 @@ describe('Documentation Backend API Tests', () => {
         lead: 'lead.email@airost.org',
       });
 
-      const role = await docService.getUserProjectRole(emailUser._id, emailProject._id);
+      const role = await getUserProjectRole(emailUser._id, emailProject._id);
       expect(role).toBe('lead');
 
       const agent = request.agent(app);
       await agent.post('/test/auth/login').send({ userId: emailUser._id });
 
-      const res = await agent.post('/doc/spaces').send({
+      const res = await agent.post('/airost/doc/spaces').send({
         title: 'Email Lead Space',
         description: 'Testing email lead space creation',
         projectId: emailProject._id.toString(),
@@ -748,13 +735,13 @@ describe('Documentation Backend API Tests', () => {
         lead: 'Zara UniqueLeader',
       });
 
-      const role = await docService.getUserProjectRole(uniqueNameUser._id, uniqueProject._id);
+      const role = await getUserProjectRole(uniqueNameUser._id, uniqueProject._id);
       expect(role).toBe('lead');
 
       const agent = request.agent(app);
       await agent.post('/test/auth/login').send({ userId: uniqueNameUser._id });
 
-      const res = await agent.post('/doc/spaces').send({
+      const res = await agent.post('/airost/doc/spaces').send({
         title: 'Unique Name Space',
         description: 'Testing unique name space creation',
         projectId: uniqueProject._id.toString(),
@@ -789,10 +776,10 @@ describe('Documentation Backend API Tests', () => {
       });
 
       // Both users denied
-      const role1 = await docService.getUserProjectRole(dupUser1._id, dupProject._id);
+      const role1 = await getUserProjectRole(dupUser1._id, dupProject._id);
       expect(role1).toBeNull();
 
-      const role2 = await docService.getUserProjectRole(dupUser2._id, dupProject._id);
+      const role2 = await getUserProjectRole(dupUser2._id, dupProject._id);
       expect(role2).toBeNull();
 
       // Verify warning contains project id and count (2), but NEVER user details
@@ -809,7 +796,7 @@ describe('Documentation Backend API Tests', () => {
       const agent1 = request.agent(app);
       await agent1.post('/test/auth/login').send({ userId: dupUser1._id });
 
-      const res1 = await agent1.post('/doc/spaces').send({
+      const res1 = await agent1.post('/airost/doc/spaces').send({
         title: 'Dup User 1 Space',
         description: 'Trying to create space with ambiguous lead',
         projectId: dupProject._id.toString(),
@@ -822,7 +809,7 @@ describe('Documentation Backend API Tests', () => {
       const agent2 = request.agent(app);
       await agent2.post('/test/auth/login').send({ userId: dupUser2._id });
 
-      const res2 = await agent2.post('/doc/spaces').send({
+      const res2 = await agent2.post('/airost/doc/spaces').send({
         title: 'Dup User 2 Space',
         description: 'Trying to create space with ambiguous lead',
         projectId: dupProject._id.toString(),
@@ -849,7 +836,7 @@ describe('Documentation Backend API Tests', () => {
         lead: '   mOrGaN   cAsElEaD   ',
       });
 
-      const role = await docService.getUserProjectRole(caseUser._id, whitespaceProject._id);
+      const role = await getUserProjectRole(caseUser._id, whitespaceProject._id);
       expect(role).toBe('lead');
 
       // Rejects partial match
@@ -860,7 +847,7 @@ describe('Documentation Backend API Tests', () => {
         lead: 'Morgan',
       });
 
-      const partialRole = await docService.getUserProjectRole(caseUser._id, partialProject._id);
+      const partialRole = await getUserProjectRole(caseUser._id, partialProject._id);
       expect(partialRole).toBeNull();
     });
 
@@ -880,13 +867,13 @@ describe('Documentation Backend API Tests', () => {
         lead: '   ',
       });
 
-      const role = await docService.getUserProjectRole(normalUser._id, noLeadProject._id);
+      const role = await getUserProjectRole(normalUser._id, noLeadProject._id);
       expect(role).toBeNull();
 
       const agent = request.agent(app);
       await agent.post('/test/auth/login').send({ userId: normalUser._id });
 
-      const res = await agent.post('/doc/spaces').send({
+      const res = await agent.post('/airost/doc/spaces').send({
         title: 'No Lead Space',
         description: 'Should fail 403',
         projectId: noLeadProject._id.toString(),
@@ -905,7 +892,7 @@ describe('Documentation Backend API Tests', () => {
         lead: adminUser._id.toString(),
       });
 
-      const role = await docService.getUserProjectRole(creatorUser._id, projectWithOtherLead._id);
+      const role = await getUserProjectRole(creatorUser._id, projectWithOtherLead._id);
       expect(role).toBeNull();
     });
 
@@ -949,12 +936,12 @@ describe('Documentation Backend API Tests', () => {
       await dupAgent.post('/test/auth/login').send({ userId: dupMember._id });
 
       // View Stealth Rule: Ambiguous/denied lead receives 404 NOT_FOUND, not 403
-      const viewRes = await dupAgent.get(`/doc/spaces/${restrictedSpace._id}`);
+      const viewRes = await dupAgent.get(`/airost/doc/spaces/${restrictedSpace._id}`);
       expect(viewRes.status).toBe(404);
       expect(viewRes.body.error.code).toBe('NOT_FOUND');
 
       // Update denied (also stealth 404 since unviewable)
-      const updateRes = await dupAgent.post(`/doc/spaces/${restrictedSpace._id}/documents`).send({
+      const updateRes = await dupAgent.post(`/airost/doc/spaces/${restrictedSpace._id}/documents`).send({
         title: 'Unauthorized Doc',
         url: 'https://docs.google.com/unauthorized',
         area: 'general',
@@ -962,7 +949,7 @@ describe('Documentation Backend API Tests', () => {
       expect(updateRes.status).toBe(404);
 
       // Linkable project: Cannot create space linked to this project (403 FORBIDDEN)
-      const createRes = await dupAgent.post('/doc/spaces').send({
+      const createRes = await dupAgent.post('/airost/doc/spaces').send({
         title: 'Attempted Linked Space',
         description: 'Should fail because not authorized lead',
         projectId: dupProj._id.toString(),
@@ -974,7 +961,7 @@ describe('Documentation Backend API Tests', () => {
     });
   });
 
-  describe('13. Read Endpoints: GET /doc/spaces?projectId= and GET /doc/search', () => {
+  describe('13. Read Endpoints: GET /airost/doc/spaces?projectId= and GET /airost/doc/search', () => {
     let projA;
     let projB;
     let spaceA;
@@ -1136,8 +1123,8 @@ describe('Documentation Backend API Tests', () => {
       });
     });
 
-    it('GET /doc/spaces?projectId=: returns only matching and viewable spaces with full metadata', async () => {
-      const res = await memberAgent.get(`/doc/spaces?projectId=${projA._id}`);
+    it('GET /airost/doc/spaces?projectId=: returns only matching and viewable spaces with full metadata', async () => {
+      const res = await memberAgent.get(`/airost/doc/spaces?projectId=${projA._id}`);
       expect(res.status).toBe(200);
       expect(Array.isArray(res.body)).toBe(true);
 
@@ -1161,13 +1148,13 @@ describe('Documentation Backend API Tests', () => {
       expect(spaceObj.documentCount).toBeGreaterThanOrEqual(1);
     });
 
-    it('GET /doc/spaces?projectId=: rejects invalid ObjectId format with 400 INVALID_ID', async () => {
-      const res = await memberAgent.get('/doc/spaces?projectId=not-a-valid-hex-id');
+    it('GET /airost/doc/spaces?projectId=: rejects invalid ObjectId format with 400 INVALID_ID', async () => {
+      const res = await memberAgent.get('/airost/doc/spaces?projectId=not-a-valid-hex-id');
       expect(res.status).toBe(400);
       expect(res.body.error.code).toBe('INVALID_ID');
     });
 
-    it('GET /doc/spaces?projectId=: returns empty array if user has no viewable spaces for that project', async () => {
+    it('GET /airost/doc/spaces?projectId=: returns empty array if user has no viewable spaces for that project', async () => {
       const nonViewableProj = await Project.create({
         projectId: 303,
         title: 'Locked Secret Project',
@@ -1186,70 +1173,70 @@ describe('Documentation Backend API Tests', () => {
         updateMembers: [],
       });
 
-      const res = await outsiderAgent.get(`/doc/spaces?projectId=${nonViewableProj._id}`);
+      const res = await outsiderAgent.get(`/airost/doc/spaces?projectId=${nonViewableProj._id}`);
       expect(res.status).toBe(200);
       expect(res.body).toEqual([]);
     });
 
-    it('GET /doc/search: rejects unauthenticated request with 401 UNAUTHENTICATED', async () => {
-      const res = await request(app).get('/doc/search?q=design');
+    it('GET /airost/doc/search: rejects unauthenticated request with 401 UNAUTHENTICATED', async () => {
+      const res = await request(app).get('/airost/doc/search?q=design');
       expect(res.status).toBe(401);
       expect(res.body.error.code).toBe('UNAUTHENTICATED');
     });
 
-    it('GET /doc/search: rejects missing, too short (<2), or too long (>100) q with 400 VALIDATION_ERROR', async () => {
+    it('GET /airost/doc/search: rejects missing, too short (<2), or too long (>100) q with 400 VALIDATION_ERROR', async () => {
       // Missing q
-      const resMissing = await memberAgent.get('/doc/search');
+      const resMissing = await memberAgent.get('/airost/doc/search');
       expect(resMissing.status).toBe(400);
       expect(resMissing.body.error.code).toBe('VALIDATION_ERROR');
 
       // Too short
-      const resShort = await memberAgent.get('/doc/search?q=a');
+      const resShort = await memberAgent.get('/airost/doc/search?q=a');
       expect(resShort.status).toBe(400);
       expect(resShort.body.error.code).toBe('VALIDATION_ERROR');
 
       // Whitespace only
-      const resWhitespace = await memberAgent.get('/doc/search?q=%20%20%20');
+      const resWhitespace = await memberAgent.get('/airost/doc/search?q=%20%20%20');
       expect(resWhitespace.status).toBe(400);
       expect(resWhitespace.body.error.code).toBe('VALIDATION_ERROR');
 
       // Too long (>100 chars)
       const longQ = 'x'.repeat(101);
-      const resLong = await memberAgent.get(`/doc/search?q=${longQ}`);
+      const resLong = await memberAgent.get(`/airost/doc/search?q=${longQ}`);
       expect(resLong.status).toBe(400);
       expect(resLong.body.error.code).toBe('VALIDATION_ERROR');
     });
 
-    it('GET /doc/search: rejects query-object injection (q[$ne]=x) with 400 VALIDATION_ERROR', async () => {
-      const res = await memberAgent.get('/doc/search?q[$ne]=test');
+    it('GET /airost/doc/search: rejects query-object injection (q[$ne]=x) with 400 VALIDATION_ERROR', async () => {
+      const res = await memberAgent.get('/airost/doc/search?q[$ne]=test');
       expect(res.status).toBe(400);
       expect(res.body.error.code).toBe('VALIDATION_ERROR');
     });
 
-    it('GET /doc/search: rejects invalid limit with 400 VALIDATION_ERROR and respects valid limit', async () => {
+    it('GET /airost/doc/search: rejects invalid limit with 400 VALIDATION_ERROR and respects valid limit', async () => {
       // Limit 0 (out of range)
-      const resZero = await memberAgent.get('/doc/search?q=design&limit=0');
+      const resZero = await memberAgent.get('/airost/doc/search?q=design&limit=0');
       expect(resZero.status).toBe(400);
       expect(resZero.body.error.code).toBe('VALIDATION_ERROR');
 
       // Limit 25 (out of range)
-      const resHigh = await memberAgent.get('/doc/search?q=design&limit=25');
+      const resHigh = await memberAgent.get('/airost/doc/search?q=design&limit=25');
       expect(resHigh.status).toBe(400);
       expect(resHigh.body.error.code).toBe('VALIDATION_ERROR');
 
       // Limit non-integer
-      const resNonInt = await memberAgent.get('/doc/search?q=design&limit=abc');
+      const resNonInt = await memberAgent.get('/airost/doc/search?q=design&limit=abc');
       expect(resNonInt.status).toBe(400);
       expect(resNonInt.body.error.code).toBe('VALIDATION_ERROR');
 
       // Valid limit 1
-      const resValid = await memberAgent.get('/doc/search?q=design&limit=1');
+      const resValid = await memberAgent.get('/airost/doc/search?q=design&limit=1');
       expect(resValid.status).toBe(200);
       expect(resValid.body.documents.length).toBe(1);
     });
 
-    it('GET /doc/search: matches case-insensitively and sorts prefix match first, then alphabetical', async () => {
-      const res = await memberAgent.get('/doc/search?q=designsort');
+    it('GET /airost/doc/search: matches case-insensitively and sorts prefix match first, then alphabetical', async () => {
+      const res = await memberAgent.get('/airost/doc/search?q=designsort');
       expect(res.status).toBe(200);
       expect(res.body).toHaveProperty('documents');
 
@@ -1272,57 +1259,57 @@ describe('Documentation Backend API Tests', () => {
       expect(docs[0].space).toHaveProperty('title', 'Alpha Documentation');
     });
 
-    it('GET /doc/search: treats regex characters literally without interpreting as RegExp patterns', async () => {
+    it('GET /airost/doc/search: treats regex characters literally without interpreting as RegExp patterns', async () => {
       // Query with parentheses and square brackets: "(v1.0.0) [RFC.*]"
-      const resLiteral = await memberAgent.get('/doc/search?q=(v1.0.0)');
+      const resLiteral = await memberAgent.get('/airost/doc/search?q=(v1.0.0)');
       expect(resLiteral.status).toBe(200);
       expect(resLiteral.body.documents.length).toBe(1);
       expect(resLiteral.body.documents[0].title).toBe('Network Protocol (v1.0.0) [RFC.*]');
 
       // Query with regex wildcard ".*" should match literal ".*" and not act as wildcard
-      const resWildcard = await memberAgent.get('/doc/search?q=RFC.*');
+      const resWildcard = await memberAgent.get('/airost/doc/search?q=RFC.*');
       expect(resWildcard.status).toBe(200);
       expect(resWildcard.body.documents.length).toBe(1);
       expect(resWildcard.body.documents[0].title).toBe('Network Protocol (v1.0.0) [RFC.*]');
     });
 
-    it('GET /doc/search: strictly excludes archived documents', async () => {
+    it('GET /airost/doc/search: strictly excludes archived documents', async () => {
       // "Design Archive Draft (Old)" is archived: true
-      const res = await memberAgent.get('/doc/search?q=Archive');
+      const res = await memberAgent.get('/airost/doc/search?q=Archive');
       expect(res.status).toBe(200);
       const titles = res.body.documents.map((d) => d.title);
       expect(titles).not.toContain('Design Archive Draft (Old)');
     });
 
-    it('GET /doc/search: enforces view scoping across personas (Admin, Project Lead, Member, Selected, Outsider)', async () => {
+    it('GET /airost/doc/search: enforces view scoping across personas (Admin, Project Lead, Member, Selected, Outsider)', async () => {
       // Secret Alpha Research document: visible to Admin, Lead, Member; invisible to Selected, Outsider
-      const resAdmin = await adminAgent.get('/doc/search?q=Secret%20Formula');
+      const resAdmin = await adminAgent.get('/airost/doc/search?q=Secret%20Formula');
       expect(resAdmin.status).toBe(200);
       expect(resAdmin.body.documents.length).toBe(1);
 
-      const resLead = await leadAgent.get('/doc/search?q=Secret%20Formula');
+      const resLead = await leadAgent.get('/airost/doc/search?q=Secret%20Formula');
       expect(resLead.status).toBe(200);
       expect(resLead.body.documents.length).toBe(1);
 
-      const resMember = await memberAgent.get('/doc/search?q=Secret%20Formula');
+      const resMember = await memberAgent.get('/airost/doc/search?q=Secret%20Formula');
       expect(resMember.status).toBe(200);
       expect(resMember.body.documents.length).toBe(1);
 
-      const resOutsider = await outsiderAgent.get('/doc/search?q=Secret%20Formula');
+      const resOutsider = await outsiderAgent.get('/airost/doc/search?q=Secret%20Formula');
       expect(resOutsider.status).toBe(200);
       expect(resOutsider.body.documents.length).toBe(0);
 
       // Selected Advisory Space document: visible to Selected and Admin; invisible to Outsider and Member
-      const resSelected = await selectedAgent.get('/doc/search?q=Selected%20Confidential');
+      const resSelected = await selectedAgent.get('/airost/doc/search?q=Selected%20Confidential');
       expect(resSelected.status).toBe(200);
       expect(resSelected.body.documents.length).toBe(1);
 
-      const resOutsiderSel = await outsiderAgent.get('/doc/search?q=Selected%20Confidential');
+      const resOutsiderSel = await outsiderAgent.get('/airost/doc/search?q=Selected%20Confidential');
       expect(resOutsiderSel.status).toBe(200);
       expect(resOutsiderSel.body.documents.length).toBe(0);
     });
 
-    it('Parity test: for each persona, every document returned by search belongs to a space that GET /doc/spaces returns for that persona', async () => {
+    it('Parity test: for each persona, every document returned by search belongs to a space that GET /airost/doc/spaces returns for that persona', async () => {
       const personas = [
         { name: 'Admin', agent: adminAgent },
         { name: 'Lead', agent: leadAgent },
@@ -1332,16 +1319,16 @@ describe('Documentation Backend API Tests', () => {
       ];
 
       for (const persona of personas) {
-        // 1. Get visible space IDs via GET /doc/spaces
-        const spacesRes = await persona.agent.get('/doc/spaces');
+        // 1. Get visible space IDs via GET /airost/doc/spaces
+        const spacesRes = await persona.agent.get('/airost/doc/spaces');
         expect(spacesRes.status).toBe(200);
         const visibleSpaceIds = new Set(spacesRes.body.map((s) => s._id.toString()));
 
         // 2. Search for documents with a broad query ("Design")
-        const searchRes = await persona.agent.get('/doc/search?q=Design&limit=20');
+        const searchRes = await persona.agent.get('/airost/doc/search?q=Design&limit=20');
         expect(searchRes.status).toBe(200);
 
-        // 3. Assert every returned document belongs to a space visible in GET /doc/spaces
+        // 3. Assert every returned document belongs to a space visible in GET /airost/doc/spaces
         for (const doc of searchRes.body.documents) {
           expect(visibleSpaceIds.has(doc.spaceId.toString())).toBe(true);
           expect(visibleSpaceIds.has(doc.space._id.toString())).toBe(true);
@@ -1364,43 +1351,43 @@ describe('Documentation Backend API Tests', () => {
       docEvents.removeAllDocEventListeners();
     });
 
-    it('GET /doc/admin/spaces: rejects unauthenticated caller with 401 UNAUTHENTICATED', async () => {
-      const res = await request(app).get('/doc/admin/spaces');
+    it('GET /airost/doc/admin/spaces: rejects unauthenticated caller with 401 UNAUTHENTICATED', async () => {
+      const res = await request(app).get('/airost/doc/admin/spaces');
       expect(res.status).toBe(401);
       expect(res.body.error.code).toBe('UNAUTHENTICATED');
     });
 
-    it('GET /doc/admin/spaces: rejects non-admin caller with 403 FORBIDDEN (no stealth on admin endpoints)', async () => {
-      const resMember = await memberAgent.get('/doc/admin/spaces');
+    it('GET /airost/doc/admin/spaces: rejects non-admin caller with 403 FORBIDDEN (no stealth on admin endpoints)', async () => {
+      const resMember = await memberAgent.get('/airost/doc/admin/spaces');
       expect(resMember.status).toBe(403);
       expect(resMember.body.error.code).toBe('FORBIDDEN');
 
-      const resLead = await leadAgent.get('/doc/admin/spaces');
+      const resLead = await leadAgent.get('/airost/doc/admin/spaces');
       expect(resLead.status).toBe(403);
       expect(resLead.body.error.code).toBe('FORBIDDEN');
     });
 
-    it('GET /doc/admin/spaces: rejects invalid page or limit parameters with 400 VALIDATION_ERROR', async () => {
-      const resInvalidPage = await adminAgent.get('/doc/admin/spaces?page=0');
+    it('GET /airost/doc/admin/spaces: rejects invalid page or limit parameters with 400 VALIDATION_ERROR', async () => {
+      const resInvalidPage = await adminAgent.get('/airost/doc/admin/spaces?page=0');
       expect(resInvalidPage.status).toBe(400);
       expect(resInvalidPage.body.error.code).toBe('VALIDATION_ERROR');
 
-      const resNegativePage = await adminAgent.get('/doc/admin/spaces?page=-5');
+      const resNegativePage = await adminAgent.get('/airost/doc/admin/spaces?page=-5');
       expect(resNegativePage.status).toBe(400);
       expect(resNegativePage.body.error.code).toBe('VALIDATION_ERROR');
 
-      const resInvalidLimit = await adminAgent.get('/doc/admin/spaces?limit=101');
+      const resInvalidLimit = await adminAgent.get('/airost/doc/admin/spaces?limit=101');
       expect(resInvalidLimit.status).toBe(400);
       expect(resInvalidLimit.body.error.code).toBe('VALIDATION_ERROR');
 
-      const resZeroLimit = await adminAgent.get('/doc/admin/spaces?limit=0');
+      const resZeroLimit = await adminAgent.get('/airost/doc/admin/spaces?limit=0');
       expect(resZeroLimit.status).toBe(400);
       expect(resZeroLimit.body.error.code).toBe('VALIDATION_ERROR');
     });
 
-    it('GET /doc/admin/spaces: returns spaces of all users with correct document counts and pagination metadata', async () => {
+    it('GET /airost/doc/admin/spaces: returns spaces of all users with correct document counts and pagination metadata', async () => {
       const adminListProject = await Project.create({
-        projectId: 301,
+        projectId: 305,
         title: 'Project Admin Oversight',
         description: 'Testing admin oversight list',
       });
@@ -1483,7 +1470,7 @@ describe('Documentation Backend API Tests', () => {
         archived: false,
       });
 
-      const res = await adminAgent.get('/doc/admin/spaces?page=1&limit=50');
+      const res = await adminAgent.get('/airost/doc/admin/spaces?page=1&limit=50');
       expect(res.status).toBe(200);
       expect(res.body).toHaveProperty('spaces');
       expect(res.body).toHaveProperty('page', 1);
@@ -1520,16 +1507,16 @@ describe('Documentation Backend API Tests', () => {
         email: 'beta.oversight@airost.com',
       });
 
-      const resPage1 = await adminAgent.get('/doc/admin/spaces?page=1&limit=1');
+      const resPage1 = await adminAgent.get('/airost/doc/admin/spaces?page=1&limit=1');
       expect(resPage1.status).toBe(200);
       expect(resPage1.body.spaces.length).toBe(1);
       expect(resPage1.body.page).toBe(1);
       expect(resPage1.body.limit).toBe(1);
     });
 
-    it('GET /doc/admin/spaces: correctly filters by q matching space title, project title, or owner name (with regex escaping)', async () => {
+    it('GET /airost/doc/admin/spaces: correctly filters by q matching space title, project title, or owner name (with regex escaping)', async () => {
       const qProject = await Project.create({
-        projectId: 302,
+        projectId: 304,
         title: 'Quantum Robotics Search Project',
         description: 'Unique project title for q filter',
       });
@@ -1570,22 +1557,22 @@ describe('Documentation Backend API Tests', () => {
       });
 
       // Match by space title
-      const resSpaceTitle = await adminAgent.get('/doc/admin/spaces?q=Telemetry');
+      const resSpaceTitle = await adminAgent.get('/airost/doc/admin/spaces?q=Telemetry');
       expect(resSpaceTitle.status).toBe(200);
       expect(resSpaceTitle.body.spaces.some((s) => s._id.toString() === spaceByTitle._id.toString())).toBe(true);
 
       // Match by project title
-      const resProjTitle = await adminAgent.get('/doc/admin/spaces?q=Quantum%20Robotics');
+      const resProjTitle = await adminAgent.get('/airost/doc/admin/spaces?q=Quantum%20Robotics');
       expect(resProjTitle.status).toBe(200);
       expect(resProjTitle.body.spaces.some((s) => s._id.toString() === spaceByProject._id.toString())).toBe(true);
 
       // Match by owner name
-      const resOwnerName = await adminAgent.get('/doc/admin/spaces?q=Xavier');
+      const resOwnerName = await adminAgent.get('/airost/doc/admin/spaces?q=Xavier');
       expect(resOwnerName.status).toBe(200);
       expect(resOwnerName.body.spaces.some((s) => s._id.toString() === spaceByOwner._id.toString())).toBe(true);
 
       // Match by owner email
-      const resOwnerEmail = await adminAgent.get('/doc/admin/spaces?q=xavier.zephyr@airost.com');
+      const resOwnerEmail = await adminAgent.get('/airost/doc/admin/spaces?q=xavier.zephyr@airost.com');
       expect(resOwnerEmail.status).toBe(200);
       expect(resOwnerEmail.body.spaces.some((s) => s._id.toString() === spaceByOwner._id.toString())).toBe(true);
 
@@ -1599,12 +1586,12 @@ describe('Documentation Backend API Tests', () => {
         updateType: 'all',
       });
 
-      const resRegex = await adminAgent.get('/doc/admin/spaces?q=[v1.0]');
+      const resRegex = await adminAgent.get('/airost/doc/admin/spaces?q=[v1.0]');
       expect(resRegex.status).toBe(200);
       expect(resRegex.body.spaces.some((s) => s._id.toString() === spaceWithRegexChars._id.toString())).toBe(true);
     });
 
-    it('PATCH /doc/admin/spaces/:spaceId/owner: rejects unauthenticated (401) and non-admin (403)', async () => {
+    it('PATCH /airost/doc/admin/spaces/:spaceId/owner: rejects unauthenticated (401) and non-admin (403)', async () => {
       const space = await DocumentationSpace.create({
         title: 'Owner Guard Test Space',
         description: 'Testing owner guard',
@@ -1614,19 +1601,19 @@ describe('Documentation Backend API Tests', () => {
       });
 
       const resUnauth = await request(app)
-        .patch(`/doc/admin/spaces/${space._id}/owner`)
+        .patch(`/airost/doc/admin/spaces/${space._id}/owner`)
         .send({ userId: memberUser._id.toString() });
       expect(resUnauth.status).toBe(401);
       expect(resUnauth.body.error.code).toBe('UNAUTHENTICATED');
 
       const resNonAdmin = await memberAgent
-        .patch(`/doc/admin/spaces/${space._id}/owner`)
+        .patch(`/airost/doc/admin/spaces/${space._id}/owner`)
         .send({ userId: memberUser._id.toString() });
       expect(resNonAdmin.status).toBe(403);
       expect(resNonAdmin.body.error.code).toBe('FORBIDDEN');
     });
 
-    it('PATCH /doc/admin/spaces/:spaceId/owner: rejects invalid IDs, missing space, missing userId, unknown fields', async () => {
+    it('PATCH /airost/doc/admin/spaces/:spaceId/owner: rejects invalid IDs, missing space, missing userId, unknown fields', async () => {
       const space = await DocumentationSpace.create({
         title: 'Validation Space',
         description: 'Testing validation',
@@ -1637,28 +1624,28 @@ describe('Documentation Backend API Tests', () => {
 
       // Invalid spaceId
       const resInvalidSpaceId = await adminAgent
-        .patch('/doc/admin/spaces/invalid-hex-space-id/owner')
+        .patch('/airost/doc/admin/spaces/invalid-hex-space-id/owner')
         .send({ userId: memberUser._id.toString() });
       expect(resInvalidSpaceId.status).toBe(400);
       expect(resInvalidSpaceId.body.error.code).toBe('INVALID_ID');
 
       // Invalid userId
       const resInvalidUserId = await adminAgent
-        .patch(`/doc/admin/spaces/${space._id}/owner`)
+        .patch(`/airost/doc/admin/spaces/${space._id}/owner`)
         .send({ userId: 'not-a-valid-hex-user-id' });
       expect(resInvalidUserId.status).toBe(400);
       expect(resInvalidUserId.body.error.code).toBe('INVALID_ID');
 
       // Missing userId
       const resMissingUserId = await adminAgent
-        .patch(`/doc/admin/spaces/${space._id}/owner`)
+        .patch(`/airost/doc/admin/spaces/${space._id}/owner`)
         .send({});
       expect(resMissingUserId.status).toBe(400);
       expect(resMissingUserId.body.error.code).toBe('VALIDATION_ERROR');
 
       // Unknown fields
       const resUnknownFields = await adminAgent
-        .patch(`/doc/admin/spaces/${space._id}/owner`)
+        .patch(`/airost/doc/admin/spaces/${space._id}/owner`)
         .send({ userId: memberUser._id.toString(), extraField: true });
       expect(resUnknownFields.status).toBe(400);
       expect(resUnknownFields.body.error.code).toBe('VALIDATION_ERROR');
@@ -1666,13 +1653,13 @@ describe('Documentation Backend API Tests', () => {
       // Non-existent spaceId
       const fakeSpaceId = new mongoose.Types.ObjectId().toString();
       const resNonExistentSpace = await adminAgent
-        .patch(`/doc/admin/spaces/${fakeSpaceId}/owner`)
+        .patch(`/airost/doc/admin/spaces/${fakeSpaceId}/owner`)
         .send({ userId: memberUser._id.toString() });
       expect(resNonExistentSpace.status).toBe(404);
       expect(resNonExistentSpace.body.error.code).toBe('NOT_FOUND');
     });
 
-    it('PATCH /doc/admin/spaces/:spaceId/owner: rejects non-existent or inactive user', async () => {
+    it('PATCH /airost/doc/admin/spaces/:spaceId/owner: rejects non-existent or inactive user', async () => {
       const space = await DocumentationSpace.create({
         title: 'Inactive User Space',
         description: 'Testing inactive user rejection',
@@ -1684,7 +1671,7 @@ describe('Documentation Backend API Tests', () => {
       // Non-existent user
       const fakeUserId = new mongoose.Types.ObjectId().toString();
       const resNonExistentUser = await adminAgent
-        .patch(`/doc/admin/spaces/${space._id}/owner`)
+        .patch(`/airost/doc/admin/spaces/${space._id}/owner`)
         .send({ userId: fakeUserId });
       expect(resNonExistentUser.status).toBe(400);
       expect(resNonExistentUser.body.error.code).toBe('VALIDATION_ERROR');
@@ -1700,13 +1687,13 @@ describe('Documentation Backend API Tests', () => {
       });
 
       const resInactive = await adminAgent
-        .patch(`/doc/admin/spaces/${space._id}/owner`)
+        .patch(`/airost/doc/admin/spaces/${space._id}/owner`)
         .send({ userId: inactiveUser._id.toString() });
       expect(resInactive.status).toBe(400);
       expect(resInactive.body.error.code).toBe('VALIDATION_ERROR');
     });
 
-    it('PATCH /doc/admin/spaces/:spaceId/owner: reassigns owner, old owner loses creator rights, new owner gains them', async () => {
+    it('PATCH /airost/doc/admin/spaces/:spaceId/owner: reassigns owner, old owner loses creator rights, new owner gains them', async () => {
       const initialOwner = await User.create({
         googleId: 'google-initial-owner',
         name: 'Initial Space Creator',
@@ -1741,20 +1728,20 @@ describe('Documentation Backend API Tests', () => {
 
       // Before reassignment: initial owner can manage space (PATCH settings)
       const resBeforeInitial = await initialAgent
-        .patch(`/doc/spaces/${transferSpace._id}`)
+        .patch(`/airost/doc/spaces/${transferSpace._id}`)
         .send({ title: 'Transferable Space - Initial Edit' });
       expect(resBeforeInitial.status).toBe(200);
 
       // Before reassignment: target owner cannot manage space (403)
       const resBeforeTarget = await targetAgent
-        .patch(`/doc/spaces/${transferSpace._id}`)
+        .patch(`/airost/doc/spaces/${transferSpace._id}`)
         .send({ title: 'Transferable Space - Target Illegal Edit' });
       expect(resBeforeTarget.status).toBe(403);
       expect(resBeforeTarget.body.error.code).toBe('FORBIDDEN');
 
       // Admin reassigns ownership to targetOwner
       const resReassign = await adminAgent
-        .patch(`/doc/admin/spaces/${transferSpace._id}/owner`)
+        .patch(`/airost/doc/admin/spaces/${transferSpace._id}/owner`)
         .send({ userId: targetOwner._id.toString() });
       expect(resReassign.status).toBe(200);
       expect(resReassign.body).toHaveProperty('space');
@@ -1762,14 +1749,14 @@ describe('Documentation Backend API Tests', () => {
 
       // After reassignment: initial owner has LOST creator rights (403 FORBIDDEN)
       const resAfterInitial = await initialAgent
-        .patch(`/doc/spaces/${transferSpace._id}`)
+        .patch(`/airost/doc/spaces/${transferSpace._id}`)
         .send({ title: 'Transferable Space - Initial Should Fail' });
       expect(resAfterInitial.status).toBe(403);
       expect(resAfterInitial.body.error.code).toBe('FORBIDDEN');
 
       // After reassignment: target owner has GAINED creator rights (200 OK)
       const resAfterTarget = await targetAgent
-        .patch(`/doc/spaces/${transferSpace._id}`)
+        .patch(`/airost/doc/spaces/${transferSpace._id}`)
         .send({ title: 'Transferable Space - Target Now Manages' });
       expect(resAfterTarget.status).toBe(200);
       expect(resAfterTarget.body.title).toBe('Transferable Space - Target Now Manages');
@@ -1796,7 +1783,7 @@ describe('Documentation Backend API Tests', () => {
       }
 
       // 1. space.created
-      const resSpaceCreate = await adminAgent.post('/doc/spaces').send({
+      const resSpaceCreate = await adminAgent.post('/airost/doc/spaces').send({
         title: 'Event Hook Space',
         description: 'Testing event emissions',
         accessType: 'all',
@@ -1816,7 +1803,7 @@ describe('Documentation Backend API Tests', () => {
       expect(spaceCreatedEvt.payload).not.toHaveProperty('email');
 
       // 2. space.updated
-      const resSpaceUpdate = await adminAgent.patch(`/doc/spaces/${spaceId}`).send({
+      const resSpaceUpdate = await adminAgent.patch(`/airost/doc/spaces/${spaceId}`).send({
         title: 'Event Hook Space (Updated)',
       });
       expect(resSpaceUpdate.status).toBe(200);
@@ -1832,7 +1819,7 @@ describe('Documentation Backend API Tests', () => {
 
       // 3. space.owner_reassigned
       const resOwnerReassign = await adminAgent
-        .patch(`/doc/admin/spaces/${spaceId}/owner`)
+        .patch(`/airost/doc/admin/spaces/${spaceId}/owner`)
         .send({ userId: memberUser._id.toString() });
       expect(resOwnerReassign.status).toBe(200);
 
@@ -1846,7 +1833,7 @@ describe('Documentation Backend API Tests', () => {
       });
 
       // 4. document.created
-      const resDocCreate = await adminAgent.post(`/doc/spaces/${spaceId}/documents`).send({
+      const resDocCreate = await adminAgent.post(`/airost/doc/spaces/${spaceId}/documents`).send({
         title: 'Event Doc 1',
         url: 'https://docs.google.com/eventdoc1',
         area: 'general',
@@ -1865,7 +1852,7 @@ describe('Documentation Backend API Tests', () => {
       });
 
       // 5. document.updated
-      const resDocUpdate = await adminAgent.patch(`/doc/documents/${docId}`).send({
+      const resDocUpdate = await adminAgent.patch(`/airost/doc/documents/${docId}`).send({
         title: 'Event Doc 1 (Renamed)',
       });
       expect(resDocUpdate.status).toBe(200);
@@ -1880,8 +1867,8 @@ describe('Documentation Backend API Tests', () => {
         title: 'Event Doc 1 (Renamed)',
       });
 
-      // 6. document.archived (via DELETE /doc/documents/:id)
-      const resDocArchive = await adminAgent.delete(`/doc/documents/${docId}`);
+      // 6. document.archived (via DELETE /airost/doc/documents/:id)
+      const resDocArchive = await adminAgent.delete(`/airost/doc/documents/${docId}`);
       expect(resDocArchive.status).toBe(200);
 
       const docArchivedEvt = emittedEvents.find((e) => e.type === 'document.archived');
@@ -1894,8 +1881,8 @@ describe('Documentation Backend API Tests', () => {
         title: 'Event Doc 1 (Renamed)',
       });
 
-      // 7. document.restored (via PATCH /doc/documents/:id with archived: false)
-      const resDocRestore = await adminAgent.patch(`/doc/documents/${docId}`).send({
+      // 7. document.restored (via PATCH /airost/doc/documents/:id with archived: false)
+      const resDocRestore = await adminAgent.patch(`/airost/doc/documents/${docId}`).send({
         archived: false,
       });
       expect(resDocRestore.status).toBe(200);
@@ -1910,8 +1897,8 @@ describe('Documentation Backend API Tests', () => {
         title: 'Event Doc 1 (Renamed)',
       });
 
-      // 8. document.deleted (via DELETE /doc/documents/:id/permanent)
-      const resDocPermanent = await adminAgent.delete(`/doc/documents/${docId}/permanent`);
+      // 8. document.deleted (via DELETE /airost/doc/documents/:id/permanent)
+      const resDocPermanent = await adminAgent.delete(`/airost/doc/documents/${docId}/permanent`);
       expect(resDocPermanent.status).toBe(200);
 
       const docDeletedEvt = emittedEvents.find((e) => e.type === 'document.deleted');
@@ -1924,8 +1911,8 @@ describe('Documentation Backend API Tests', () => {
         title: 'Event Doc 1 (Renamed)',
       });
 
-      // 9. space.deleted (via DELETE /doc/spaces/:spaceId)
-      const resSpaceDelete = await adminAgent.delete(`/doc/spaces/${spaceId}`);
+      // 9. space.deleted (via DELETE /airost/doc/spaces/:spaceId)
+      const resSpaceDelete = await adminAgent.delete(`/airost/doc/spaces/${spaceId}`);
       expect(resSpaceDelete.status).toBe(200);
 
       const spaceDeletedEvt = emittedEvents.find((e) => e.type === 'space.deleted');
@@ -1939,7 +1926,7 @@ describe('Documentation Backend API Tests', () => {
 
       // Test NOT emitted on failed write
       const eventsCountBeforeFailure = emittedEvents.length;
-      const resFailed = await adminAgent.post('/doc/spaces').send({
+      const resFailed = await adminAgent.post('/airost/doc/spaces').send({
         description: 'Missing title - will fail validation',
       });
       expect(resFailed.status).toBe(400);
@@ -1951,7 +1938,7 @@ describe('Documentation Backend API Tests', () => {
         throw new Error('Explosive subscriber error');
       });
 
-      const res = await adminAgent.post('/doc/spaces').send({
+      const res = await adminAgent.post('/airost/doc/spaces').send({
         title: 'Robust Subscriber Space',
         description: 'Listener will explode, request should succeed',
         accessType: 'all',
@@ -1968,7 +1955,7 @@ describe('Documentation Backend API Tests', () => {
         throw new Error('Async rejected subscriber error');
       });
 
-      const res = await adminAgent.post('/doc/spaces').send({
+      const res = await adminAgent.post('/airost/doc/spaces').send({
         title: 'Robust Async Subscriber Space',
         description: 'Async listener will reject, request should succeed',
         accessType: 'all',
@@ -1981,162 +1968,24 @@ describe('Documentation Backend API Tests', () => {
     });
   });
 
-  describe('12. Legacy Doc Routes Security Guards (Authentication & Admin Authorization)', () => {
-    const Doc = require('../models/docModel');
-    let legacyDoc;
+  describe('Legacy documentation blog API removal', () => {
+    const legacyPaths = ['/doc', '/airost/doc', '/api/airost/doc'];
+    const legacyRequests = legacyPaths.flatMap((basePath) => [
+      ['GET', basePath],
+      ['GET', `${basePath}/legacy-id`],
+      ['POST', basePath],
+      ['PATCH', `${basePath}/legacy-id`],
+      ['DELETE', `${basePath}/legacy-id`],
+    ]);
 
-    beforeAll(async () => {
-      legacyDoc = await Doc.create({
-        image: 'https://example.com/test.jpg',
-        title: 'Legacy Title',
-        profile: 'https://example.com/profile.jpg',
-        author: 'Legacy Author',
-        date: '2026-10-29',
-        type: 'General',
-        description: 'Legacy Description',
-        content: 'Legacy Content',
-      });
-    });
-
-    describe('Unauthenticated access (401 UNAUTHENTICATED)', () => {
-      it('rejects unauthenticated GET /doc', async () => {
-        const res = await request(app).get('/doc');
-        expect(res.status).toBe(401);
-        expect(res.body.error.code).toBe('UNAUTHENTICATED');
-      });
-
-      it('rejects unauthenticated GET /airost/doc', async () => {
-        const res = await request(app).get('/airost/doc');
-        expect(res.status).toBe(401);
-        expect(res.body.error.code).toBe('UNAUTHENTICATED');
-      });
-
-      it('rejects unauthenticated GET /doc/:id', async () => {
-        const res = await request(app).get(`/doc/${legacyDoc._id}`);
-        expect(res.status).toBe(401);
-        expect(res.body.error.code).toBe('UNAUTHENTICATED');
-      });
-
-      it('rejects unauthenticated POST /doc', async () => {
-        const res = await request(app).post('/doc').send({
-          image: 'https://example.com/test.jpg',
-          title: 'Unauth Post',
-          profile: 'https://example.com/profile.jpg',
-          author: 'Unauth',
-          date: '2026-10-29',
-          type: 'General',
-          description: 'Desc',
-          content: 'Content',
-        });
-        expect(res.status).toBe(401);
-        expect(res.body.error.code).toBe('UNAUTHENTICATED');
-      });
-
-      it('rejects unauthenticated PATCH /doc/:id', async () => {
-        const res = await request(app).patch(`/doc/${legacyDoc._id}`).send({
-          title: 'Unauth Update',
-        });
-        expect(res.status).toBe(401);
-        expect(res.body.error.code).toBe('UNAUTHENTICATED');
-      });
-
-      it('rejects unauthenticated DELETE /doc/:id', async () => {
-        const res = await request(app).delete(`/doc/${legacyDoc._id}`);
-        expect(res.status).toBe(401);
-        expect(res.body.error.code).toBe('UNAUTHENTICATED');
-      });
-    });
-
-    describe('Authenticated non-admin member access (read allowed, write 403 FORBIDDEN)', () => {
-      it('allows authenticated non-admin to GET /doc (200)', async () => {
-        const res = await memberAgent.get('/doc');
-        expect(res.status).toBe(200);
-        expect(Array.isArray(res.body)).toBe(true);
-        expect(res.body.length).toBeGreaterThanOrEqual(1);
-      });
-
-      it('allows authenticated non-admin to GET /airost/doc (200)', async () => {
-        const res = await memberAgent.get('/airost/doc');
-        expect(res.status).toBe(200);
-        expect(Array.isArray(res.body)).toBe(true);
-      });
-
-      it('allows authenticated non-admin to GET /doc/:id (200)', async () => {
-        const res = await memberAgent.get(`/doc/${legacyDoc._id}`);
-        expect(res.status).toBe(200);
-        expect(res.body._id).toBe(String(legacyDoc._id));
-      });
-
-      it('rejects authenticated non-admin from POST /doc (403 FORBIDDEN)', async () => {
-        const res = await memberAgent.post('/doc').send({
-          image: 'https://example.com/test.jpg',
-          title: 'Member Post',
-          profile: 'https://example.com/profile.jpg',
-          author: 'Member',
-          date: '2026-10-29',
-          type: 'General',
-          description: 'Desc',
-          content: 'Content',
-        });
-        expect(res.status).toBe(403);
-        expect(res.body.error.code).toBe('FORBIDDEN');
-      });
-
-      it('rejects authenticated non-admin from PATCH /doc/:id (403 FORBIDDEN)', async () => {
-        const res = await memberAgent.patch(`/doc/${legacyDoc._id}`).send({
-          title: 'Member Update Attempt',
-        });
-        expect(res.status).toBe(403);
-        expect(res.body.error.code).toBe('FORBIDDEN');
-      });
-
-      it('rejects authenticated non-admin from DELETE /doc/:id (403 FORBIDDEN)', async () => {
-        const res = await memberAgent.delete(`/doc/${legacyDoc._id}`);
-        expect(res.status).toBe(403);
-        expect(res.body.error.code).toBe('FORBIDDEN');
-      });
-    });
-
-    describe('Authenticated platform admin access (write allowed)', () => {
-      let createdDocId;
-
-      it('allows platform admin to POST /doc (201)', async () => {
-        const res = await adminAgent.post('/doc').send({
-          image: 'https://example.com/test.jpg',
-          title: 'Admin Created Doc',
-          profile: 'https://example.com/profile.jpg',
-          author: 'Admin User',
-          date: '2026-10-29',
-          type: 'General',
-          description: 'Created by admin',
-          content: 'Admin content',
-        });
-        expect(res.status).toBe(201);
-        expect(res.body.title).toBe('Admin Created Doc');
-        createdDocId = res.body._id;
-      });
-
-      it('allows platform admin to PATCH /doc/:id (200)', async () => {
-        const res = await adminAgent.patch(`/doc/${createdDocId}`).send({
-          title: 'Updated Admin Doc',
-        });
-        expect(res.status).toBe(200);
-        expect(res.body.title).toBe('Updated Admin Doc');
-      });
-
-      it('allows platform admin to DELETE /doc/:id (200)', async () => {
-        const res = await adminAgent.delete(`/doc/${createdDocId}`);
-        expect(res.status).toBe(200);
-        expect(res.body.message).toBe('Doc deleted');
-
-        const check = await Doc.findById(createdDocId);
-        expect(check).toBeNull();
-      });
+    test.each(legacyRequests)('%s %s is no longer registered', async (method, path) => {
+      const res = await request(app)[method.toLowerCase()](path);
+      expect(res.status).toBe(404);
     });
   });
-
   describe('15. Parity Matrix: Database View Filter vs Pure canViewSpace Helper', () => {
-    const docService = require('../services/docService');
+    const { getViewableSpaces } = require('../src/features/documentation/services/spaces.service');
+    const { getUserProjectRole } = require('../src/features/documentation/services/projectAccess.service');
     const { canViewSpace } = require('../utils/docAccess');
     let paritySpaces = [];
 
@@ -2185,7 +2034,7 @@ describe('Documentation Backend API Tests', () => {
         const user = persona.getUser();
 
         // 1. Database View Filter results
-        const filterSpaces = await docService.getViewableSpaces(user);
+        const filterSpaces = await getViewableSpaces(user);
         const filterSpaceIds = filterSpaces
           .filter((s) => paritySpaces.some((ps) => ps._id.equals(s._id)))
           .map((s) => String(s._id))
@@ -2195,7 +2044,7 @@ describe('Documentation Backend API Tests', () => {
         const helperSpaceIds = [];
         for (const space of paritySpaces) {
           const pId = space.projectId ? String(space.projectId._id || space.projectId) : null;
-          const role = pId ? await docService.getUserProjectRole(user._id, pId) : null;
+          const role = pId ? await getUserProjectRole(user._id, pId) : null;
           const allowed = await canViewSpace(user, space, role);
           if (allowed) {
             helperSpaceIds.push(String(space._id));
@@ -2249,45 +2098,45 @@ describe('Documentation Backend API Tests', () => {
     });
 
     it('a. non-member authenticated user cannot view or update a space with restricted view and updateType all', async () => {
-      // GET /doc/spaces/:id returns 404 (View Stealth Rule)
-      const getRes = await outsiderAgent.get(`/doc/spaces/${restrictedSpace._id}`);
+      // GET /airost/doc/spaces/:id returns 404 (View Stealth Rule)
+      const getRes = await outsiderAgent.get(`/airost/doc/spaces/${restrictedSpace._id}`);
       expect(getRes.status).toBe(404);
       expect(getRes.body.error.code).toBe('NOT_FOUND');
 
-      // Space is not in outsider's GET /doc/spaces list
-      const listRes = await outsiderAgent.get('/doc/spaces');
+      // Space is not in outsider's GET /airost/doc/spaces list
+      const listRes = await outsiderAgent.get('/airost/doc/spaces');
       expect(listRes.status).toBe(200);
       const found = listRes.body.find((s) => String(s._id) === String(restrictedSpace._id));
       expect(found).toBeUndefined();
 
       // Document create attempt is denied (404 View Stealth Rule)
-      const createRes = await outsiderAgent.post(`/doc/spaces/${restrictedSpace._id}/documents`).send({
+      const createRes = await outsiderAgent.post(`/airost/doc/spaces/${restrictedSpace._id}/documents`).send({
         title: 'Outsider Forbidden Doc',
         url: 'https://docs.google.com/outsider-doc',
       });
       expect(createRes.status).toBe(404);
 
       // Document update attempt is denied (404 View Stealth Rule)
-      const updateRes = await outsiderAgent.patch(`/doc/documents/${restrictedDoc._id}`).send({
+      const updateRes = await outsiderAgent.patch(`/airost/doc/documents/${restrictedDoc._id}`).send({
         title: 'Outsider Renamed Doc',
       });
       expect(updateRes.status).toBe(404);
     });
 
     it('b. user in accessMembers CAN view and (since updateType is all) CAN update', async () => {
-      // GET /doc/spaces/:id returns 200 with canUpdate=true
-      const getRes = await selectedAgent.get(`/doc/spaces/${restrictedSpace._id}`);
+      // GET /airost/doc/spaces/:id returns 200 with canUpdate=true
+      const getRes = await selectedAgent.get(`/airost/doc/spaces/${restrictedSpace._id}`);
       expect(getRes.status).toBe(200);
       expect(getRes.body.canUpdate).toBe(true);
 
-      // Space is in selected member's GET /doc/spaces list
-      const listRes = await selectedAgent.get('/doc/spaces');
+      // Space is in selected member's GET /airost/doc/spaces list
+      const listRes = await selectedAgent.get('/airost/doc/spaces');
       expect(listRes.status).toBe(200);
       const found = listRes.body.find((s) => String(s._id) === String(restrictedSpace._id));
       expect(found).toBeDefined();
 
       // Selected user can create document (201)
-      const createRes = await selectedAgent.post(`/doc/spaces/${restrictedSpace._id}/documents`).send({
+      const createRes = await selectedAgent.post(`/airost/doc/spaces/${restrictedSpace._id}/documents`).send({
         title: 'Selected Member Added Doc',
         url: 'https://docs.google.com/selected-added-doc',
       });
@@ -2295,11 +2144,11 @@ describe('Documentation Backend API Tests', () => {
     });
 
     it('c. any authenticated user can view and update a space with accessType all and updateType all', async () => {
-      const getRes = await outsiderAgent.get(`/doc/spaces/${publicSpace._id}`);
+      const getRes = await outsiderAgent.get(`/airost/doc/spaces/${publicSpace._id}`);
       expect(getRes.status).toBe(200);
       expect(getRes.body.canUpdate).toBe(true);
 
-      const createRes = await outsiderAgent.post(`/doc/spaces/${publicSpace._id}/documents`).send({
+      const createRes = await outsiderAgent.post(`/airost/doc/spaces/${publicSpace._id}/documents`).send({
         title: 'Public Space New Doc',
         url: 'https://docs.google.com/public-new-doc',
       });

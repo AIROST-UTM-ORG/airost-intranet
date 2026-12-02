@@ -32,7 +32,7 @@ describe('spaces/api/spaceApi routing via apiClient', () => {
         return { data: [], status: 200, statusText: 'OK', headers: {}, config };
       }
       if (config.url === '/projects') {
-        return { data: [], status: 200, statusText: 'OK', headers: {}, config };
+        return { data: { success: true, data: [] }, status: 200, statusText: 'OK', headers: {}, config };
       }
       return {
         data: { _id: 'space-1', title: 'Test Space' },

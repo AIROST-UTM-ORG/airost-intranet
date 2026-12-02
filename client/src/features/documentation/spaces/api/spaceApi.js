@@ -1,4 +1,4 @@
-import { realApiClient, createError, sleep, fetchActiveMembers } from "../../shared/api/client";
+import { realApiClient, createError, sleep, fetchActiveMembers, unwrapApiData } from "../../shared/api/client";
 import { MockScenarios } from "../../shared/constants";
 import {
   USE_MOCK,
@@ -64,7 +64,7 @@ export const listSpaces = async (filter = {}) => {
   const response = await realApiClient.get("/airost/doc/spaces", {
     params: Object.keys(params).length > 0 ? params : undefined,
   });
-  return (response.data || []).map((space) => ({
+  return (unwrapApiData(response) || []).map((space) => ({
     ...space,
     isManager: Boolean(space.canManage ?? space.isManager),
     canManage: Boolean(space.canManage ?? space.isManager),
@@ -118,7 +118,7 @@ export const getSpace = async (spaceId) => {
   }
 
   const response = await realApiClient.get(`/airost/doc/spaces/${spaceId}`);
-  const data = response.data;
+  const data = unwrapApiData(response);
   return {
     ...data,
     isManager: Boolean(data.canManage ?? data.isManager),
@@ -212,7 +212,7 @@ export const createSpace = async (payload) => {
   };
 
   const response = await realApiClient.post("/airost/doc/spaces", sanitizedPayload);
-  const data = response.data;
+  const data = unwrapApiData(response);
   return {
     ...data,
     canManage: true,
@@ -292,7 +292,7 @@ export const updateSpace = async (spaceId, payload) => {
   };
 
   const response = await realApiClient.patch(`/airost/doc/spaces/${spaceId}`, sanitizedPayload);
-  const data = response.data;
+  const data = unwrapApiData(response);
   return {
     ...data,
     canManage: Boolean(data.canManage ?? data.isManager ?? true),
@@ -315,7 +315,7 @@ export const deleteSpace = async (spaceId) => {
   }
 
   const response = await realApiClient.delete(`/airost/doc/spaces/${spaceId}`);
-  return response.data;
+  return unwrapApiData(response);
 };
 
 /**
@@ -331,7 +331,7 @@ export const listProjects = async () => {
 
   try {
     const res = await realApiClient.get("/projects");
-    return (res.data || []).map((p) => ({
+    return (unwrapApiData(res) || []).map((p) => ({
       _id: p._id,
       title: p.title || p.name || `Project ${p.projectId || ""}`,
     }));

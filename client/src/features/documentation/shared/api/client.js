@@ -70,6 +70,8 @@ export const realApiClient = {
   request: (config) => delegate(() => apiClient.request(withDocConfig(config))),
 };
 
+export const unwrapApiData = (response) => response.data?.data ?? response.data;
+
 export const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 
 export const createError = (status, code, message, details = []) => {
@@ -99,10 +101,11 @@ export const extractError = (err, defaultMsg = "Operation failed") => {
 
 export const fetchActiveMembers = async () => {
   const res = await realApiClient.get("/user/users");
-  if (!Array.isArray(res.data)) {
+  const users = unwrapApiData(res);
+  if (!Array.isArray(users)) {
     throw createError(500, "INTERNAL_ERROR", "Failed to fetch members: invalid response format");
   }
-  return res.data
+  return users
     .map((u) => ({
       _id: u._id || u.id,
       name: u.name || u.email || "Member",
