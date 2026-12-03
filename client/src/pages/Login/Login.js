@@ -3,11 +3,20 @@ import { useLocation } from "react-router-dom";
 import Google from "../../assets/google-icon.png";
 import "./Login.css";
 
-const Login = ({ getPath }) => {
-  const google = () => {
-    window.open("/auth/google", "_self");
-  };
+const getGoogleAuthUrl = () => {
+  if (process.env.NODE_ENV !== "development") {
+    return "/auth/google";
+  }
 
+  const configuredApiUrl = process.env.REACT_APP_API_URL;
+  const backendOrigin = configuredApiUrl
+    ? new URL(configuredApiUrl, window.location.origin).origin
+    : `${window.location.protocol}//${window.location.hostname}:4000`;
+
+  return `${backendOrigin}/auth/google`;
+};
+
+const Login = ({ getPath }) => {
   const location = useLocation();
   const from = location.state?.from?.pathname || "/";
 
@@ -19,10 +28,10 @@ const Login = ({ getPath }) => {
 
   return (
     <div className="loginPage">
-      <div className="loginBtn google" onClick={google}>
+      <a className="loginBtn google" href={getGoogleAuthUrl()}>
         <img src={Google} alt="" />
         Login with Google
-      </div>
+      </a>
     </div>
   );
 };
