@@ -8,12 +8,20 @@ const getGoogleAuthUrl = () => {
     return "/auth/google";
   }
 
-  const configuredApiUrl = process.env.REACT_APP_API_URL;
-  const backendOrigin = configuredApiUrl
-    ? new URL(configuredApiUrl, window.location.origin).origin
-    : `${window.location.protocol}//${window.location.hostname}:4000`;
+  const defaultOrigin = `${window.location.protocol}//${window.location.hostname}:4000`;
+  const configuredApiUrl = process.env.REACT_APP_API_URL?.trim();
+  if (configuredApiUrl) {
+    try {
+      const parsed = new URL(configuredApiUrl);
+      if (parsed.protocol === "http:" || parsed.protocol === "https:") {
+        return `${parsed.origin}/auth/google`;
+      }
+    } catch {
+      // Fall back to default local backend origin for relative or invalid URLs.
+    }
+  }
 
-  return `${backendOrigin}/auth/google`;
+  return `${defaultOrigin}/auth/google`;
 };
 
 const Login = ({ getPath }) => {
