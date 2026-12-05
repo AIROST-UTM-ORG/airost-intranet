@@ -5,7 +5,7 @@
 const passport = require('passport');
 const mongoose = require('mongoose');
 const { connect, clearDatabase, closeDatabase } = require('../setup/mongoSetup');
-const User = require('../../models/User');
+const User = require('../../src/features/members/models/member.model');
 
 // Require passport configuration
 require('../../passport');

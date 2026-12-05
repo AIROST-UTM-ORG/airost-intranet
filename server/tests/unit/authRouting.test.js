@@ -7,7 +7,8 @@
 const express = require('express');
 const request = require('supertest');
 const passport = require('passport');
-const authRoutes = require('../../routes/auth');
+const authRoutes = require('../../src/features/auth/auth.routes');
+const { getClientUrl } = require('../../src/features/auth/auth.service');
 
 describe('Auth Client URL Resolution (getClientUrl)', () => {
   const originalEnv = process.env.REACT_APP_URL;
@@ -22,39 +23,39 @@ describe('Auth Client URL Resolution (getClientUrl)', () => {
 
   test('returns "/" for root redirect when REACT_APP_URL is empty', () => {
     process.env.REACT_APP_URL = '';
-    expect(authRoutes.getClientUrl()).toBe('/');
+    expect(getClientUrl()).toBe('/');
   });
 
   test('returns "/" for root redirect when REACT_APP_URL is undefined', () => {
     delete process.env.REACT_APP_URL;
-    expect(authRoutes.getClientUrl()).toBe('/');
+    expect(getClientUrl()).toBe('/');
   });
 
   test('returns "/" when REACT_APP_URL is whitespace only', () => {
     process.env.REACT_APP_URL = '   ';
-    expect(authRoutes.getClientUrl()).toBe('/');
+    expect(getClientUrl()).toBe('/');
   });
 
   test('returns relative path when REACT_APP_URL is empty', () => {
     process.env.REACT_APP_URL = '';
-    expect(authRoutes.getClientUrl('/login')).toBe('/login');
-    expect(authRoutes.getClientUrl('login')).toBe('/login');
+    expect(getClientUrl('/login')).toBe('/login');
+    expect(getClientUrl('login')).toBe('/login');
   });
 
   test('returns absolute URL when REACT_APP_URL is configured without trailing slash', () => {
     process.env.REACT_APP_URL = 'http://localhost:3000';
-    expect(authRoutes.getClientUrl()).toBe('http://localhost:3000');
-    expect(authRoutes.getClientUrl('/login')).toBe('http://localhost:3000/login');
+    expect(getClientUrl()).toBe('http://localhost:3000');
+    expect(getClientUrl('/login')).toBe('http://localhost:3000/login');
   });
 
   test('strips trailing slash from REACT_APP_URL cleanly', () => {
     process.env.REACT_APP_URL = 'http://localhost:3000/';
-    expect(authRoutes.getClientUrl()).toBe('http://localhost:3000');
-    expect(authRoutes.getClientUrl('/login')).toBe('http://localhost:3000/login');
+    expect(getClientUrl()).toBe('http://localhost:3000');
+    expect(getClientUrl('/login')).toBe('http://localhost:3000/login');
   });
 });
 
-describe('GET /logout redirection behavior', () => {
+describe('POST /logout redirection behavior', () => {
   const originalEnv = process.env.REACT_APP_URL;
   let testApp;
 
@@ -81,14 +82,14 @@ describe('GET /logout redirection behavior', () => {
 
   test('redirects to relative "/login" when REACT_APP_URL is empty', async () => {
     process.env.REACT_APP_URL = '';
-    const res = await request(testApp).get('/auth/logout');
+    const res = await request(testApp).post('/auth/logout');
     expect(res.status).toBe(302);
     expect(res.headers.location).toBe('/login');
   });
 
   test('redirects to absolute login URL when REACT_APP_URL is set', async () => {
     process.env.REACT_APP_URL = 'http://localhost:3000';
-    const res = await request(testApp).get('/auth/logout');
+    const res = await request(testApp).post('/auth/logout');
     expect(res.status).toBe(302);
     expect(res.headers.location).toBe('http://localhost:3000/login');
   });

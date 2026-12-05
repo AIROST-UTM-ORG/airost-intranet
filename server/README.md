@@ -1,13 +1,72 @@
-# Server
+# Airost Intranet Server
 
-Express REST API for the AIROST intranet portal.
+Express + Mongoose backend organized into modular vertical feature slices under `server/src/features/`.
 
-## Available scripts
+## Architecture Overview
 
-In the `server` directory:
+```
+server/
+├── app.js                     # Express app factory (session, Passport, CORS, routes, error handling)
+├── server.js                  # HTTP server entry point and database bootstrap
+├── passport.js                # Google OAuth 2.0 strategy and session serialization
+├── src/
+│   ├── config/                # Environment validation, CORS, MongoDB connection, Google Calendar client
+│   ├── middleware/            # Shared authenticate, authorize, validate, notFound, errorHandler
+│   ├── routes/
+│   │   └── index.js           # Central router mounting canonical (/api/*) and alias paths
+│   ├── shared/
+│   │   ├── constants/         # httpStatus, roles (PLATFORM_ROLES)
+│   │   ├── errors/            # AppError
+│   │   └── utils/             # apiResponse, asyncHandler, dateUtils, validators
+│   └── features/              # Self-contained vertical feature slices
+│       ├── auth/              # Google OAuth, session login/logout
+│       ├── documentation/     # Documentation spaces, documents, search, access control
+│       ├── events/            # Google Calendar integration
+│       ├── members/           # User directory, profiles, admin verified-user management
+│       └── projects/          # Projects, Kanban boards, tasks, task history
+└── tests/                     # Unit, integration, migration, and architecture boundary tests
+```
 
-- `npm run dev`: Starts the development server with nodemon auto-restart on port 4000.
-- `npm start`: Runs the server with Node.js in production mode.
-- `npm test`: Runs all server tests using Jest and in-memory MongoDB (`mongodb-memory-server`).
-- `npm run test:unit`: Runs backend unit tests (`tests/unit`).
-- `npm run test:integration`: Runs backend integration tests (`tests/integration`).
+### Architectural Rules
+
+1. **Vertical Slice Boundaries:** Cross-feature imports must target a feature's public `index.js` or `server/src/shared/`—never private internal files of another feature.
+2. **Modularity:** Controllers, services, and route files under `server/src/` must remain under 400 lines.
+3. **Error Handling & Roles:** Operational errors use `AppError` (handled by `globalErrorHandler`); platform role checks use `PLATFORM_ROLES` constants.
+4. **Validation & Auth:** Route inputs are validated via `validate(...)` middleware, and protected endpoints enforce `authenticate` / `authorize` server-side.
+
+Enforced automatically by `tests/unit/architecture.test.js`.
+
+## Development Setup
+
+```bash
+cd server
+npm install
+cp .env.example .env   # configure MONGODB_URI, PASSPORT_SECRET, GOOGLE_CLIENT_ID, GOOGLE_CLIENT_SECRET
+npm run dev            # starts nodemon on port 4000 (NODE_ENV=development)
+```
+
+For production:
+
+```bash
+cd server
+npm start              # starts node server.js
+```
+
+## Running Tests
+
+All tests run against an in-memory MongoDB instance (`mongodb-memory-server`) and never connect to remote databases.
+
+```bash
+# Run full test suite (unit, integration, migration, architecture guardrails)
+cd server
+npm test
+
+# Run unit & architecture tests only
+npm run test:unit
+
+# Run integration tests only
+npm run test:integration
+
+# Run a specific integration test file
+npm run test:integration -- projects.test.js
+```

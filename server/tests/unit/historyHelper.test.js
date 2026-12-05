@@ -10,7 +10,7 @@
 const {
   generateChangeDescription,
   valuesAreEqual,
-} = require('../../utils/historyHelper');
+} = require('../../src/features/projects/services/history.service');
 
 // ──────────────────────────────────────────────────────────────────────────────
 // generateChangeDescription
