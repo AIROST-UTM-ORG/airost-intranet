@@ -1,8 +1,8 @@
-import "./Dashboard.css";
-import useAuth from "../../hooks/useAuth";
+import "../styles/dashboard.css";
+import useAuth from "../../../hooks/useAuth";
 import { useState, useEffect } from "react";
-import apiClient from "../../shared/api/client";
-import Modal from "../../shared/components/Dialog/Modal";
+import apiClient from "../../../shared/api/client";
+import Modal from "../../../shared/components/Dialog/Modal";
 
 function Dashboard() {
   const { user, setUser } = useAuth();
