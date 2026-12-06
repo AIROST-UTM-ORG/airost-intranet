@@ -139,7 +139,7 @@ describe("Layout responsive navigation and mobile drawer", () => {
     expect(screen.getByRole("link", { name: /^admin$/i })).toBeInTheDocument();
   });
 
-  test("renders logout icon button in profile footer instead of primary nav list", () => {
+  test("renders labeled logout button in profile footer instead of primary nav list", () => {
     const { container } = renderLayout({
       user: { name: "Jane Member", email: "jane@airost.org", positions: ["member"] },
       logout: jest.fn(),
@@ -149,7 +149,7 @@ describe("Layout responsive navigation and mobile drawer", () => {
     const profileRow = container.querySelector(".side-profile");
     expect(profileRow).toBeInTheDocument();
     const logoutBtn = within(profileRow).getByRole("button", { name: /^log out$/i });
-    expect(logoutBtn).toHaveAttribute("title", "Log out");
+    expect(logoutBtn).toHaveTextContent("Log out");
   });
 
   test("opens confirmation dialog on logout click and keeps session active on cancel", () => {

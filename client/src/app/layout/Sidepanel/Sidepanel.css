@@ -104,18 +104,19 @@
 
   .side-profile {
     margin-top: auto;
-    padding: 10px 8px 10px 6px;
+    padding: 10px 10px 12px;
     border-top: 1px solid #1d1d1d;
     list-style: none;
     display: flex;
-    align-items: center;
-    gap: 6px;
+    flex-direction: column;
+    align-items: stretch;
+    gap: 8px;
   }
 
   .side-profile > a {
-    flex: 1;
+    width: 100%;
     min-width: 0;
-    min-height: 60px;
+    min-height: 56px;
     display: flex;
     align-items: center;
     gap: 10px;
@@ -131,30 +132,39 @@
   }
 
   .side-logout-button {
-    flex: 0 0 36px;
-    width: 36px;
-    height: 36px;
+    width: 100%;
+    min-height: 38px;
+    padding: 8px 12px;
     display: inline-flex;
     align-items: center;
     justify-content: center;
-    border: none;
+    gap: 8px;
+    border: 1px solid #27272a;
     border-radius: 8px;
-    background: transparent;
-    color: #a3a3a3;
+    background-color: #18181b;
+    color: #f5f5f5;
+    font-size: 14px;
+    font-weight: 500;
     cursor: pointer;
-    transition: background-color 150ms ease, color 150ms ease;
+    transition: background-color 150ms ease, border-color 150ms ease, color 150ms ease;
   }
 
   .side-logout-button svg {
     width: 18px;
     height: 18px;
+    flex-shrink: 0;
     color: currentColor;
+  }
+
+  .side-logout-button span {
+    margin-left: 0;
   }
 
   .side-logout-button:hover,
   .side-logout-button:focus-visible {
-    background-color: #27272a;
-    color: #f87171;
+    background-color: rgba(239, 68, 68, 0.16);
+    border-color: rgba(248, 113, 113, 0.45);
+    color: #fca5a5;
     outline: none;
   }
 

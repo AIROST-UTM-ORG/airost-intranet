@@ -173,10 +173,9 @@ function Sidepanel({ isOpen = false, onClose }) {
                 type="button"
                 className="side-logout-button"
                 onClick={handleOpenLogoutModal}
-                aria-label="Log out"
-                title="Log out"
               >
                 <aiicon.AiOutlineLogout size={18} color="currentColor" aria-hidden="true" />
+                <span>Log out</span>
               </button>
             </li>
           </ul>
