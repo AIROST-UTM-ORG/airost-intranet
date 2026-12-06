@@ -22,7 +22,7 @@ export const AuthProvider = ({ children }) => {
         },
       });
 
-      const authenticatedUser = response.data?.user || null;
+      const authenticatedUser = response.data?.data?.user ?? response.data?.user ?? null;
       if (authenticatedUser) {
         resetAuthUnauthorizedLock();
       }
