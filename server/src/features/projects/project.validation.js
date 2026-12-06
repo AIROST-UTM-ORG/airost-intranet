@@ -1,9 +1,4 @@
-const AppError = require("../../shared/errors/AppError");
-const { BAD_REQUEST } = require("../../shared/constants/httpStatus");
-
-const invalid = (message) => {
-  throw new AppError(BAD_REQUEST, "VALIDATION_ERROR", message);
-};
+const invalid = require("../../shared/utils/invalid");
 const TASK_EDITABLE_FIELDS = [
   "title",
   "column",
@@ -64,7 +59,18 @@ const sanitizeTask = (task) => {
     } else {
       if (task[field] !== null && typeof task[field] !== "string")
         invalid(`Task ${field} must be a string or null.`);
-      sanitizedTask[field] = task[field];
+      if (
+        field === "assignee" &&
+        (task[field] === null ||
+          task[field] === "" ||
+          task[field] === "no_assignee")
+      ) {
+        sanitizedTask[field] = null;
+      } else if (field === "assignee" && /^[a-f\d]{24}$/i.test(task[field])) {
+        sanitizedTask[field] = task[field].toLowerCase();
+      } else {
+        sanitizedTask[field] = task[field];
+      }
     }
   }
   return sanitizedTask;
@@ -85,12 +91,85 @@ const validateCreateProject = (req) => {
     invalid("Request body must be an object.");
   if (typeof body.title !== "string" || !body.title.trim())
     invalid("Project title is required.");
-  const { title, description, lead } = body;
+  const { title, description, lead, members } = body;
+  if (
+    lead !== undefined &&
+    lead !== null &&
+    lead !== "" &&
+    (typeof lead !== "string" || !/^[a-f\d]{24}$/i.test(lead))
+  )
+    invalid("Project lead must be a valid user ID.");
+  const normalizedMembers = validateProjectMembers(members);
   return {
     sanitizedData: {
       title: title.trim(),
       ...(description !== undefined ? { description } : {}),
-      ...(lead !== undefined ? { lead } : {}),
+      ...(lead !== undefined ? { lead: lead || null } : {}),
+      ...(members !== undefined ? { members: normalizedMembers } : {}),
+    },
+  };
+};
+
+const validateProjectMembers = (members) => {
+  if (members === undefined) return [];
+  if (!Array.isArray(members)) invalid("members must be an array.");
+  return members.map((member) => {
+    if (!member || typeof member !== "object" || Array.isArray(member))
+      invalid("Each project member must be an object.");
+    if (
+      Object.keys(member).some((field) => !["userId", "role"].includes(field))
+    )
+      invalid("Project member contains unsupported fields.");
+    if (
+      typeof member.userId !== "string" ||
+      !/^[a-f\d]{24}$/i.test(member.userId)
+    )
+      invalid("Each project member must reference a valid user ID.");
+    if (!["lead", "advisor", "member"].includes(member.role))
+      invalid("Project member role must be lead, advisor, or member.");
+    return { userId: member.userId.toLowerCase(), role: member.role };
+  });
+};
+
+const validateUpdateProjectSetup = (req) => {
+  const body = req.body;
+  if (!body || typeof body !== "object" || Array.isArray(body))
+    invalid("Request body must be an object.");
+  const allowed = new Set(["title", "description", "lead", "members"]);
+  if (Object.keys(body).some((field) => !allowed.has(field)))
+    invalid("Project setup contains unsupported fields.");
+  if (
+    body.title === undefined &&
+    body.description === undefined &&
+    body.lead === undefined &&
+    body.members === undefined
+  )
+    invalid("Provide at least one project setup field to update.");
+  if (
+    body.title !== undefined &&
+    (typeof body.title !== "string" || !body.title.trim())
+  )
+    invalid("Project title is required.");
+  if (body.description !== undefined && typeof body.description !== "string")
+    invalid("Project description must be a string.");
+  if (
+    body.lead !== undefined &&
+    body.lead !== null &&
+    body.lead !== "" &&
+    (typeof body.lead !== "string" || !/^[a-f\d]{24}$/i.test(body.lead))
+  )
+    invalid("Project lead must be a valid user ID.");
+  return {
+    sanitizedData: {
+      projectId: parseProjectId(req.params.id),
+      ...(body.title !== undefined ? { title: body.title.trim() } : {}),
+      ...(body.description !== undefined
+        ? { description: body.description }
+        : {}),
+      ...(body.lead !== undefined ? { lead: body.lead || null } : {}),
+      ...(body.members !== undefined
+        ? { members: validateProjectMembers(body.members) }
+        : {}),
     },
   };
 };
@@ -132,6 +211,7 @@ const validateUpdateTask = (req) => {
 
 module.exports = {
   validateCreateProject,
+  validateUpdateProjectSetup,
   validateCreateOrUpdateProjectBoard,
   validateProjectIdParam,
   validateUpdateTask,

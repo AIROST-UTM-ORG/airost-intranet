@@ -4,16 +4,20 @@ jest.mock('../../../src/features/projects/services/project.service', () => ({
   deleteProject: jest.fn(),
 }));
 
-jest.mock('../../../src/features/projects/services/task.service', () => ({
+jest.mock('../../../src/features/projects/services/projectBoard.service', () => ({
   getProjectBoard: jest.fn(),
   createOrUpdateProjectBoard: jest.fn(),
   refreshProjectBoard: jest.fn(),
+}));
+
+jest.mock('../../../src/features/projects/services/task.service', () => ({
   updateTask: jest.fn(),
   getTaskHistory: jest.fn(),
   getProjectHistory: jest.fn(),
 }));
 
 const projectService = require('../../../src/features/projects/services/project.service');
+const projectBoardService = require('../../../src/features/projects/services/projectBoard.service');
 const taskService = require('../../../src/features/projects/services/task.service');
 const projectController = require('../../../src/features/projects/controller/project.controller');
 const taskController = require('../../../src/features/projects/controller/task.controller');
@@ -61,7 +65,7 @@ describe('projects feature migration frontend contract', () => {
 
   test('GET /projects/tracking/:projectId returns the board shape the frontend unwraps', async () => {
     const board = { projectId: 42, tasks: [{ task_id: 'task-1', title: 'Ship migration' }] };
-    taskService.getProjectBoard.mockResolvedValue(board);
+    projectBoardService.getProjectBoard.mockResolvedValue(board);
     const url = '/projects/tracking/42';
 
     const response = await invoke(taskController.getProjectBoard, {

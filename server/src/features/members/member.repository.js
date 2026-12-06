@@ -14,6 +14,22 @@ const countDirectoryUsers = (filter) => User.countDocuments(filter);
 
 const findById = (id) => User.findById(id);
 
+const findUsersByIds = (ids, session) =>
+  User.find({ _id: { $in: ids } })
+    .select("_id name email photoUrl")
+    .session(session || null)
+    .lean();
+
+const findUsersForLegacyIdentity = (value, session) => {
+  const escaped = String(value).replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+  const conditions = [
+    { email: { $regex: `^${escaped}$`, $options: 'i' } },
+    { name: { $regex: `^${escaped}$`, $options: 'i' } },
+  ];
+  if (/^[a-f\d]{24}$/i.test(String(value))) conditions.push({ _id: value });
+  return User.find({ $or: conditions }).select('_id name email').session(session || null).lean();
+};
+
 const buildProfileUpdate = (updates) => Object.entries(updates).reduce((set, [field, value]) => {
   if (field === 'origin' && value && typeof value === 'object' && !Array.isArray(value)) {
     for (const [originField, originValue] of Object.entries(value)) {
@@ -48,6 +64,8 @@ module.exports = {
   findDirectoryUsers,
   countDirectoryUsers,
   findById,
+  findUsersByIds,
+  findUsersForLegacyIdentity,
   findByIdAndUpdate,
   findAllUsers,
   findAllVerifiedUsers,
