@@ -51,7 +51,7 @@ const Column = ({ title, headingColor, cards, column, setCards, projectId, user 
         }
         
         setCards(copy);
-        projectBoardMutation.mutate();
+        projectBoardMutation.mutate(copy);
         }
     };
     
