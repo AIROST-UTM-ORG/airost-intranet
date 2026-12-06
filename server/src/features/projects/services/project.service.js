@@ -1,37 +1,155 @@
-const repository = require('../project.repository');
-const mongoose = require('mongoose');
-const AppError = require('../../../shared/errors/AppError');
-const { INTERNAL_SERVER_ERROR, NOT_FOUND } = require('../../../shared/constants/httpStatus');
+const repository = require("../repository/project.repository");
+const memberRepository = require("../repository/projectMember.repository");
+const {
+  normalizeMemberships,
+  assertUsersExist,
+  applyMemberships,
+} = require("./projectMember.service");
+const mongoose = require("mongoose");
+const AppError = require("../../../shared/errors/AppError");
+const {
+  NOT_FOUND,
+  INTERNAL_SERVER_ERROR,
+} = require("../../../shared/constants/httpStatus");
+const { PROJECT_ROLES } = require("../../../shared/constants/roles");
 
-const getProjects = () => repository.findAllProjects();
+const serializeProjects = async (documents) => {
+  const projects = documents.map((project) =>
+    project.toObject ? project.toObject() : project,
+  );
+  if (!projects.length) return projects;
+  const memberships = await memberRepository.findMembershipsForProjectIds(
+    projects.map(({ _id }) => _id),
+  );
+  const users = await repository.findUsersByIds([
+    ...new Map(
+      memberships.map(({ userId }) => [String(userId), userId]),
+    ).values(),
+  ]);
+  const usersById = new Map(users.map((user) => [String(user._id), user]));
+  const membershipsByProject = new Map();
+  for (const membership of memberships) {
+    const members =
+      membershipsByProject.get(String(membership.projectId)) || [];
+    const user = usersById.get(String(membership.userId));
+    members.push({
+      userId: String(membership.userId),
+      role: membership.role,
+      user: user
+        ? { _id: String(user._id), name: user.name, photoUrl: user.photoUrl }
+        : null,
+    });
+    membershipsByProject.set(String(membership.projectId), members);
+  }
+  return projects.map((project) => {
+    const members = membershipsByProject.get(String(project._id)) || [];
+    const lead = members.find(({ role }) => role === PROJECT_ROLES.LEAD);
+    return {
+      ...project,
+      members,
+      leadId: lead?.userId || null,
+      leadDisplay: lead?.user?.name || project.lead || "",
+    };
+  });
+};
+
+const getProjects = async () =>
+  serializeProjects(await repository.findAllProjects());
+const getProjectsForUser = async (userId) =>
+  serializeProjects(await repository.findProjectsForUser(userId));
 
 const createProject = async (data) => {
+  const memberships = normalizeMemberships(data);
+  await assertUsersExist(memberships);
   await repository.ensureProjectIndexes();
+  await repository.ensureMembershipIndexes();
   for (let attempt = 0; ; attempt += 1) {
     const session = await mongoose.startSession();
     let saved;
-    let stage = 'counter';
+    let stage = "counter";
     try {
       await session.withTransaction(async () => {
-        stage = 'counter';
         const projectId = await repository.allocateProjectId(session);
-        const project = { ...data, projectId };
-        stage = 'project';
+        const project = {
+          title: data.title,
+          ...(data.description !== undefined
+            ? { description: data.description }
+            : {}),
+          projectId,
+        };
+        stage = "project";
         saved = await repository.createProject(project, session);
-        stage = 'board';
+        stage = "board";
         await repository.createBoard(project, session);
+        stage = "memberships";
+        if (memberships.length)
+          await memberRepository.createMemberships(
+            memberships.map((member) => ({ ...member, projectId: saved._id })),
+            session,
+          );
       });
-      return saved;
+      return (await serializeProjects([saved]))[0];
     } catch (error) {
-      const projectIdConflict = stage === 'project'
-        && error.code === 11000
-        && error.keyPattern?.projectId;
+      const projectIdConflict =
+        stage === "project" &&
+        error.code === 11000 &&
+        error.keyPattern?.projectId;
       if (projectIdConflict && attempt < 2) continue;
-      throw new AppError(INTERNAL_SERVER_ERROR, 'INTERNAL_SERVER_ERROR', "Failed to create project.");
+      if (error instanceof AppError) throw error;
+      throw new AppError(
+        INTERNAL_SERVER_ERROR,
+        "INTERNAL_SERVER_ERROR",
+        "Failed to create project.",
+      );
     } finally {
       await session.endSession();
     }
   }
+};
+
+const updateProjectSetup = async (projectId, data) => {
+  const session = await mongoose.startSession();
+  let updated;
+  try {
+    await session.withTransaction(async () => {
+      const project = await repository.findProjectByProjectId(
+        projectId,
+        session,
+      );
+      if (!project)
+        throw new AppError(NOT_FOUND, "NOT_FOUND", "Project not found.");
+      const fields = {};
+      if (data.title !== undefined) fields.title = data.title;
+      if (data.description !== undefined) fields.description = data.description;
+      if (Object.keys(fields).length)
+        updated = await repository.updateProjectByProjectId(
+          projectId,
+          fields,
+          session,
+        );
+      else updated = project;
+      if (data.members !== undefined || data.lead !== undefined) {
+        let membershipInput = data;
+        if (data.members === undefined && data.lead !== undefined) {
+          const existing = await memberRepository.findMemberships(
+            project._id,
+            session,
+          );
+          membershipInput = {
+            members: existing
+              .filter(({ role }) => role !== PROJECT_ROLES.LEAD)
+              .map(({ userId, role }) => ({ userId: String(userId), role })),
+            lead: data.lead,
+          };
+        }
+        const memberships = normalizeMemberships(membershipInput);
+        await applyMemberships(project, memberships, session);
+      }
+    });
+  } finally {
+    await session.endSession();
+  }
+  return (await serializeProjects([updated]))[0];
 };
 
 const deleteProject = async (id) => {
@@ -40,14 +158,28 @@ const deleteProject = async (id) => {
   try {
     await session.withTransaction(async () => {
       deletedProject = await repository.findProjectByProjectId(id, session);
-      if (!deletedProject) throw new AppError(NOT_FOUND, 'NOT_FOUND', 'Project not found');
+      if (!deletedProject)
+        throw new AppError(NOT_FOUND, "NOT_FOUND", "Project not found");
+      await memberRepository.deleteProjectMemberships(
+        deletedProject._id,
+        session,
+      );
       await repository.deleteProjectByProjectId(id, session);
       await repository.deleteBoard(id, session);
     });
   } finally {
     await session.endSession();
   }
-  return { message: 'Project and project board deleted successfully', deletedProject };
+  return {
+    message: "Project and project board deleted successfully",
+    deletedProject,
+  };
 };
 
-module.exports = { getProjects, createProject, deleteProject };
+module.exports = {
+  getProjects,
+  getProjectsForUser,
+  createProject,
+  updateProjectSetup,
+  deleteProject,
+};

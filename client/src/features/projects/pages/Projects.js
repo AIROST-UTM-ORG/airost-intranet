@@ -100,9 +100,9 @@ function Projects() {
             {!users.isLoading && <select
                   {...register("lead")}
                   className="select select-bordered w-full">
-                      <option value="no_assignee">Project Lead</option>
+                      <option value="">Project Lead</option>
                       {users.data.map(user => {
-                          return (<option key={user.email} value={user.email}>{user.name}</option>);
+                          return (<option key={user._id} value={user._id}>{user.name}</option>);
                       })}
               </select>}
             <button className='btn btn-neutral' type='submit'>Submit</button>
