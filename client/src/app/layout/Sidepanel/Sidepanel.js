@@ -1,4 +1,4 @@
-import React from "react";
+import React, { useEffect, useState } from "react";
 import { Link, NavLink, useLocation } from "react-router-dom";
 import * as aiicon from "react-icons/ai";
 import { IconContext } from "react-icons";
@@ -7,9 +7,40 @@ import "./Sidepanel.css";
 import { Sidebar } from "./Sidebar";
 import useAuth from "../../../hooks/useAuth";
 
+const MOBILE_BREAKPOINT_QUERY = "(max-width: 767px)";
+
+const getIsMobileViewport = () =>
+  typeof window !== "undefined" && typeof window.matchMedia === "function"
+    ? window.matchMedia(MOBILE_BREAKPOINT_QUERY).matches
+    : false;
+
 function Sidepanel({ isOpen = false, onClose }) {
   const { user, logout } = useAuth();
   const location = useLocation();
+  const [isMobileViewport, setIsMobileViewport] = useState(getIsMobileViewport);
+
+  useEffect(() => {
+    if (typeof window === "undefined" || typeof window.matchMedia !== "function") {
+      return undefined;
+    }
+
+    const mediaQuery = window.matchMedia(MOBILE_BREAKPOINT_QUERY);
+    const handleViewportChange = (event) => {
+      setIsMobileViewport(event.matches);
+    };
+
+    setIsMobileViewport(mediaQuery.matches);
+
+    if (typeof mediaQuery.addEventListener === "function") {
+      mediaQuery.addEventListener("change", handleViewportChange);
+      return () => mediaQuery.removeEventListener("change", handleViewportChange);
+    }
+
+    mediaQuery.addListener(handleViewportChange);
+    return () => mediaQuery.removeListener(handleViewportChange);
+  }, []);
+
+  const isDrawerHidden = isMobileViewport && !isOpen;
 
   const handleNavClick = () => {
     if (onClose) {
@@ -46,6 +77,8 @@ function Sidepanel({ isOpen = false, onClose }) {
           id="mobile-nav-drawer"
           className={`side-menu active${isOpen ? " mobile-open" : ""}`}
           aria-label="Primary navigation"
+          aria-hidden={isDrawerHidden || undefined}
+          inert={isDrawerHidden}
         >
           <ul className="side-menu-items">
             <li className="side-logo">

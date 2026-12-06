@@ -25,8 +25,25 @@ const renderLayout = (authValue, initialPath = "/") => {
 };
 
 describe("Layout responsive navigation and mobile drawer", () => {
+  const originalMatchMedia = window.matchMedia;
+
+  const mockMatchMedia = (matches) => {
+    const listeners = new Set();
+    window.matchMedia = jest.fn().mockImplementation((query) => ({
+      matches,
+      media: query,
+      onchange: null,
+      addEventListener: jest.fn((_, cb) => listeners.add(cb)),
+      removeEventListener: jest.fn((_, cb) => listeners.delete(cb)),
+      addListener: jest.fn((cb) => listeners.add(cb)),
+      removeListener: jest.fn((cb) => listeners.delete(cb)),
+      dispatchEvent: jest.fn(),
+    }));
+  };
+
   afterEach(() => {
     document.body.style.overflow = "";
+    window.matchMedia = originalMatchMedia;
   });
 
   test("does not render mobile header or sidepanel when unauthenticated", () => {
@@ -138,5 +155,38 @@ describe("Layout responsive navigation and mobile drawer", () => {
     fireEvent.click(screen.getByRole("link", { name: /log out/i }));
     expect(mockLogout).toHaveBeenCalledTimes(1);
     expect(drawer).not.toHaveClass("mobile-open");
+  });
+
+  test("marks drawer inert and aria-hidden on mobile when closed, but interactive when open or on desktop", () => {
+    mockMatchMedia(true);
+    const mobileRender = renderLayout({
+      user: { name: "Jane Member", email: "jane@airost.org", positions: ["member"] },
+      logout: jest.fn(),
+    });
+
+    const toggleButton = screen.getByRole("button", { name: /open navigation menu/i });
+    const mobileDrawer = screen.getByLabelText("Primary navigation");
+
+    expect(mobileDrawer).toHaveAttribute("inert");
+    expect(mobileDrawer).toHaveAttribute("aria-hidden", "true");
+
+    fireEvent.click(toggleButton);
+    expect(mobileDrawer).not.toHaveAttribute("inert");
+    expect(mobileDrawer).not.toHaveAttribute("aria-hidden");
+
+    fireEvent.click(screen.getByRole("button", { name: /close navigation menu/i }));
+    expect(mobileDrawer).toHaveAttribute("inert");
+    expect(mobileDrawer).toHaveAttribute("aria-hidden", "true");
+    mobileRender.unmount();
+
+    mockMatchMedia(false);
+    renderLayout({
+      user: { name: "Jane Member", email: "jane@airost.org", positions: ["member"] },
+      logout: jest.fn(),
+    });
+
+    const desktopDrawer = screen.getByLabelText("Primary navigation");
+    expect(desktopDrawer).not.toHaveAttribute("inert");
+    expect(desktopDrawer).not.toHaveAttribute("aria-hidden");
   });
 });

@@ -43,12 +43,14 @@
   display: inline-flex;
   align-items: center;
   height: 44px;
+  overflow: hidden;
 }
 
 .mobile-header-logo img {
+  width: 112px;
   height: 44px;
-  width: auto;
-  object-fit: contain;
+  object-fit: cover;
+  object-position: center;
 }
 
 .outlet {
