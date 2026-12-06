@@ -104,11 +104,17 @@
 
   .side-profile {
     margin-top: auto;
-    padding-top: 10px;
+    padding: 10px 8px 10px 6px;
     border-top: 1px solid #1d1d1d;
+    list-style: none;
+    display: flex;
+    align-items: center;
+    gap: 6px;
   }
 
   .side-profile > a {
+    flex: 1;
+    min-width: 0;
     min-height: 60px;
     display: flex;
     align-items: center;
@@ -122,6 +128,34 @@
   .side-profile > a:hover,
   .side-profile > a.active {
     background: #151515;
+  }
+
+  .side-logout-button {
+    flex: 0 0 36px;
+    width: 36px;
+    height: 36px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    border: none;
+    border-radius: 8px;
+    background: transparent;
+    color: #a3a3a3;
+    cursor: pointer;
+    transition: background-color 150ms ease, color 150ms ease;
+  }
+
+  .side-logout-button svg {
+    width: 18px;
+    height: 18px;
+    color: currentColor;
+  }
+
+  .side-logout-button:hover,
+  .side-logout-button:focus-visible {
+    background-color: #27272a;
+    color: #f87171;
+    outline: none;
   }
 
   .side-profile > a > img,
