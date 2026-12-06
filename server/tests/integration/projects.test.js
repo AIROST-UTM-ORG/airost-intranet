@@ -19,7 +19,7 @@ const { createApp } = require('../../app');
 const Project = require('../../src/features/projects/models/project.model');
 const ProjectBoard = require('../../src/features/projects/models/projectBoard.model');
 const User = require('../../src/features/members/models/member.model');
-const projectRepository = require('../../src/features/projects/project.repository');
+const projectRepository = require('../../src/features/projects/repository/project.repository');
 
 let app;
 
@@ -117,7 +117,6 @@ describe('POST /projects', () => {
     const payload = {
       title: 'First Project',
       description: 'First description',
-      lead: 'Lead Dev',
     };
 
     const res = await agent.post('/projects').send(payload);
@@ -138,7 +137,6 @@ describe('POST /projects', () => {
     const res = await agent.post('/projects').send({
       title: 'Next Project',
       description: 'Next description',
-      lead: 'Lead Dev 2',
     });
     expect(res.status).toBe(201);
     expect(res.body.projectId).toBe(6);
@@ -184,7 +182,6 @@ describe('POST /projects', () => {
     const payload = {
       title: 'Rollback Project',
       description: 'Test rollback description',
-      lead: 'Lead Dev',
     };
 
     try {
@@ -272,7 +269,7 @@ describe('POST /projects/tracking', () => {
     const task = {
       title: 'Task 1',
       column: 'Todo',
-      assignee: 'Alice',
+      assignee: null,
       createdBy: 'Alice',
       description: '',
       priority: 'Medium',
@@ -300,7 +297,6 @@ describe('PUT /projects/tracking', () => {
       {
         title: 'Refreshed Task',
         column: 'Done',
-        assignee: 'Bob',
         task_id: 'task-refreshed-1',
       },
     ];

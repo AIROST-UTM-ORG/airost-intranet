@@ -59,6 +59,7 @@ Updated to fit the features of the **Member Directory**.
 | Attribute | Type | Key / Constraint | Description |
 |---|---|---|---|
 | `_id` | ObjectId | PK | Unique identifier of the project |
+| `projectId` | Number | Unique | Stable numeric ID used by the existing project and board API |
 | `title` | String | | Project title |
 | `description` | String | | Project description |
 | `category` | String | | Project category |
@@ -75,6 +76,8 @@ Project people are not stored on this collection. They are stored in `PROJECT_ME
 | `advisor` | Advisor of the project |
 | `member` | Project member |
 
+The active Mongoose model still reads the historical `lead` string for compatibility. New project setup writes store leads only as `PROJECT_MEMBER` records; callers must send User IDs, never display names.
+
 ### 2.3 PROJECT_MEMBER
 
 Defines the relationship between `USER` and `PROJECT`. A user can be the lead of a project, an advisor of a project, or a member of a project.
@@ -86,6 +89,21 @@ Defines the relationship between `USER` and `PROJECT`. A user can be the lead of
 | `userId` | ObjectId | FK -> `USER._id` | The user |
 | `role` | String | Enum | `lead` / `advisor` / `member` |
 | `joinedAt` | Date | | When the user joined the project |
+
+The project backend enforces one membership per `(projectId, userId)` and at most one `lead` membership per project. Removing a member who has assigned tasks is rejected until those assignments are cleared or moved.
+
+### Project board tasks (embedded)
+
+The active backend stores tasks in `PROJECT_BOARD.tasks`, keyed by the numeric `projectId`:
+
+| Attribute | Type | Description |
+|---|---|---|
+| `task_id` | String | Stable task identifier used by the existing board API |
+| `assignee` | ObjectId / null | User assigned to the task; unresolved legacy strings can remain until an admin migration report is reviewed |
+| `createdBy` | ObjectId | User who created the task, derived from the authenticated session; unresolved legacy strings can remain until reviewed |
+| `column` | String | Board column (`backlog`, `todo`, `doing`, or `done`) |
+
+Task API responses include `assigneeDisplay` and `createdByDisplay` separately from these stored IDs. Historical string identities can be migrated by an admin through `POST /api/projects/task-identities/migrate`; the response lists unresolved and ambiguous values without assigning them. `GET /api/projects/mine` returns projects from the caller's `PROJECT_MEMBER` records and task counts for supported columns.
 
 ### 2.4 EVENT
 

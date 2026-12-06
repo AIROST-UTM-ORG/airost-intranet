@@ -66,9 +66,9 @@ const CardDetailsModal = ({card}) => {
                         <CardDueDate value={card.dueDate} id={card._id}/>
                         <CardPriority value={card.priority} id={card._id}/>
                     </div>
-                    <CardAsignee value={card.assignee} id={card._id}/> 
+                    <CardAsignee value={card.assignee} displayValue={card.assigneeDisplay} id={card._id}/>
                     {/*Assignee*/}
-                    <p className="text-xs text-neutral-400 flex flex-row gap-1 items-center"><IoMdCreate/>{card.createdBy}</p>
+                    <p className="text-xs text-neutral-400 flex flex-row gap-1 items-center"><IoMdCreate/>{card.createdByDisplay || card.createdBy}</p>
                     {/*Created By (No need to eidt)*/}
 
                     {/*Save Button*/}
