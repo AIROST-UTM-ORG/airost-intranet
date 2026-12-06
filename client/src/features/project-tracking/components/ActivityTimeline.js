@@ -92,7 +92,7 @@ const ActivityTimeline = ({ taskId }) => {
                             <div className="flex items-center space-x-2 mb-1">
                                 <BsPersonCircle className="text-gray-400 text-sm flex-shrink-0" />
                                 <span className="text-sm text-gray-300 font-medium">
-                                    {entry.changedBy}
+                                    {entry.changedByDisplay || entry.changedBy}
                                 </span>
                                 <span className={`text-xs px-2 py-1 rounded-full ${getFieldColor(entry.field)} bg-opacity-20`}>
                                     {entry.field === 'task_created' ? 'created' : 
@@ -101,7 +101,7 @@ const ActivityTimeline = ({ taskId }) => {
                             </div>
                             
                             <p className="text-sm text-gray-400 mb-2">
-                                {entry.changeDescription}
+                                {entry.changeDescriptionDisplay || entry.changeDescription}
                             </p>
                             
                             <div className="flex items-center space-x-1 text-xs text-gray-500">
