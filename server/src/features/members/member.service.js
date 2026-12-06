@@ -1,6 +1,6 @@
 const repository = require('./member.repository');
 const { formatUser, formatUsers } = require('./member.formatter');
-const { PLATFORM_ROLES } = require('../../shared/constants/roles');
+const isAdmin = require('../../shared/utils/isAdmin');
 const { escapeRegex } = require('../../shared/utils/validators');
 const AppError = require('../../shared/errors/AppError');
 const { FORBIDDEN, NOT_FOUND } = require('../../shared/constants/httpStatus');
@@ -27,12 +27,6 @@ const getUsers = async ({ search, role, year, page, limit } = {}) => {
     repository.countDirectoryUsers(filter),
   ]);
   return { data: formatUsers(users), meta: { page: currentPage, limit: pageSize, total } };
-};
-
-const isAdmin = (user) => {
-  const positions = user?.positions ?? user?.position;
-  const roles = Array.isArray(positions) ? positions : [positions];
-  return roles.some((role) => typeof role === 'string' && role.trim().toLowerCase() === PLATFORM_ROLES.ADMIN);
 };
 
 const updateProfile = async (id, updates, caller) => {
