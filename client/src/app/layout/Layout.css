@@ -1,7 +1,76 @@
 .App {
-    display: flex;
+  display: flex;
+  flex-direction: column;
+  min-height: 100vh;
 }
 
-.outlet{
-    flex: 1;
+.mobile-header {
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  z-index: 30;
+  height: 56px;
+  background-color: #000000;
+  color: #ffffff;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 0 16px;
+  border-bottom: 1px solid #1d1d1d;
+}
+
+.mobile-menu-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 40px;
+  height: 40px;
+  border: none;
+  border-radius: 6px;
+  background: transparent;
+  color: #ffffff;
+  cursor: pointer;
+}
+
+.mobile-menu-button:hover,
+.mobile-menu-button:focus-visible {
+  background-color: #27272a;
+  outline: none;
+}
+
+.mobile-header-logo {
+  display: inline-flex;
+  align-items: center;
+  height: 44px;
+}
+
+.mobile-header-logo img {
+  height: 44px;
+  width: auto;
+  object-fit: contain;
+}
+
+.outlet {
+  flex: 1;
+  min-width: 0;
+  width: 100%;
+}
+
+.outlet--with-mobile-header {
+  padding-top: 56px;
+}
+
+@media (min-width: 768px) {
+  .App {
+    flex-direction: row;
+  }
+
+  .mobile-header {
+    display: none;
+  }
+
+  .outlet--with-mobile-header {
+    padding-top: 0;
+  }
 }

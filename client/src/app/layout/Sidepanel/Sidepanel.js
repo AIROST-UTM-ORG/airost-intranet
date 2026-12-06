@@ -2,16 +2,26 @@ import React from "react";
 import { Link, NavLink, useLocation } from "react-router-dom";
 import * as aiicon from "react-icons/ai";
 import { IconContext } from "react-icons";
-import { FiUser } from "react-icons/fi";
+import { FiUser, FiX } from "react-icons/fi";
 import "./Sidepanel.css";
 import { Sidebar } from "./Sidebar";
 import useAuth from "../../../hooks/useAuth";
 
-function Sidepanel() {
+function Sidepanel({ isOpen = false, onClose }) {
   const { user, logout } = useAuth();
   const location = useLocation();
 
-  const handleLogout = () => {
+  const handleNavClick = () => {
+    if (onClose) {
+      onClose();
+    }
+  };
+
+  const handleLogout = (event) => {
+    event.preventDefault();
+    if (onClose) {
+      onClose();
+    }
     if (logout) {
       logout();
     }
@@ -23,10 +33,32 @@ function Sidepanel() {
 
   return (
     <>
-      <IconContext.Provider value={{ color: "#fff" }}>
-        <aside className="side-menu active">
+      {isOpen ? (
+        <div
+          className="side-backdrop md:hidden"
+          data-testid="mobile-nav-backdrop"
+          aria-hidden="true"
+          onClick={handleNavClick}
+        />
+      ) : null}
+      <IconContext.Provider value={{ color: "#fff", size: "18px" }}>
+        <aside
+          id="mobile-nav-drawer"
+          className={`side-menu active${isOpen ? " mobile-open" : ""}`}
+          aria-label="Primary navigation"
+        >
           <ul className="side-menu-items">
-            <li className="side-logo"><img src="/airost-icon.jpg" alt="Airost logo" /></li>
+            <li className="side-logo">
+              <img src="/airost-icon.jpg" alt="Airost logo" />
+              <button
+                type="button"
+                className="side-close-button md:hidden"
+                onClick={handleNavClick}
+                aria-label="Close navigation menu"
+              >
+                <FiX size={20} aria-hidden="true" />
+              </button>
+            </li>
             {Sidebar.map((item, index) => {
               const isActive =
                 item.path === "/"
@@ -35,7 +67,11 @@ function Sidepanel() {
               return (
                 !item.hideNavItem && (
                   <li key={index} className={item.cName}>
-                    <Link to={item.path} className={isActive ? "active" : ""}>
+                    <Link
+                      to={item.path}
+                      className={isActive ? "active" : ""}
+                      onClick={handleNavClick}
+                    >
                       {item.icon}
                       <span>{item.title}</span>
                     </Link>
@@ -50,6 +86,7 @@ function Sidepanel() {
                 <Link
                   to="/admin"
                   className={location.pathname.startsWith("/admin") ? "active" : ""}
+                  onClick={handleNavClick}
                 >
                   <aiicon.AiFillSetting />
                   <span>Admin</span>
@@ -66,20 +103,25 @@ function Sidepanel() {
                     ? "active"
                     : ""
                 }
+                onClick={handleNavClick}
               >
                 <aiicon.AiOutlineFileText />
                 <span>Documentation</span>
               </Link>
             </li>
 
-            <li className="side-text" onClick={handleLogout}>
-              <Link to="#">
+            <li className="side-text">
+              <Link to="#" onClick={handleLogout}>
                 <aiicon.AiOutlineLogout />
                 <span>Log Out</span>
               </Link>
             </li>
             <li className="side-profile">
-              <NavLink to="/profile" className={({ isActive }) => (isActive ? "active" : "")}>
+              <NavLink
+                to="/profile"
+                className={({ isActive }) => (isActive ? "active" : "")}
+                onClick={handleNavClick}
+              >
                 {user?.photoUrl ? (
                   <img src={user.photoUrl} alt="" referrerPolicy="no-referrer" />
                 ) : (
