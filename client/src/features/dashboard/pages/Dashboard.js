@@ -135,12 +135,9 @@ function Dashboard() {
     return result;
   }, {});
   const openTaskCount = allTaskCounts.backlog + allTaskCounts.todo + allTaskCounts.doing;
-  const overviewIsPreview = overviewQuery.data?.source === "preview";
   const projectDescription = overviewQuery.isLoading
     ? "Loading your project memberships"
-    : overviewIsPreview
-      ? `Sample participation and task data · ${projects.length} project previews`
-      : `${projects.length} projects where you are a lead, advisor, or member`;
+    : `${projects.length} projects where you are a lead, advisor, or member`;
 
   return (
     <main className="dashboard-page">
@@ -148,7 +145,6 @@ function Dashboard() {
         <div className="dashboard-hero-greeting">
           <div className="dashboard-hero-labels">
             <span className="dashboard-hero-role">{getRoleLabel(user?.positions)}</span>
-            {overviewIsPreview && <span className="dashboard-hero-source">Preview data</span>}
           </div>
           <h1 id="dashboard-title">Welcome back, {user?.name || "Airost member"}</h1>
           <p>Your projects and team activity, in one place.</p>
@@ -190,12 +186,11 @@ function Dashboard() {
                 const taskCounts = getProjectTaskCounts(project);
                 const totalTasks = getTotalTasks(taskCounts);
                 const completePercent = totalTasks ? Math.round((taskCounts.done / totalTasks) * 100) : 0;
-                const ProjectRow = overviewIsPreview ? "article" : Link;
                 return (
-                  <ProjectRow
+                  <Link
                     className="dashboard-project-row"
                     key={project.projectId}
-                    {...(!overviewIsPreview ? { to: `/projects/tracking/${project.projectId}` } : {})}
+                    to={`/projects/tracking/${project.projectId}`}
                   >
                     <span className="dashboard-project-number">#{project.projectId}</span>
                     <span className="dashboard-project-copy">
@@ -219,7 +214,7 @@ function Dashboard() {
                       </span>
                     </span>
                     <FiArrowRight aria-hidden="true" />
-                  </ProjectRow>
+                  </Link>
                 );
               })}
             </div>
