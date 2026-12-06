@@ -20,17 +20,11 @@ services:
     restart: always
     ports:
       - "4000:8080"
+    env_file:
+      - .env
     environment:
       - PORT=8080
       - NODE_ENV=production
-      - MONGO_URI=${MONGO_URI:-mongodb://mongodb:27017/airost_intranet}
-      - REACT_APP_URL=${REACT_APP_URL:-}
-      - PASSPORT_SECRET=${PASSPORT_SECRET:-}
-      - GOOGLE_CLIENT_ID=${GOOGLE_CLIENT_ID:-${CLIENT_ID:-}}
-      - GOOGLE_CLIENT_SECRET=${GOOGLE_CLIENT_SECRET:-${CLIENT_SECRET:-}}
-      - CREDENTIALS=${CREDENTIALS:-{}}
-      - CALENDAR_ID=${CALENDAR_ID:-none}
-      - COOKIE_SECURE=${COOKIE_SECURE:-false}
     depends_on:
       mongodb:
         condition: service_healthy
