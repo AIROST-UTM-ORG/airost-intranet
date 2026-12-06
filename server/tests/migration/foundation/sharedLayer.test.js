@@ -13,6 +13,8 @@ const { authenticate } = require('../../../src/middleware/authenticate');
 const { requireAdmin, requireRole } = require('../../../src/middleware/authorize');
 const { validate } = require('../../../src/middleware/validate');
 const asyncHandler = require('../../../src/shared/utils/asyncHandler');
+const invalid = require('../../../src/shared/utils/invalid');
+const isAdmin = require('../../../src/shared/utils/isAdmin');
 const {
   isValidDate,
   toISOString,
@@ -43,6 +45,32 @@ const response = () => {
 };
 
 describe('AppError and API response helpers', () => {
+  test('shared isAdmin recognizes canonical and legacy role fields case-insensitively', () => {
+    expect(isAdmin({ positions: ['member', ' ADMIN '] })).toBe(true);
+    expect(isAdmin({ position: 'admin' })).toBe(true);
+    expect(isAdmin({ positions: ['administrator'] })).toBe(false);
+    expect(isAdmin(null)).toBe(false);
+  });
+
+  test('shared invalid helper supports default and custom status, code, and details', () => {
+    expect(() => invalid('Invalid input')).toThrow(
+      expect.objectContaining({
+        status: HTTP_STATUS.BAD_REQUEST,
+        code: 'VALIDATION_ERROR',
+        message: 'Invalid input',
+        details: null,
+      }),
+    );
+    expect(() => invalid('Conflict', HTTP_STATUS.CONFLICT, 'PROJECT_CONFLICT', { projectId: 7 })).toThrow(
+      expect.objectContaining({
+        status: HTTP_STATUS.CONFLICT,
+        code: 'PROJECT_CONFLICT',
+        message: 'Conflict',
+        details: { projectId: 7 },
+      }),
+    );
+  });
+
   test('AppError preserves its HTTP and operational fields, including defaults', () => {
     const basic = new AppError(HTTP_STATUS.BAD_REQUEST, 'BAD_INPUT', 'Invalid input');
     expect(basic).toBeInstanceOf(Error);
