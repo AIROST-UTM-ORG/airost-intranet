@@ -22,10 +22,6 @@
   @apply inline-flex min-h-[25px] items-center rounded-full border border-white/20 bg-white/[0.06] px-2.5 text-[10px] font-bold uppercase tracking-[0.11em] text-[#a8d9d8];
 }
 
-.dashboard-hero-source {
-  @apply inline-flex min-h-[25px] items-center rounded-full border border-white/15 px-2.5 text-[10px] font-semibold text-[#d2dfe2];
-}
-
 .dashboard-hero-greeting h1 {
   @apply m-0 text-[27px] font-semibold leading-[1.12] tracking-[-0.03em] text-white sm:text-[30px];
   overflow-wrap: anywhere;
@@ -81,7 +77,7 @@
 }
 
 .dashboard-panel-heading h2 {
-  @apply m-0 flex flex-wrap items-center gap-2 text-[17px] font-bold tracking-[-0.015em] text-[#172a3a];
+  @apply m-0 flex flex-wrap items-center gap-2 text-[18px] font-bold tracking-[-0.015em] text-[#172a3a];
 }
 
 .dashboard-panel-badge {
@@ -89,7 +85,7 @@
 }
 
 .dashboard-panel-heading p {
-  @apply mb-0 mt-1.5 text-[13px] leading-relaxed text-[#526879];
+  @apply mb-0 mt-1.5 text-[14px] leading-relaxed text-[#526879];
 }
 
 .dashboard-panel-link {
@@ -144,7 +140,7 @@ a.dashboard-project-row:hover .dashboard-project-copy strong,
 
 .dashboard-project-title-row strong,
 .dashboard-doc-copy strong {
-  @apply min-w-0 overflow-hidden text-ellipsis whitespace-nowrap text-[15px] font-bold text-[#172a3a] transition-colors;
+  @apply min-w-0 overflow-hidden text-ellipsis whitespace-nowrap text-[16px] font-bold text-[#172a3a] transition-colors;
 }
 
 .dashboard-role-tag {
@@ -165,7 +161,7 @@ a.dashboard-project-row:hover .dashboard-project-copy strong,
 
 .dashboard-project-description,
 .dashboard-doc-copy > span {
-  @apply overflow-hidden text-ellipsis whitespace-nowrap text-[13px] leading-relaxed text-[#526879];
+  @apply overflow-hidden text-ellipsis whitespace-nowrap text-[14px] leading-relaxed text-[#526879];
 }
 
 .dashboard-project-progress-label {
@@ -207,7 +203,7 @@ a.dashboard-project-row:hover .dashboard-project-copy strong,
 }
 
 .dashboard-chart-total span {
-  @apply text-[13px] text-[#526879];
+  @apply text-[14px] text-[#526879];
 }
 
 .dashboard-chart-rows {
@@ -219,7 +215,7 @@ a.dashboard-project-row:hover .dashboard-project-copy strong,
 }
 
 .dashboard-chart-label {
-  @apply flex items-center justify-between gap-3 text-[13px] text-[#36586a];
+  @apply flex items-center justify-between gap-3 text-[14px] text-[#36586a];
 }
 
 .dashboard-chart-label strong {
@@ -251,7 +247,7 @@ a.dashboard-project-row:hover .dashboard-project-copy strong,
 }
 
 .dashboard-chart-note {
-  @apply mb-0 mt-4 text-xs text-[#657888];
+  @apply mb-0 mt-4 text-[13px] text-[#657888];
 }
 
 .dashboard-doc-icon {
