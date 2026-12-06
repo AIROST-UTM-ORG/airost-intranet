@@ -1,5 +1,4 @@
 import React, { useState } from 'react';
-import '../styles/Projects.css';
 import ProjectList from '../components/ProjectList';
 import { useForm } from "react-hook-form";
 import { useMutation, useQueryClient } from '@tanstack/react-query';
@@ -69,9 +68,9 @@ function Projects() {
   };
 
   return (
-    <div className='Projects p-5'>
-      <div className='flex flex-row justify-between items-center w-10/12'>
-        <h1 className='project-title'>Projects</h1>
+    <div className='p-5'>
+      <div className='flex flex-row flex-wrap justify-between items-center gap-3 w-full lg:w-10/12'>
+        <h1 className='text-[40px] text-[#FF7B7B]'>Projects</h1>
         <button className="btn btn-primary" onClick={handleOpenModal}>Add New Project</button>
       </div>      {projects.isLoading 
         ? <div className="flex flex-col gap-2">
