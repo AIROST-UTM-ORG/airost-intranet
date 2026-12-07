@@ -1,5 +1,5 @@
 import React from "react";
-import { fireEvent, render, screen } from "@testing-library/react";
+import { fireEvent, render, screen, within } from "@testing-library/react";
 import { MemoryRouter, Route, Routes } from "react-router-dom";
 import Layout from "../../app/layout/Layout";
 import { AuthContext } from "../../context/authContext";
@@ -139,7 +139,37 @@ describe("Layout responsive navigation and mobile drawer", () => {
     expect(screen.getByRole("link", { name: /^admin$/i })).toBeInTheDocument();
   });
 
-  test("calls logout and closes drawer when clicking Log Out", () => {
+  test("renders labeled logout button in profile footer instead of primary nav list", () => {
+    const { container } = renderLayout({
+      user: { name: "Jane Member", email: "jane@airost.org", positions: ["member"] },
+      logout: jest.fn(),
+    });
+
+    expect(screen.queryByRole("link", { name: /log out/i })).not.toBeInTheDocument();
+    const profileRow = container.querySelector(".side-profile");
+    expect(profileRow).toBeInTheDocument();
+    const logoutBtn = within(profileRow).getByRole("button", { name: /^log out$/i });
+    expect(logoutBtn).toHaveTextContent("Log out");
+  });
+
+  test("opens confirmation dialog on logout click and keeps session active on cancel", () => {
+    const mockLogout = jest.fn();
+    renderLayout({
+      user: { name: "Jane Member", email: "jane@airost.org", positions: ["member"] },
+      logout: mockLogout,
+    });
+
+    fireEvent.click(screen.getByRole("button", { name: /^log out$/i }));
+    const modal = screen.getByTestId("logout-confirm-modal");
+    expect(modal).toHaveAttribute("open");
+    expect(mockLogout).not.toHaveBeenCalled();
+
+    fireEvent.click(within(modal).getByRole("button", { name: /cancel/i }));
+    expect(modal).not.toHaveAttribute("open");
+    expect(mockLogout).not.toHaveBeenCalled();
+  });
+
+  test("calls logout and closes drawer only after confirming in logout modal", () => {
     const mockLogout = jest.fn();
     renderLayout({
       user: { name: "Jane Member", email: "jane@airost.org", positions: ["member"] },
@@ -152,8 +182,14 @@ describe("Layout responsive navigation and mobile drawer", () => {
     fireEvent.click(toggleButton);
     expect(drawer).toHaveClass("mobile-open");
 
-    fireEvent.click(screen.getByRole("link", { name: /log out/i }));
+    fireEvent.click(within(drawer).getByRole("button", { name: /^log out$/i }));
+    const modal = screen.getByTestId("logout-confirm-modal");
+    expect(modal).toHaveAttribute("open");
+    expect(mockLogout).not.toHaveBeenCalled();
+
+    fireEvent.click(within(modal).getByRole("button", { name: /^log out$/i }));
     expect(mockLogout).toHaveBeenCalledTimes(1);
+    expect(modal).not.toHaveAttribute("open");
     expect(drawer).not.toHaveClass("mobile-open");
   });
 
@@ -188,5 +224,25 @@ describe("Layout responsive navigation and mobile drawer", () => {
     const desktopDrawer = screen.getByLabelText("Primary navigation");
     expect(desktopDrawer).not.toHaveAttribute("inert");
     expect(desktopDrawer).not.toHaveAttribute("aria-hidden");
+  });
+
+  test("navigates to profile independently without triggering logout modal", () => {
+    const mockLogout = jest.fn();
+    renderLayout({
+      user: { name: "Jane Member", email: "jane@airost.org", positions: ["member"] },
+      logout: mockLogout,
+    });
+
+    const toggleButton = screen.getByRole("button", { name: /open navigation menu/i });
+    const drawer = screen.getByLabelText("Primary navigation");
+
+    fireEvent.click(toggleButton);
+    expect(drawer).toHaveClass("mobile-open");
+
+    fireEvent.click(screen.getByRole("link", { name: /jane member/i }));
+    expect(screen.getByTestId("page-profile")).toBeInTheDocument();
+    expect(drawer).not.toHaveClass("mobile-open");
+    expect(mockLogout).not.toHaveBeenCalled();
+    expect(screen.getByTestId("logout-confirm-modal")).not.toHaveAttribute("open");
   });
 });

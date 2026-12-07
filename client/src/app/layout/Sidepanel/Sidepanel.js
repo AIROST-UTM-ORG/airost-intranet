@@ -6,6 +6,7 @@ import { FiUser, FiX } from "react-icons/fi";
 import "./Sidepanel.css";
 import { Sidebar } from "./Sidebar";
 import useAuth from "../../../hooks/useAuth";
+import Modal from "../../../shared/components/Dialog/Modal";
 
 const MOBILE_BREAKPOINT_QUERY = "(max-width: 767px)";
 
@@ -18,6 +19,7 @@ function Sidepanel({ isOpen = false, onClose }) {
   const { user, logout } = useAuth();
   const location = useLocation();
   const [isMobileViewport, setIsMobileViewport] = useState(getIsMobileViewport);
+  const [isLogoutModalOpen, setIsLogoutModalOpen] = useState(false);
 
   useEffect(() => {
     if (typeof window === "undefined" || typeof window.matchMedia !== "function") {
@@ -48,8 +50,16 @@ function Sidepanel({ isOpen = false, onClose }) {
     }
   };
 
-  const handleLogout = (event) => {
-    event.preventDefault();
+  const handleOpenLogoutModal = () => {
+    setIsLogoutModalOpen(true);
+  };
+
+  const handleCancelLogout = () => {
+    setIsLogoutModalOpen(false);
+  };
+
+  const handleConfirmLogout = () => {
+    setIsLogoutModalOpen(false);
     if (onClose) {
       onClose();
     }
@@ -127,7 +137,7 @@ function Sidepanel({ isOpen = false, onClose }) {
               </li>
             ) : null}
 
-            {/* Show documentation nav between admin and log out */}
+            {/* Show documentation nav */}
             <li className="side-text">
               <Link
                 to="/doc"
@@ -143,12 +153,6 @@ function Sidepanel({ isOpen = false, onClose }) {
               </Link>
             </li>
 
-            <li className="side-text">
-              <Link to="#" onClick={handleLogout}>
-                <aiicon.AiOutlineLogout />
-                <span>Log Out</span>
-              </Link>
-            </li>
             <li className="side-profile">
               <NavLink
                 to="/profile"
@@ -165,10 +169,36 @@ function Sidepanel({ isOpen = false, onClose }) {
                   <small>{user?.email || ""}</small>
                 </span>
               </NavLink>
+              <button
+                type="button"
+                className="side-logout-button"
+                onClick={handleOpenLogoutModal}
+              >
+                <aiicon.AiOutlineLogout size={18} color="currentColor" aria-hidden="true" />
+                <span>Log out</span>
+              </button>
             </li>
           </ul>
         </aside>
       </IconContext.Provider>
+      <Modal
+        isOpen={isLogoutModalOpen}
+        onClose={handleCancelLogout}
+        title="Log out?"
+        description="You will be signed out of Airost Intranet and returned to the login screen."
+        size="sm"
+        dataTestId="logout-confirm-modal"
+        footer={
+          <>
+            <button type="button" className="btn btn-ghost btn-sm" onClick={handleCancelLogout}>
+              Cancel
+            </button>
+            <button type="button" className="btn btn-error btn-sm" onClick={handleConfirmLogout}>
+              Log out
+            </button>
+          </>
+        }
+      />
     </>
   );
 }
