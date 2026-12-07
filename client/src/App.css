@@ -27,3 +27,10 @@
   top: 16px !important;
   background-color: red !important;
 }
+
+/* Override DaisyUI's modal scrollbar-gutter: stable, which injects a 15px gutter
+   and shifts content left on pages without a visible scrollbar. Modal.js compensates
+   for the actual scrollbar width dynamically when overflow: hidden is active. */
+:root:has(:is(.modal-open, .modal:target, .modal-toggle:checked + .modal, .modal[open])) {
+  scrollbar-gutter: auto;
+}

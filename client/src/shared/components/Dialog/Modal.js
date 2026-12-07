@@ -4,6 +4,37 @@ const SIZE = { sm: "max-w-sm", md: "max-w-lg", lg: "max-w-2xl", xl: "max-w-4xl" 
 const FOCUSABLE =
   'button, [href], input, select, textarea, [tabindex]:not([tabindex="-1"])';
 
+let openModalCount = 0;
+let savedRootPaddingRight = null;
+
+function lockScrollbarCompensation() {
+  if (typeof window === "undefined" || typeof document === "undefined") return;
+  if (openModalCount === 0) {
+    const root = document.documentElement;
+    const scrollbarWidth = root.clientWidth > 0 ? window.innerWidth - root.clientWidth : 0;
+    if (scrollbarWidth > 0) {
+      savedRootPaddingRight = root.style.paddingRight;
+      root.style.paddingRight = `${scrollbarWidth}px`;
+    } else {
+      savedRootPaddingRight = null;
+    }
+  }
+  openModalCount += 1;
+}
+
+function unlockScrollbarCompensation() {
+  if (typeof document === "undefined" || openModalCount === 0) return;
+  openModalCount -= 1;
+  if (openModalCount === 0 && savedRootPaddingRight !== null) {
+    if (savedRootPaddingRight === "") {
+      document.documentElement.style.removeProperty("padding-right");
+    } else {
+      document.documentElement.style.paddingRight = savedRootPaddingRight;
+    }
+    savedRootPaddingRight = null;
+  }
+}
+
 export function Modal({
   isOpen,
   onClose,
@@ -24,6 +55,7 @@ export function Modal({
   const dialogRef = useRef(null);
   const boxRef = useRef(null);
   const prevFocusRef = useRef(null);
+  const isCompensatingRef = useRef(false);
   const uid = useId();
   const titleId = `${uid}-title`;
   const descId = `${uid}-desc`;
@@ -32,21 +64,42 @@ export function Modal({
     const dialog = dialogRef.current;
     if (!dialog) return;
 
-    if (isOpen && !dialog.open) {
-      prevFocusRef.current = document.activeElement; // Save focus BEFORE showModal() moves focus
-      if (typeof dialog.showModal === "function") dialog.showModal();
-      else dialog.setAttribute("open", "");
-      (boxRef.current?.querySelector(FOCUSABLE) || boxRef.current)?.focus();
-    } else if (!isOpen && dialog.open) {
-      if (typeof dialog.close === "function") dialog.close();
-      else dialog.removeAttribute("open");
-      prevFocusRef.current?.focus?.();
+    if (isOpen) {
+      if (!isCompensatingRef.current) {
+        lockScrollbarCompensation();
+        isCompensatingRef.current = true;
+      }
+      if (!dialog.open) {
+        prevFocusRef.current = document.activeElement; // Save focus BEFORE showModal() moves focus
+        if (typeof dialog.showModal === "function") dialog.showModal();
+        else dialog.setAttribute("open", "");
+        (boxRef.current?.querySelector(FOCUSABLE) || boxRef.current)?.focus();
+      }
+    } else {
+      if (dialog.open) {
+        if (typeof dialog.close === "function") dialog.close();
+        else dialog.removeAttribute("open");
+        prevFocusRef.current?.focus?.();
+      }
+      if (isCompensatingRef.current) {
+        unlockScrollbarCompensation();
+        isCompensatingRef.current = false;
+      }
     }
 
     return () => {
       if (dialog.open) prevFocusRef.current?.focus?.();
     };
   }, [isOpen]);
+
+  useEffect(() => {
+    return () => {
+      if (isCompensatingRef.current) {
+        unlockScrollbarCompensation();
+        isCompensatingRef.current = false;
+      }
+    };
+  }, []);
 
   const handleCancel = (e) => {
     e.preventDefault();
