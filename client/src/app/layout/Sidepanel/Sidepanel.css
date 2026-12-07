@@ -13,11 +13,23 @@
     font-size: 1rem;
     background: none;
   }
+
+  .side-backdrop {
+    position: fixed;
+    inset: 0;
+    background-color: rgba(0, 0, 0, 0.5);
+    z-index: 40;
+  }
+
+  .side-close-button {
+    display: none;
+  }
   
   .side-menu {
     background-color: #000000;
-    width: 15vw;
+    width: clamp(220px, 15vw, 260px);
     min-height: 100vh;
+    flex-shrink: 0;
     display: flex;
     justify-content: center;
     /* position: fixed;
@@ -51,6 +63,13 @@
     align-items: center;
     padding: 0 16px;
     border-radius: 5px;
+    white-space: nowrap;
+  }
+
+  .side-text a svg {
+    width: 18px;
+    height: 18px;
+    flex-shrink: 0;
   }
   
   .side-text a:hover {
@@ -73,11 +92,14 @@
   .side-menu-items img{
     display: block;
     margin: auto;
-    width: 150px;
+    width: 140px;
+    max-width: 100%;
+    height: auto;
   }
 
   .side-logo {
     list-style: none;
+    padding: 16px 20px 12px;
   }
 
   .side-profile {
@@ -157,18 +179,61 @@
     align-items: center;
   }
   
-  span {
+  .side-text a span {
     margin-left: 16px;
   }
 
-  @media (max-width: 640px) {
-    .side-profile-copy {
-      display: none;
+  @media (max-width: 767px) {
+    .side-menu {
+      position: fixed;
+      top: 0;
+      left: 0;
+      width: 260px;
+      max-width: 80vw;
+      height: 100vh;
+      min-height: 100vh;
+      z-index: 50;
+      overflow-y: auto;
+      visibility: hidden;
+      transform: translateX(-100%);
+      transition: transform 300ms ease-in-out, visibility 0s linear 300ms;
     }
 
-    .side-profile > a {
+    .side-menu.mobile-open {
+      visibility: visible;
+      transform: translateX(0);
+      transition: transform 300ms ease-in-out, visibility 0s linear 0s;
+      box-shadow: 4px 0 24px rgba(0, 0, 0, 0.45);
+    }
+
+    .side-logo {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 12px 12px 8px 16px;
+    }
+
+    .side-menu-items .side-logo img {
+      margin: 0;
+      width: 120px;
+    }
+
+    .side-close-button {
+      display: inline-flex;
+      align-items: center;
       justify-content: center;
-      padding-right: 0;
-      padding-left: 0;
+      width: 36px;
+      height: 36px;
+      border: none;
+      border-radius: 6px;
+      background: transparent;
+      color: #f5f5f5;
+      cursor: pointer;
+    }
+
+    .side-close-button:hover,
+    .side-close-button:focus-visible {
+      background-color: #27272a;
+      outline: none;
     }
   }
