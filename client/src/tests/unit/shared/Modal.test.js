@@ -251,4 +251,137 @@ describe("Modal", () => {
     fireEvent.click(closeBtn);
     expect(document.activeElement).toBe(trigger);
   });
+
+  test("compensates root paddingRight only when a vertical scrollbar is present and restores on close/unmount", () => {
+    const originalInnerWidth = Object.getOwnPropertyDescriptor(window, "innerWidth");
+    const originalClientWidth = Object.getOwnPropertyDescriptor(
+      document.documentElement,
+      "clientWidth"
+    );
+
+    const setViewportWidths = (inner, client) => {
+      Object.defineProperty(window, "innerWidth", { configurable: true, value: inner });
+      Object.defineProperty(document.documentElement, "clientWidth", {
+        configurable: true,
+        value: client,
+      });
+    };
+
+    try {
+      document.documentElement.style.paddingRight = "";
+
+      // Case 1: No scrollbar (short page / overlay scrollbar) -> no padding added
+      setViewportWidths(1280, 1280);
+      const { rerender, unmount } = render(
+        <Modal isOpen={true} onClose={jest.fn()} title="No Scrollbar">
+          <p>Body</p>
+        </Modal>
+      );
+      expect(document.documentElement.style.paddingRight).toBe("");
+
+      rerender(
+        <Modal isOpen={false} onClose={jest.fn()} title="No Scrollbar">
+          <p>Body</p>
+        </Modal>
+      );
+      expect(document.documentElement.style.paddingRight).toBe("");
+
+      // Case 2: Classic 15px vertical scrollbar -> adds 15px while open, restores on close
+      setViewportWidths(1280, 1265);
+      rerender(
+        <Modal isOpen={true} onClose={jest.fn()} title="With Scrollbar">
+          <p>Body</p>
+        </Modal>
+      );
+      expect(document.documentElement.style.paddingRight).toBe("15px");
+
+      rerender(
+        <Modal isOpen={false} onClose={jest.fn()} title="With Scrollbar">
+          <p>Body</p>
+        </Modal>
+      );
+      expect(document.documentElement.style.paddingRight).toBe("");
+
+      // Case 3: Unmounting while open still restores paddingRight
+      rerender(
+        <Modal isOpen={true} onClose={jest.fn()} title="Unmount Open">
+          <p>Body</p>
+        </Modal>
+      );
+      expect(document.documentElement.style.paddingRight).toBe("15px");
+      unmount();
+      expect(document.documentElement.style.paddingRight).toBe("");
+    } finally {
+      if (originalInnerWidth) Object.defineProperty(window, "innerWidth", originalInnerWidth);
+      if (originalClientWidth) {
+        Object.defineProperty(document.documentElement, "clientWidth", originalClientWidth);
+      } else {
+        delete document.documentElement.clientWidth;
+      }
+      document.documentElement.style.paddingRight = "";
+    }
+  });
+
+  test("preserves scrollbar compensation across stacked modals until the last one closes", () => {
+    const originalInnerWidth = Object.getOwnPropertyDescriptor(window, "innerWidth");
+    const originalClientWidth = Object.getOwnPropertyDescriptor(
+      document.documentElement,
+      "clientWidth"
+    );
+
+    Object.defineProperty(window, "innerWidth", { configurable: true, value: 1280 });
+    Object.defineProperty(document.documentElement, "clientWidth", {
+      configurable: true,
+      value: 1265,
+    });
+
+    try {
+      document.documentElement.style.paddingRight = "";
+      const { rerender } = render(
+        <>
+          <Modal isOpen={true} onClose={jest.fn()} title="First">
+            <p>One</p>
+          </Modal>
+          <Modal isOpen={true} onClose={jest.fn()} title="Second">
+            <p>Two</p>
+          </Modal>
+        </>
+      );
+      expect(document.documentElement.style.paddingRight).toBe("15px");
+
+      // Closing first modal keeps compensation active while second is open
+      rerender(
+        <>
+          <Modal isOpen={false} onClose={jest.fn()} title="First">
+            <p>One</p>
+          </Modal>
+          <Modal isOpen={true} onClose={jest.fn()} title="Second">
+            <p>Two</p>
+          </Modal>
+        </>
+      );
+      expect(document.documentElement.style.paddingRight).toBe("15px");
+
+      // Closing second modal restores root paddingRight
+      rerender(
+        <>
+          <Modal isOpen={false} onClose={jest.fn()} title="First">
+            <p>One</p>
+          </Modal>
+          <Modal isOpen={false} onClose={jest.fn()} title="Second">
+            <p>Two</p>
+          </Modal>
+        </>
+      );
+      expect(document.documentElement.style.paddingRight).toBe("");
+    } finally {
+      if (originalInnerWidth) Object.defineProperty(window, "innerWidth", originalInnerWidth);
+      if (originalClientWidth) {
+        Object.defineProperty(document.documentElement, "clientWidth", originalClientWidth);
+      } else {
+        delete document.documentElement.clientWidth;
+      }
+      document.documentElement.style.paddingRight = "";
+    }
+  });
 });
