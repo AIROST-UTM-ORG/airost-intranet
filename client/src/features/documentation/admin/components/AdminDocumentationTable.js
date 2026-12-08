@@ -207,7 +207,7 @@ const AdminDocumentationTable = ({
                     <div className="relative inline-block text-left">
                       <button
                         type="button"
-                        className="btn btn-ghost btn-xs text-gray-700 hover:bg-gray-200"
+                        className="btn btn-ghost btn-xs min-w-[44px] min-h-[44px] sm:min-w-0 sm:min-h-0 text-gray-700 hover:bg-gray-200"
                         onClick={() =>
                           setActiveMenuSpaceId(isMenuOpen ? null : space._id)
                         }
@@ -220,12 +220,12 @@ const AdminDocumentationTable = ({
                       {isMenuOpen && (
                         <div
                           ref={menuRef}
-                          className="absolute right-0 top-8 z-30 w-44 bg-white rounded-md shadow-lg border border-gray-200 py-1 text-xs text-left"
+                          className="absolute right-0 top-11 sm:top-8 z-20 w-44 bg-white rounded-md shadow-lg border border-gray-200 py-1 text-xs text-left"
                           data-testid={`space-actions-menu-${space._id}`}
                         >
                           <Link
                             to={`/doc/spaces/${space._id}`}
-                            className="block px-4 py-2 text-gray-700 hover:bg-gray-100 flex items-center gap-2 no-underline"
+                            className="px-4 py-2 min-h-[44px] sm:min-h-0 text-gray-700 hover:bg-gray-100 flex items-center gap-2 no-underline"
                             onClick={() => setActiveMenuSpaceId(null)}
                             data-testid={`action-open-space-${space._id}`}
                           >
@@ -234,7 +234,7 @@ const AdminDocumentationTable = ({
                           </Link>
                           <Link
                             to={`/doc/spaces/${space._id}/edit`}
-                            className="block px-4 py-2 text-gray-700 hover:bg-gray-100 flex items-center gap-2 no-underline"
+                            className="px-4 py-2 min-h-[44px] sm:min-h-0 text-gray-700 hover:bg-gray-100 flex items-center gap-2 no-underline"
                             onClick={() => setActiveMenuSpaceId(null)}
                             data-testid={`action-edit-space-${space._id}`}
                           >
@@ -243,7 +243,7 @@ const AdminDocumentationTable = ({
                           </Link>
                           <button
                             type="button"
-                            className="w-full text-left px-4 py-2 text-gray-700 hover:bg-gray-100 flex items-center gap-2"
+                            className="w-full text-left px-4 py-2 min-h-[44px] sm:min-h-0 text-gray-700 hover:bg-gray-100 flex items-center gap-2"
                             onClick={() => {
                               setActiveMenuSpaceId(null);
                               setSpaceToReassign(space);
@@ -256,7 +256,7 @@ const AdminDocumentationTable = ({
                           <div className="border-t border-gray-100 my-1"></div>
                           <button
                             type="button"
-                            className="w-full text-left px-4 py-2 text-red-600 hover:bg-red-50 flex items-center gap-2"
+                            className="w-full text-left px-4 py-2 min-h-[44px] sm:min-h-0 text-red-600 hover:bg-red-50 flex items-center gap-2"
                             onClick={() => {
                               setActiveMenuSpaceId(null);
                               setSpaceToDelete(space);

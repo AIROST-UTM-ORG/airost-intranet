@@ -55,10 +55,10 @@ const AdminDocumentationStats = ({ spaces = [], total = 0 }) => {
       {statItems.map((item) => (
         <div
           key={item.id}
-          className="bg-white border border-gray-200 rounded-lg p-4 flex items-center justify-between shadow-sm"
+          className="bg-white border border-gray-200 rounded-lg p-4 flex items-center justify-between gap-3 shadow-sm min-w-0"
           data-testid={`stat-card-${item.id}`}
         >
-          <div>
+          <div className="min-w-0">
             <div className="text-xs font-medium text-gray-500 uppercase tracking-wider">
               {item.label}
             </div>
@@ -67,7 +67,7 @@ const AdminDocumentationStats = ({ spaces = [], total = 0 }) => {
             </div>
             <div className="text-xs text-gray-400 mt-0.5">{item.subtext}</div>
           </div>
-          <div className={`p-3 rounded-lg ${item.bg}`}>{item.icon}</div>
+          <div className={`p-3 rounded-lg flex-shrink-0 ${item.bg}`}>{item.icon}</div>
         </div>
       ))}
     </div>

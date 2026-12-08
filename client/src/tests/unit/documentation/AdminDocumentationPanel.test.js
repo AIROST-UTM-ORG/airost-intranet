@@ -3,7 +3,7 @@ import "@testing-library/jest-dom";
 import { render, screen, fireEvent, waitFor } from "@testing-library/react";
 import { MemoryRouter } from "react-router-dom";
 import apiClient from "../../../shared/api/client";
-import Admin from "../../../pages/Admin/Admin";
+import Admin from "../../../features/admin";
 import AdminDocumentationPanel from "../../../features/documentation/admin";
 import { AuthContext } from "../../../context/authContext";
 import * as adminApi from "../../../features/documentation/admin/api/adminApi";
