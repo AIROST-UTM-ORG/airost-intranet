@@ -65,7 +65,7 @@ const DocumentCard = ({
             <button
               type="button"
               onClick={onToggleMenu}
-              className="w-[36px] h-[36px] sm:w-[26px] sm:h-[26px] flex items-center justify-center text-[#171717] hover:bg-[#F5F5F5] rounded transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#0DC414]"
+              className="w-[44px] h-[44px] sm:w-[26px] sm:h-[26px] flex items-center justify-center text-[#171717] hover:bg-[#F5F5F5] rounded transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#0DC414]"
               aria-label={`Options for ${doc.title}`}
               data-testid={`doc-menu-trigger-${doc._id}`}
             >
@@ -76,7 +76,7 @@ const DocumentCard = ({
             {isMenuOpen && (
               <div
                 ref={menuRef}
-                className="doc-popover-menu absolute right-0 top-[38px] sm:top-[34px] w-[156px] max-w-[calc(100vw-48px)] py-[8px]"
+                className="doc-popover-menu absolute right-0 top-[46px] sm:top-[34px] w-[156px] max-w-[calc(100vw-48px)] py-[8px]"
                 data-testid={`doc-menu-${doc._id}`}
               >
                 <button

@@ -15,7 +15,7 @@ const EmptyAreaCard = ({ activeArea, canUpdate, onAddDocument }) => {
 
   return (
     <div
-      className="doc-card w-full min-h-[300px] p-[32px] flex flex-col items-center justify-center text-center mb-[20px]"
+      className="doc-card w-full min-h-[300px] p-[20px] sm:p-[32px] flex flex-col items-center justify-center text-center mb-[20px]"
       data-testid="empty-area-card"
     >
       <div className="w-[56px] h-[56px] rounded-full bg-[#F5F5F5] flex items-center justify-center mb-[18px]">
@@ -37,7 +37,7 @@ const EmptyAreaCard = ({ activeArea, canUpdate, onAddDocument }) => {
         <button
           type="button"
           onClick={() => onAddDocument(activeArea)}
-          className="doc-btn-primary h-[42px] px-[24px] gap-[8px]"
+          className="doc-btn-primary w-full sm:w-auto min-h-[44px] sm:min-h-0 sm:h-[42px] px-[24px] gap-[8px]"
           data-testid="empty-area-add-doc-btn"
         >
           <span className="font-varela text-[14px] capitalize">+ Add Document</span>
