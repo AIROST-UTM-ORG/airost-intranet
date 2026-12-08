@@ -39,7 +39,7 @@ const SpaceFormScreen = ({
     <div className="w-full max-w-[959px] mx-auto pb-12 font-varela" data-testid="space-form-screen">
       <SpaceFormHeader isEditing={isEditing} hasProject={hasProject} initialTitle={initialSpace?.title} />
 
-      <form onSubmit={handleSubmit} className="doc-form-card w-full p-[28px] md:p-[32px]" data-testid="space-form">
+      <form onSubmit={handleSubmit} className="doc-form-card w-full p-[16px] sm:p-[28px] md:p-[32px]" data-testid="space-form">
         {serverError && (
           <div className="mb-6 p-4 rounded bg-red-50 border border-red-200 text-red-700 text-[14px]" data-testid="space-form-server-error">
             {typeof serverError === "string" ? serverError : serverError?.message}
@@ -102,14 +102,14 @@ const SpaceFormScreen = ({
 
         <InfoBanner className="mb-[24px]" />
 
-        <div className="flex items-center justify-end gap-[12px]">
-          <button type="button" onClick={onCancel} disabled={submitting} className="doc-btn-secondary w-[84px] h-[42px] text-[14px]" data-testid="cancel-space-btn">
+        <div className="flex flex-col-reverse sm:flex-row sm:items-center sm:justify-end gap-[12px]">
+          <button type="button" onClick={onCancel} disabled={submitting} className="doc-btn-secondary w-full sm:w-[84px] min-h-[44px] sm:h-[42px] text-[14px]" data-testid="cancel-space-btn">
             Cancel
           </button>
           <button
             type="submit"
             disabled={submitting || Boolean(projectsError) || Boolean(membersError)}
-            className={`doc-btn-primary h-[42px] px-[24px] text-[14px] ${isEditing ? "min-w-[132px]" : "min-w-[126px]"}`}
+            className={`doc-btn-primary w-full sm:w-auto min-h-[44px] sm:h-[42px] px-[24px] text-[14px] ${isEditing ? "sm:min-w-[132px]" : "sm:min-w-[126px]"}`}
             data-testid="submit-space-btn"
           >
             <span className="font-varela text-[14px] capitalize">
