@@ -24,6 +24,6 @@ router.get('/:projectId/history', validate(validateProjectIdParam('projectId')),
 router.get('/', projectController.getProjects);
 router.post('/', requireAuth, requireAdmin, validate(validateCreateProject), projectController.createProject);
 router.put('/:id/setup', requireAuth, requireAdmin, validate(validateUpdateProjectSetup), projectController.updateProjectSetup);
-router.delete('/:id', requireAuth,validate(validateProjectIdParam('id')), projectController.deleteProject);
+router.delete('/:id', requireAuth,requireAdmin, validate(validateProjectIdParam('id')), projectController.deleteProject);
 
 module.exports = router;
