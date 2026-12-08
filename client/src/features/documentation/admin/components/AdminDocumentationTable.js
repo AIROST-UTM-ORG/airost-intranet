@@ -22,8 +22,14 @@ const AdminDocumentationTable = ({
   setSpaceToDelete,
   onClearSearch,
 }) => {
+  const needsMenuRoom = Boolean(activeMenuSpaceId) && spaces.length > 0 && spaces.length < 3;
+
   return (
-    <div className="overflow-x-auto bg-white rounded-lg shadow border border-gray-200">
+    <div
+      className={`overflow-x-auto bg-white rounded-lg shadow border border-gray-200 ${
+        needsMenuRoom ? "min-h-[280px]" : ""
+      }`}
+    >
       <table className="table table-zebra w-full text-sm" data-testid="admin-spaces-table">
         <thead className="bg-gray-100 text-gray-700 uppercase text-xs font-semibold">
           <tr>
@@ -106,8 +112,9 @@ const AdminDocumentationTable = ({
           {/* Populated Rows */}
           {!loading &&
             !error &&
-            spaces.map((space) => {
+            spaces.map((space, index) => {
               const isMenuOpen = activeMenuSpaceId === space._id;
+              const shouldFlipUp = spaces.length >= 3 && index >= spaces.length - 2;
               let formattedDate = "";
               try {
                 formattedDate = space.updatedAt
@@ -220,7 +227,9 @@ const AdminDocumentationTable = ({
                       {isMenuOpen && (
                         <div
                           ref={menuRef}
-                          className="absolute right-0 top-11 sm:top-8 z-20 w-44 bg-white rounded-md shadow-lg border border-gray-200 py-1 text-xs text-left"
+                          className={`absolute right-0 ${
+                            shouldFlipUp ? "bottom-11 sm:bottom-8" : "top-11 sm:top-8"
+                          } z-20 w-44 bg-white rounded-md shadow-lg border border-gray-200 py-1 text-xs text-left`}
                           data-testid={`space-actions-menu-${space._id}`}
                         >
                           <Link

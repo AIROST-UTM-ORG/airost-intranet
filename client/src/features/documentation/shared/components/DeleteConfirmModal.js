@@ -51,12 +51,12 @@ const DeleteConfirmModal = ({
       closeOnEsc={!isSubmitting}
       closeOnBackdrop={!isSubmitting}
       footer={
-        <div className="flex items-center justify-end gap-3 w-full">
+        <div className="flex flex-wrap items-center justify-end gap-3 w-full">
           <button
             type="button"
             disabled={isSubmitting}
             onClick={onCancel}
-            className="doc-btn-secondary h-[38px] px-4 text-[14px]"
+            className="doc-btn-secondary min-h-[44px] sm:min-h-0 sm:h-[38px] px-4 text-[14px]"
             data-testid="delete-modal-cancel-btn"
           >
             {cancelButtonText}
@@ -65,7 +65,7 @@ const DeleteConfirmModal = ({
             type="button"
             disabled={isConfirmDisabled}
             onClick={onConfirm}
-            className="doc-btn-danger h-[38px] px-4 text-[14px] gap-2"
+            className="inline-flex items-center justify-center rounded-[6px] bg-red-600 text-white hover:bg-red-700 disabled:opacity-50 disabled:cursor-not-allowed transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-red-600 min-h-[44px] sm:min-h-0 sm:h-[38px] px-4 text-[14px] gap-2"
             data-testid="delete-modal-confirm-btn"
           >
             {isSubmitting && <FiRefreshCw className="animate-spin w-4 h-4 text-white" />}
@@ -94,7 +94,7 @@ const DeleteConfirmModal = ({
             disabled={isSubmitting}
             onChange={(e) => setTypedText(e.target.value)}
             placeholder={inputPlaceholder || requireMatchText}
-            className="doc-input w-full h-[40px] px-3 text-[14px]"
+            className="doc-input w-full min-h-[44px] sm:min-h-0 sm:h-[40px] px-3 text-[14px]"
             autoComplete="off"
             data-testid="delete-confirm-input"
           />
