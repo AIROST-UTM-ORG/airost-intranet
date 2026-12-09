@@ -57,9 +57,10 @@ describe('projects feature migration integration', () => {
   describe('project routes and frontend API contract', () => {
     test('creates a project and board, then serves canonical and legacy list shapes', async () => {
       const agent = await createProjectAdminAgent();
+      const lead = await createUser('Migration Project Lead');
       const created = await agent
         .post('/api/projects')
-        .send({ title: 'New Migration Project', description: 'Created through feature routes' })
+        .send({ title: 'New Migration Project', description: 'Created through feature routes', lead: String(lead._id) })
         .expect(201);
 
       expect(created.body).toMatchObject({
@@ -194,12 +195,13 @@ describe('projects feature migration integration', () => {
 
     test('rolls project creation back when board creation fails', async () => {
       const agent = await createProjectAdminAgent();
+      const lead = await createUser('Rollback Project Lead');
       const createBoard = jest.spyOn(projectRepository, 'createBoard').mockRejectedValueOnce(new Error('board write failed'));
       try {
-        await agent.post('/api/projects').send({ title: 'Rollback Project' }).expect(500);
+        await agent.post('/api/projects').send({ title: 'Rollback Project', lead: String(lead._id) }).expect(500);
         expect(await Project.countDocuments()).toBe(0);
         expect(await ProjectBoard.countDocuments()).toBe(0);
-        const nextProject = await agent.post('/api/projects').send({ title: 'After Rollback' }).expect(201);
+        const nextProject = await agent.post('/api/projects').send({ title: 'After Rollback', lead: String(lead._id) }).expect(201);
         expect(nextProject.body.data.projectId).toBe(1);
       } finally {
         createBoard.mockRestore();

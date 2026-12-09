@@ -100,6 +100,11 @@ const validateCreateProject = (req) => {
   )
     invalid("Project lead must be a valid user ID.");
   const normalizedMembers = validateProjectMembers(members);
+  if (
+    !(lead !== undefined && lead !== null && lead !== "") &&
+    !normalizedMembers.some(({ role }) => role === "lead")
+  )
+    invalid("A project lead is required.");
   return {
     sanitizedData: {
       title: title.trim(),
