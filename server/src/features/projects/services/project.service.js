@@ -12,6 +12,7 @@ const {
   INTERNAL_SERVER_ERROR,
 } = require("../../../shared/constants/httpStatus");
 const { PROJECT_ROLES } = require("../../../shared/constants/roles");
+const invalid = require("../../../shared/utils/invalid");
 
 const serializeProjects = async (documents) => {
   const projects = documents.map((project) =>
@@ -60,6 +61,8 @@ const getProjectsForUser = async (userId) =>
 
 const createProject = async (data) => {
   const memberships = normalizeMemberships(data);
+  if (!memberships.some(({ role }) => role === PROJECT_ROLES.LEAD))
+    invalid("A project lead is required.");
   await assertUsersExist(memberships);
   await repository.ensureProjectIndexes();
   await repository.ensureMembershipIndexes();
