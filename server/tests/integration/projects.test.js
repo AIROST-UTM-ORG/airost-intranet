@@ -252,20 +252,23 @@ describe('DELETE /projects/:id', () => {
 describe('GET /projects/tracking/:uid', () => {
   test('returns the project board for a valid numeric projectId', async () => {
     await seedBoard({ projectId: 5, tasks: [] });
+    const agent = await authenticatedAdmin();
 
-    const res = await request(app).get('/projects/tracking/5');
+    const res = await agent.get('/projects/tracking/5');
     expect(res.status).toBe(200);
     expect(res.body.projectId).toBe(5);
   });
 
   test('returns 404 when board does not exist for numeric projectId', async () => {
-    const res = await request(app).get('/projects/tracking/999');
+    const agent = await authenticatedAdmin();
+    const res = await agent.get('/projects/tracking/999');
     expect(res.status).toBe(404);
     expect(res.body.error.message).toContain('not found');
   });
 
   test('returns 400 for non-numeric uid', async () => {
-    const res = await request(app).get('/projects/tracking/not-a-number');
+    const agent = await authenticatedAdmin();
+    const res = await agent.get('/projects/tracking/not-a-number');
     expect(res.status).toBe(400);
     expect(res.body.error.message).toContain('positive integer');
   });
@@ -392,7 +395,8 @@ describe('PUT /projects/update', () => {
 
 describe('GET /projects/tasks/:taskId/history', () => {
   test('returns 200 and an empty array when no history exists', async () => {
-    const res = await request(app).get('/projects/tasks/nonexistent-task/history');
+    const agent = await authenticatedAdmin();
+    const res = await agent.get('/projects/tasks/nonexistent-task/history');
     expect(res.status).toBe(200);
     expect(Array.isArray(res.body)).toBe(true);
   });
@@ -417,7 +421,7 @@ describe('GET /projects/tasks/:taskId/history', () => {
         changedBy: 'Bob',
       });
 
-    const res = await request(app).get('/projects/tasks/task-hist-1/history');
+    const res = await agent.get('/projects/tasks/task-hist-1/history');
     expect(res.status).toBe(200);
     expect(res.body.length).toBeGreaterThan(0);
     expect(res.body[0].taskId).toBe('task-hist-1');
@@ -428,7 +432,8 @@ describe('GET /projects/tasks/:taskId/history', () => {
 
 describe('GET /projects/:projectId/history', () => {
   test('returns 200 and an empty array when no history exists for project', async () => {
-    const res = await request(app).get('/projects/999/history');
+    const agent = await authenticatedAdmin();
+    const res = await agent.get('/projects/999/history');
     expect(res.status).toBe(200);
     expect(Array.isArray(res.body)).toBe(true);
   });
@@ -452,7 +457,7 @@ describe('GET /projects/:projectId/history', () => {
         changedBy: 'Alice',
       });
 
-    const res = await request(app).get('/projects/25/history');
+    const res = await agent.get('/projects/25/history');
     expect(res.status).toBe(200);
     expect(res.body.length).toBeGreaterThan(0);
     expect(res.body[0].projectId).toBe(25);

@@ -259,21 +259,22 @@ describe('projects feature migration integration', () => {
     });
 
     test('serves canonical board and task history envelopes at frontend paths', async () => {
+      const agent = await createProjectAdminAgent();
       await ProjectBoard.create({
         projectId: 1,
         tasks: [{ task_id: 'frontend-task', title: 'Read migrated board', createdBy: 'Project Owner' }],
       });
 
-      const board = await request(app).get('/api/projects/tracking/1').expect(200);
-      const history = await request(app).get('/api/projects/tasks/frontend-task/history').expect(200);
-      const projectHistory = await request(app).get('/api/projects/1/history').expect(200);
+      const board = await agent.get('/api/projects/tracking/1').expect(200);
+      const history = await agent.get('/api/projects/tasks/frontend-task/history').expect(200);
+      const projectHistory = await agent.get('/api/projects/1/history').expect(200);
 
       expect(board.body).toMatchObject({ success: true, data: { projectId: 1, tasks: [{ task_id: 'frontend-task' }] } });
       expect(history.body).toEqual({ success: true, data: [] });
       expect(projectHistory.body).toEqual({ success: true, data: [] });
-      expect((await request(app).get('/projects/tracking/1').expect(200)).body).toEqual(board.body.data);
+      expect((await agent.get('/projects/tracking/1').expect(200)).body).toEqual(board.body.data);
 
-      const invalidHistoryId = await request(app).get('/api/projects/1abc/history').expect(400);
+      const invalidHistoryId = await agent.get('/api/projects/1abc/history').expect(400);
       expect(invalidHistoryId.body.error.code).toBe('VALIDATION_ERROR');
     });
   });
