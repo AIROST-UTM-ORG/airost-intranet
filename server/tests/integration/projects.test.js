@@ -48,12 +48,25 @@ const seedProject = (overrides = {}) =>
     ...overrides,
   });
 
-const seedBoard = (overrides = {}) =>
-  ProjectBoard.create({
-    projectId: 1,
+const seedBoard = async (overrides = {}) => {
+  const projectId = overrides.projectId ?? 1;
+  await Project.updateOne(
+    { projectId },
+    {
+      $setOnInsert: {
+        title: 'Test Project',
+        description: 'A project for testing',
+        lead: 'Alice',
+      },
+    },
+    { upsert: true },
+  );
+  return ProjectBoard.create({
+    projectId,
     tasks: [],
     ...overrides,
   });
+};
 
 const authenticatedAdmin = async () => {
   const user = await User.create({ name: 'Project Admin', email: 'project-admin@example.com', positions: ['admin'] });
@@ -282,6 +295,7 @@ describe('GET /projects/tracking/:uid', () => {
 describe('POST /projects/tracking', () => {
   test('creates a new project board when none exists', async () => {
     const agent = await authenticatedAdmin();
+    await seedProject({ projectId: 7 });
     const res = await agent
       .post('/projects/tracking')
       .send({ projectId: 7, tasks: [] });
