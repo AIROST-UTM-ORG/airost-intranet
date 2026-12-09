@@ -101,6 +101,25 @@ describe('projects feature migration integration', () => {
       expect(await ProjectMember.findOne({ projectId: project._id, userId: member._id, role: 'member' })).not.toBeNull();
     });
 
+    test('rejects setup updates that remove the project lead', async () => {
+      const admin = await createProjectAdminAgent();
+      const lead = await createUser('Required Setup Lead');
+      const member = await createUser('Required Setup Member');
+      const project = await createProject();
+      await ProjectMember.create([
+        { projectId: project._id, userId: lead._id, role: 'lead' },
+        { projectId: project._id, userId: member._id, role: 'member' },
+      ]);
+
+      await admin.put('/api/projects/1/setup').send({ lead: null }).expect(400);
+      await admin.put('/api/projects/1/setup').send({
+        members: [{ userId: String(member._id), role: 'member' }],
+      }).expect(400);
+
+      expect(await ProjectMember.findOne({ projectId: project._id, userId: lead._id, role: 'lead' })).not.toBeNull();
+      expect(await ProjectMember.countDocuments({ projectId: project._id, role: 'lead' })).toBe(1);
+    });
+
     test('project deletion removes membership rows in the same operation', async () => {
       const admin = await createProjectAdminAgent();
       const member = await createUser('Delete Membership Member');
