@@ -98,9 +98,10 @@ function Projects() {
               <input {...register("description")} type="text" className="grow" placeholder="This project is about....." />
             </label>
             {!users.isLoading && <select
-                  {...register("lead")}
+                  {...register("lead", { required: true })}
+                  required
                   className="select select-bordered w-full">
-                      <option value="">Project Lead</option>
+                      <option value="">Select a project lead</option>
                       {users.data.map(user => {
                           return (<option key={user._id} value={user._id}>{user.name}</option>);
                       })}
