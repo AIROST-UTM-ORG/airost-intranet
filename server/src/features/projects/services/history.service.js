@@ -140,8 +140,14 @@ const decorateHistory = async (entries) => {
       ])
     : [];
   const byId = new Map(users.map((user) => [String(user._id), user]));
-  const display = (value) =>
-    value ? byId.get(String(value))?.name || String(value) : "";
+  const display = (value) => {
+    if (!value) return "";
+    const user = byId.get(String(value));
+    if (user?.name) return user.name;
+    return mongoose.Types.ObjectId.isValid(String(value))
+      ? "Unknown user"
+      : String(value);
+  };
   return entries.map((entry) => {
     const plain = entry.toObject ? entry.toObject() : entry;
     const oldValueDisplay =
