@@ -49,7 +49,7 @@ const serializeProjects = async (documents) => {
       ...project,
       members,
       leadId: lead?.userId || null,
-      leadDisplay: lead?.user?.name || project.lead || "",
+      lead: lead?.user?.name || project.lead || "",
     };
   });
 };
