@@ -101,6 +101,31 @@ describe('projects feature migration integration', () => {
       expect(await ProjectMember.findOne({ projectId: project._id, userId: member._id, role: 'member' })).not.toBeNull();
     });
 
+    test('updates the legacy project lead email for both lead and member-list changes', async () => {
+      const admin = await createProjectAdminAgent();
+      const originalLead = await createUser('Original Legacy Lead');
+      const nextLead = await createUser('Next Legacy Lead');
+      const finalLead = await createUser('Final Legacy Lead');
+      const project = await createProject();
+      await ProjectMember.create([
+        { projectId: project._id, userId: originalLead._id, role: 'lead' },
+        { projectId: project._id, userId: nextLead._id, role: 'member' },
+        { projectId: project._id, userId: finalLead._id, role: 'member' },
+      ]);
+
+      await admin.put('/api/projects/1/setup').send({ lead: String(nextLead._id) }).expect(200);
+      expect((await Project.findOne({ projectId: 1 })).lead).toBe(nextLead.email);
+
+      await admin.put('/api/projects/1/setup').send({
+        members: [
+          { userId: String(nextLead._id), role: 'member' },
+          { userId: String(finalLead._id), role: 'lead' },
+        ],
+      }).expect(200);
+      expect((await Project.findOne({ projectId: 1 })).lead).toBe(finalLead.email);
+      expect(await ProjectMember.countDocuments({ projectId: project._id, role: 'lead' })).toBe(1);
+    });
+
     test('does not create a board for a nonexistent project with unassigned tasks', async () => {
       const admin = await createProjectAdminAgent();
 
@@ -215,6 +240,7 @@ describe('projects feature migration integration', () => {
       expect(await ProjectMember.countDocuments({ projectId: project._id, role: 'lead' })).toBe(1);
       expect(await ProjectMember.findOne({ projectId: project._id, userId: nextLead._id, role: 'lead' })).not.toBeNull();
       expect(await ProjectMember.findOne({ projectId: project._id, userId: lead._id, role: 'member' })).not.toBeNull();
+      expect((await Project.findOne({ projectId: 1 })).lead).toBe(nextLead.email);
     });
 
     test('allows removing a lead when another lead remains', async () => {

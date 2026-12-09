@@ -178,7 +178,20 @@ const removeProjectMember = async (projectId, userId) => {
 
 const applyMemberships = async (project, nextMemberships, session) => {
   assertExactlyOneProjectLead(nextMemberships);
-  await assertUsersExist(nextMemberships, session);
+  const users = await assertUsersExist(nextMemberships, session);
+  const leadMembership = nextMemberships.find(
+    ({ role }) => role === PROJECT_ROLES.LEAD,
+  );
+  const leadUser = users.find(
+    ({ _id }) => String(_id) === String(leadMembership.userId),
+  );
+  if (!leadUser?.email)
+    invalid("The selected project lead must have an email address.");
+  await repository.updateProjectByProjectId(
+    project.projectId,
+    { lead: leadUser.email },
+    session,
+  );
   const existing = await memberRepository.findMemberships(project._id, session);
   const nextByUser = new Map(
     nextMemberships.map((member) => [String(member.userId), member]),
