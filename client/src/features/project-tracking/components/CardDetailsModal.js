@@ -1,11 +1,8 @@
-import { BsPersonCircle } from "react-icons/bs";
 import { IoMdCreate } from "react-icons/io";
-import moment from "moment/moment";
 import consts from "../../../consts/consts";
 import { useState, useEffect } from "react";
 import CardTitle from "./cardDetails/CardTitle";
 import CardDescription from "./cardDetails/CardDescription";
-import { useSelector } from "react-redux";
 import CardDueDate from "./cardDetails/CardDueDate";
 import CardPriority from "./cardDetails/CardPriority";
 import CardAsignee from "./cardDetails/CardAsignee";
