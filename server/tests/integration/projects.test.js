@@ -138,6 +138,7 @@ describe('POST /projects', () => {
     expect(res.status).toBe(201);
     expect(res.body.projectId).toBe(1);
     expect(res.body.title).toBe('First Project');
+    expect(res.body.lead).toBe('Project Lead');
 
     // Confirm ProjectBoard was also created
     const board = await ProjectBoard.findOne({ projectId: 1 });
