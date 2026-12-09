@@ -42,7 +42,7 @@ const normalizeMemberships = (data) => {
 
 const assertUsersExist = async (members, session) => {
   const ids = members.map(({ userId }) => userId);
-  if (!ids.length) return;
+  if (!ids.length) return [];
   const found = await repository.findUsersByIds(ids, session);
   if (found.length !== ids.length)
     throw new AppError(
@@ -50,6 +50,7 @@ const assertUsersExist = async (members, session) => {
       "USER_NOT_FOUND",
       "One or more project members were not found.",
     );
+  return found;
 };
 
 const userIdentityValues = async (userId, session) => {
