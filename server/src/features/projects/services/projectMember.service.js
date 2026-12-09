@@ -8,6 +8,7 @@ const {
 } = require("../../../shared/constants/httpStatus");
 const { PROJECT_ROLES } = require("../../../shared/constants/roles");
 const invalid = require("../../../shared/utils/invalid");
+const { assertExactlyOneProjectLead } = require("../utils/assert");
 
 const roleValues = Object.values(PROJECT_ROLES);
 const validUserId = (id) =>
@@ -118,11 +119,9 @@ const setProjectMemberRole = async (
               : existingRole,
         }));
       members.push({ userId: String(userId), role });
-      await applyMemberships(
-        project,
-        normalizeMemberships({ members }),
-        session,
-      );
+      const nextMemberships = normalizeMemberships({ members });
+      assertExactlyOneProjectLead(nextMemberships);
+      await applyMemberships(project, nextMemberships, session);
       result = await memberRepository.findMembership(
         project._id,
         userId,
@@ -150,10 +149,12 @@ const removeProjectMember = async (projectId, userId) => {
   const session = await mongoose.startSession();
   try {
     await session.withTransaction(async () => {
-      const membership = await memberRepository.findMembership(
+      const memberships = await memberRepository.findMemberships(
         project._id,
-        userId,
         session,
+      );
+      const membership = memberships.find(
+        ({ userId: memberUserId }) => String(memberUserId) === String(userId),
       );
       if (!membership)
         throw new AppError(
@@ -161,6 +162,10 @@ const removeProjectMember = async (projectId, userId) => {
           "MEMBERSHIP_NOT_FOUND",
           "Project membership not found.",
         );
+      const remainingMemberships = memberships.filter(
+        ({ userId: memberUserId }) => String(memberUserId) !== String(userId),
+      );
+      assertExactlyOneProjectLead(remainingMemberships);
       await repository.bumpProjectVersion(projectId, session);
       await assertNoAssignedTasks(projectId, userId, session);
       await memberRepository.deleteMembership(project._id, userId, session);
@@ -171,6 +176,7 @@ const removeProjectMember = async (projectId, userId) => {
 };
 
 const applyMemberships = async (project, nextMemberships, session) => {
+  assertExactlyOneProjectLead(nextMemberships);
   await assertUsersExist(nextMemberships, session);
   const existing = await memberRepository.findMemberships(project._id, session);
   const nextByUser = new Map(
