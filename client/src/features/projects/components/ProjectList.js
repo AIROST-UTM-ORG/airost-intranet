@@ -28,11 +28,11 @@ const ProjectList = ({ projects, onDeleteProject }) => {
             <h2 className="mb-2 text-[30px] text-black">{project.title}</h2>
             {!!project.advisor ? (
               <p>
-                Advised by {project.advisor} | Lead by {project.leadDisplay || project.lead} | {project.category}
+                Advised by {project.advisor} | Lead by {project.lead} | {project.category}
               </p>
             ) : (
               <p>
-                {project.leadDisplay || project.lead ? `Lead by ${project.leadDisplay || project.lead}` : ""}{" "}
+                {project.lead ? `Lead by ${project.lead}` : ""}{" "}
                 {project.category ? `| ${project.category}` : ""}
               </p>
             )}
