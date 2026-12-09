@@ -186,11 +186,6 @@ const applyMemberships = async (project, nextMemberships, session) => {
   );
   if (!leadUser?.email)
     invalid("The selected project lead must have an email address.");
-  await repository.updateProjectByProjectId(
-    project.projectId,
-    { lead: leadUser.email },
-    session,
-  );
   const existing = await memberRepository.findMemberships(project._id, session);
   const nextByUser = new Map(
     nextMemberships.map((member) => [String(member.userId), member]),
@@ -231,6 +226,11 @@ const applyMemberships = async (project, nextMemberships, session) => {
         session,
       );
   }
+  await repository.updateProjectByProjectId(
+    project.projectId,
+    { lead: leadUser.email },
+    session,
+  );
 };
 
 module.exports = {

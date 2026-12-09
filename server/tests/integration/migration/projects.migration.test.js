@@ -125,6 +125,30 @@ describe('projects feature migration integration', () => {
       expect((await Project.findOne({ projectId: 1 })).lead).toBe(finalLead.email);
       expect(await ProjectMember.countDocuments({ projectId: project._id, role: 'lead' })).toBe(1);
     });
+    
+    test('keeps the legacy lead unchanged when a membership update aborts', async () => {
+      const originalLead = await createUser('Rollback Original Lead');
+      const assignedMember = await createUser('Rollback Assigned Member');
+      const nextLead = await createUser('Rollback Next Lead');
+      const project = await createProject({ lead: originalLead.email });
+      await ProjectMember.create([
+        { projectId: project._id, userId: originalLead._id, role: 'lead' },
+        { projectId: project._id, userId: assignedMember._id, role: 'member' },
+      ]);
+      await ProjectBoard.create({
+        projectId: 1,
+        tasks: [{ task_id: 'assigned-task', assignee: assignedMember._id }],
+      });
+
+      await expect(projectService.updateProjectSetup(1, {
+        members: [{ userId: String(nextLead._id), role: 'lead' }],
+      })).rejects.toMatchObject({ code: 'MEMBER_HAS_ASSIGNED_TASKS', status: 409 });
+
+      expect((await Project.findOne({ projectId: 1 })).lead).toBe(originalLead.email);
+      expect(await ProjectMember.findOne({ projectId: project._id, userId: originalLead._id, role: 'lead' })).not.toBeNull();
+      expect(await ProjectMember.findOne({ projectId: project._id, userId: assignedMember._id, role: 'member' })).not.toBeNull();
+      expect(await ProjectMember.findOne({ projectId: project._id, userId: nextLead._id })).toBeNull();
+    });
     test('rejects setup updates that remove the project lead', async () => {
       const admin = await createProjectAdminAgent();
       const lead = await createUser('Required Setup Lead');
