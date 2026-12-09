@@ -63,7 +63,15 @@ const getProjectsForUser = async (userId) =>
 const createProject = async (data) => {
   const memberships = normalizeMemberships(data);
   assertExactlyOneProjectLead(memberships);
-  await assertUsersExist(memberships);
+  const users = await assertUsersExist(memberships);
+  const leadMembership = memberships.find(
+    ({ role }) => role === PROJECT_ROLES.LEAD,
+  );
+  const leadUser = users.find(
+    ({ _id }) => String(_id) === String(leadMembership.userId),
+  );
+  if (!leadUser?.email)
+    invalid("The selected project lead must have an email address.");
   await repository.ensureProjectIndexes();
   await repository.ensureMembershipIndexes();
   for (let attempt = 0; ; attempt += 1) {
@@ -78,6 +86,7 @@ const createProject = async (data) => {
           ...(data.description !== undefined
             ? { description: data.description }
             : {}),
+          lead: leadUser.email,
           projectId,
         };
         stage = "project";
