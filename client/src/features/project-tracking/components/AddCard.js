@@ -26,7 +26,7 @@ const AddCard = ({ column, setCards, addNewCard, user }) => {
         defaultValues:{
             title: '',
             description: "",
-            assignee: "no_assignee",
+            assignee: null,
             priority: "low",
         }
       })
@@ -38,7 +38,7 @@ const AddCard = ({ column, setCards, addNewCard, user }) => {
             const newCard = {
                 column,
                 title: data.title.trim(),
-                assignee: data.assignee,
+                assignee: data.assignee || null,
                 description: data.description,
                 priority: data.priority,
                 dueDate: dueDate.startDate ?? new Date(),
@@ -104,7 +104,7 @@ const AddCard = ({ column, setCards, addNewCard, user }) => {
                     <select
                         {...register("assignee")}
                         className="select select-bordered select-xs w-full max-w-xs bg-neutral-800 col-span-3">
-                            <option value="no_assignee">No assignee</option>
+                            <option value="">No assignee</option>
                             {users.data.map(user => {
                                 return (<option key={user._id} value={user._id}>{user.name}</option>)
                             })}
