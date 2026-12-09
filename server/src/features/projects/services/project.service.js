@@ -13,6 +13,7 @@ const {
 } = require("../../../shared/constants/httpStatus");
 const { PROJECT_ROLES } = require("../../../shared/constants/roles");
 const invalid = require("../../../shared/utils/invalid");
+const { assertExactlyOneProjectLead } = require("../utils/assert");
 
 const serializeProjects = async (documents) => {
   const projects = documents.map((project) =>
@@ -61,8 +62,7 @@ const getProjectsForUser = async (userId) =>
 
 const createProject = async (data) => {
   const memberships = normalizeMemberships(data);
-  if (!memberships.some(({ role }) => role === PROJECT_ROLES.LEAD))
-    invalid("A project lead is required.");
+  assertExactlyOneProjectLead(memberships);
   await assertUsersExist(memberships);
   await repository.ensureProjectIndexes();
   await repository.ensureMembershipIndexes();
@@ -121,6 +121,13 @@ const updateProjectSetup = async (projectId, data) => {
       );
       if (!project)
         throw new AppError(NOT_FOUND, "NOT_FOUND", "Project not found.");
+      if (data.members === undefined && data.lead === undefined) {
+        const existing = await memberRepository.findMemberships(
+          project._id,
+          session,
+        );
+        assertExactlyOneProjectLead(existing);
+      }
       const fields = {};
       if (data.title !== undefined) fields.title = data.title;
       if (data.description !== undefined) fields.description = data.description;
@@ -146,6 +153,7 @@ const updateProjectSetup = async (projectId, data) => {
           };
         }
         const memberships = normalizeMemberships(membershipInput);
+        assertExactlyOneProjectLead(memberships);
         await applyMemberships(project, memberships, session);
       }
     });
