@@ -155,6 +155,17 @@ describe('projects feature migration integration', () => {
       expect(await ProjectMember.findOne({ projectId: project._id, userId: assignedMember._id, role: 'member' })).not.toBeNull();
       expect(await ProjectMember.findOne({ projectId: project._id, userId: nextLead._id })).toBeNull();
     });
+    test('does not create a board for a nonexistent project with unassigned tasks', async () => {
+      const admin = await createProjectAdminAgent();
+
+      await admin.post('/api/projects/tracking').send({
+        projectId: 999999,
+        tasks: [{ task_id: 'task-1', title: 'Example', assignee: null }],
+      }).expect(404);
+
+      expect(await ProjectBoard.findOne({ projectId: 999999 })).toBeNull();
+    });
+
     test('rejects setup updates that remove the project lead', async () => {
       const admin = await createProjectAdminAgent();
       const lead = await createUser('Required Setup Lead');
@@ -473,6 +484,7 @@ describe('projects feature migration integration', () => {
     test('assigns task ownership from the authenticated user and records deletion history', async () => {
       const owner = await createUser('Task Creator');
       const agent = await createAuthenticatedAgent(owner);
+      await createProject({ projectId: 8 });
 
       await agent
         .post('/api/projects/tracking')
@@ -502,6 +514,7 @@ describe('projects feature migration integration', () => {
     test('rolls board replacement back when task history persistence fails', async () => {
       const owner = await createUser('Rollback Task Owner');
       const agent = await createAuthenticatedAgent(owner);
+      await createProject({ projectId: 18 });
       await ProjectBoard.create({
         projectId: 18,
         tasks: [{ task_id: 'atomic-task', title: 'Keep until history succeeds', createdBy: owner._id }],
