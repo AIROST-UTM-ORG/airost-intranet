@@ -1,49 +1,47 @@
-import { Card } from "antd";
-import { useState } from "react";
-import { useDispatch } from "react-redux";
-import { setDescription, setTitle } from "app/store";
+import { useEffect, useRef, useState } from "react";
 
-//Description
-export default function CardDescription({value,id}){
+export default function CardDescription({ value, onTaskUpdate }) {
+  const [details, setDetails] = useState(value ?? "");
+  const [isEditing, setIsEditing] = useState(false);
+  const committed = useRef(false);
 
-    const [details,setDetail]=useState(value)
-    const [isEditing, setIsEditing] = useState(false);
-    const dispatch=useDispatch();
-    //console.log(value)
+  useEffect(() => setDetails(value ?? ""), [value]);
 
-    const handleKeyDown=(e)=>{
-        if(e.key==="Enter"){
-            dispatch(setDescription({id,description:details}))
-            setIsEditing(false);
-            e.preventDefault()
-        }
-        //console.log(details)
-    }
+  const commit = () => {
+    if (committed.current) return;
+    committed.current = true;
+    onTaskUpdate("description", details);
+  };
 
-    const handleBlur=()=>{
-        dispatch(setDescription({id,description:details}))
-        setIsEditing(false);
-    }
-
+  if (!isEditing) {
     return (
-        <>
-        {
-            isEditing===true?
-            (
-                <input
-                type="text"
-                value={details}
-                autoFocus
-                onChange={(e)=>{setDetail(e.target.value)}}
-                style={{color: "white"}}
-                onKeyDown={handleKeyDown}
-                onBlur={handleBlur}
-                className="border focus:border-none focus:outline-none py-4 text-base bg-neutral-800 border-gray-300 "
-                //foucs:border-none foucs:outline-none
-                />
-            )
-            : <h3 className="py-4" onClick={()=>setIsEditing(true)}>{details}</h3> 
-        }
-        </>
-    )
+      <h3 className="py-4" onClick={() => {
+        committed.current = false;
+        setIsEditing(true);
+      }}>
+        {details}
+      </h3>
+    );
+  }
+
+  return (
+    <input
+      type="text"
+      value={details}
+      autoFocus
+      onChange={(event) => setDetails(event.target.value)}
+      onKeyDown={(event) => {
+        if (event.key !== "Enter") return;
+        event.preventDefault();
+        commit();
+        setIsEditing(false);
+      }}
+      onBlur={() => {
+        commit();
+        setIsEditing(false);
+      }}
+      className="border focus:border-none focus:outline-none py-4 text-base bg-neutral-800 border-gray-300"
+      style={{ color: "white" }}
+    />
+  );
 }

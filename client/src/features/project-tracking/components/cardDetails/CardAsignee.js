@@ -1,41 +1,26 @@
 import { useEffect, useState } from "react";
-import { useDispatch } from "react-redux";
-import { setAssignee } from "app/store";
 import useFetchUsers from "../../../members/hooks/useFetchUsers";
 import { BsPersonCircle } from "react-icons/bs";
 
-export default function CardAsignee({ value, id, displayValue }) {
+export default function CardAsignee({ value, displayValue, onTaskUpdate }) {
   const [assigneeValue, setAssigneeValue] = useState(value ?? "");
   const [isEditing, setIsEditing] = useState(false);
-  const dispatch = useDispatch();
   const users = useFetchUsers();
 
-  useEffect(() => {
-    setAssigneeValue(value ?? "");
-  }, [value]);
-
-  const commitAssignee = (nextValue = assigneeValue) => {
-    dispatch(setAssignee({ id, assignee: nextValue }));
-    setIsEditing(false);
-  };
-
-  const handleKeyDown = (event) => {
-    if (event.key !== "Enter") return;
-    event.preventDefault();
-    commitAssignee();
-  };
+  useEffect(() => setAssigneeValue(value ?? ""), [value]);
 
   if (isEditing) {
     return (
       <select
+        aria-label="Task assignee"
         className="select select-bordered select-xs w-full max-w-xs bg-neutral-800 col-span-3"
         value={assigneeValue === "no_assignee" ? "" : assigneeValue}
         onChange={(event) => {
           const nextValue = event.target.value;
           setAssigneeValue(nextValue);
-          commitAssignee(nextValue);
+          onTaskUpdate("assignee", nextValue || null);
+          setIsEditing(false);
         }}
-        onKeyDown={handleKeyDown}
       >
         <option value="">Unassigned</option>
         {users.data?.map((user) => (
