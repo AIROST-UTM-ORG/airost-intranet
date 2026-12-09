@@ -112,6 +112,30 @@ describe('projects feature migration integration', () => {
       expect(await ProjectBoard.findOne({ projectId: 999999 })).toBeNull();
     });
 
+    test('returns a conflict when board creation hits the projectId unique index', async () => {
+      const admin = await createProjectAdminAgent();
+      await createProject({ projectId: 42 });
+      const duplicateKeyError = Object.assign(
+        new Error('Duplicate project board projectId'),
+        { code: 11000, keyPattern: { projectId: 1 } },
+      );
+      const createBoard = jest
+        .spyOn(projectRepository, 'createBoard')
+        .mockRejectedValueOnce(duplicateKeyError);
+
+      try {
+        const response = await admin.post('/api/projects/tracking').send({
+          projectId: 42,
+          tasks: [{ task_id: 'task-1', title: 'Example', assignee: null }],
+        }).expect(409);
+
+        expect(response.body.error.code).toBe('CONCURRENT_MODIFICATION');
+        expect(await ProjectBoard.findOne({ projectId: 42 })).toBeNull();
+      } finally {
+        createBoard.mockRestore();
+      }
+    });
+
     test('rejects setup updates that remove the project lead', async () => {
       const admin = await createProjectAdminAgent();
       const lead = await createUser('Required Setup Lead');

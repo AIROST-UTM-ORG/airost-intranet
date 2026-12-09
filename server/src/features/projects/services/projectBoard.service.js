@@ -4,6 +4,7 @@ const history = require("./history.service");
 const mongoose = require("mongoose");
 const AppError = require("../../../shared/errors/AppError");
 const {
+  CONFLICT,
   NOT_FOUND,
 } = require("../../../shared/constants/httpStatus");
 const { throwConcurrentModification } = require("../utils/concurrentError");
@@ -18,6 +19,11 @@ const { taskOwner, toStoredTask } = require("../utils/taskHelpers");
 
 
 const { Types } = mongoose;
+
+const isDuplicateProjectBoard = (error) =>
+  error?.code === 11000 &&
+  (error.keyPattern?.projectId === 1 ||
+    Object.prototype.hasOwnProperty.call(error.keyValue || {}, "projectId"));
 
 const prepareBoardChanges = (oldTasks, submittedTasks, user) => {
   assertUniqueTaskIds(oldTasks, "Persisted");
@@ -157,6 +163,15 @@ const createOrUpdateProjectBoard = async ({ projectId, tasks }, user) => {
       }
       await recordTaskChanges(changes, projectId, user, session);
     });
+  } catch (error) {
+    if (isDuplicateProjectBoard(error)) {
+      throw new AppError(
+        CONFLICT,
+        "CONCURRENT_MODIFICATION",
+        "Project board was created concurrently. Please reload and retry.",
+      );
+    }
+    throw error;
   } finally {
     await session.endSession();
   }
