@@ -24,7 +24,7 @@ const usePBMCreate = ({projectId}) => {
         mutationFn: updateProjectBoard,
         onSuccess: (data) => {
             console.log("Project board create successfully from usePBMCreate.js",data);
-            queryClient.invalidateQueries();
+            queryClient.invalidateQueries({ queryKey: ["projectBoard", projectId] });
            
           },
         onError: (error) => {
