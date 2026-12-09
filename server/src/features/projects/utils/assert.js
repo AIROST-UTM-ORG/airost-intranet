@@ -103,9 +103,17 @@ const assertStableTransactionVersion = (board, state) => {
   if (state.version !== version) throwConcurrentModification();
 };
 
+const assertExactlyOneProjectLead = (memberships) => {
+  if (
+    memberships.filter(({ role }) => role === PROJECT_ROLES.LEAD).length !== 1
+  )
+    invalid("A project must have exactly one lead.");
+};
+
 module.exports = {
   assertCanChangeTask,
   assertTaskAssignees,
   assertUniqueTaskIds,
   assertStableTransactionVersion,
+  assertExactlyOneProjectLead
 };
