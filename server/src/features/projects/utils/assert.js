@@ -8,6 +8,8 @@ const {
   FORBIDDEN,
 } = require("../../../shared/constants/httpStatus");
 const isAdmin = require("../../../shared/utils/isAdmin");
+const invalid = require("../../../shared/utils/invalid");
+const { PROJECT_ROLES } = require("../../../shared/constants/roles");
 const { throwConcurrentModification } = require("./concurrentError");
 
 const { Types } = mongoose;
@@ -48,10 +50,10 @@ const assertTaskAssignees = async (projectId, tasks, oldTasks, session) => {
     ids.push(new Types.ObjectId(String(task.assignee)));
   }
   const uniqueIds = [...new Map(ids.map((id) => [String(id), id])).values()];
-  if (!uniqueIds.length) return;
   const project = await repository.findProjectByProjectId(projectId, session);
   if (!project)
     throw new AppError(NOT_FOUND, "NOT_FOUND", "Project not found.");
+  if (!uniqueIds.length) return;
   await repository.bumpProjectVersion(projectId, session);
   const [users, memberships] = await Promise.all([
     repository.findUsersByIds(uniqueIds, session),
@@ -115,5 +117,5 @@ module.exports = {
   assertTaskAssignees,
   assertUniqueTaskIds,
   assertStableTransactionVersion,
-  assertExactlyOneProjectLead
+  assertExactlyOneProjectLead,
 };
