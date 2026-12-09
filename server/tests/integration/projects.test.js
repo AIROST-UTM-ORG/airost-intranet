@@ -18,6 +18,7 @@ const { connect, clearDatabase, closeDatabase } = require('../setup/mongoSetup')
 const { createApp } = require('../../app');
 const Project = require('../../src/features/projects/models/project.model');
 const ProjectBoard = require('../../src/features/projects/models/projectBoard.model');
+const ProjectMember = require('../../src/features/projects/models/projectMember.model');
 const User = require('../../src/features/members/models/member.model');
 const projectRepository = require('../../src/features/projects/repository/project.repository');
 
@@ -60,6 +61,9 @@ const authenticatedAdmin = async () => {
   await agent.post('/test/auth/login').send({ userId: user._id }).expect(200);
   return agent;
 };
+
+const createProjectLead = () =>
+  User.create({ name: 'Project Lead', email: 'project-lead@example.com', positions: ['member'] });
 
 // ── GET /projects ─────────────────────────────────────────────────────────────
 
@@ -107,16 +111,27 @@ describe('GET /projects', () => {
 describe('POST /projects', () => {
   test('rejects a missing or blank title with a validation error', async () => {
     const agent = await authenticatedAdmin();
-    const res = await agent.post('/api/projects').send({ title: '  ' });
+    const lead = await createProjectLead();
+    const res = await agent.post('/api/projects').send({ title: '  ', lead: String(lead._id) });
     expect(res.status).toBe(400);
     expect(res.body.error.code).toBe('VALIDATION_ERROR');
   });
 
+  test('rejects project creation without a lead', async () => {
+    const agent = await authenticatedAdmin();
+    const res = await agent.post('/api/projects').send({ title: 'Project Without Lead' });
+    expect(res.status).toBe(400);
+    expect(res.body.error.code).toBe('VALIDATION_ERROR');
+    expect(await Project.countDocuments()).toBe(0);
+  });
+
   test('creates the first project with projectId=1 and creates an empty board', async () => {
     const agent = await authenticatedAdmin();
+    const lead = await createProjectLead();
     const payload = {
       title: 'First Project',
       description: 'First description',
+      lead: String(lead._id),
     };
 
     const res = await agent.post('/projects').send(payload);
@@ -128,15 +143,18 @@ describe('POST /projects', () => {
     const board = await ProjectBoard.findOne({ projectId: 1 });
     expect(board).not.toBeNull();
     expect(board.tasks).toEqual([]);
+    expect(await ProjectMember.countDocuments({ projectId: res.body._id, role: 'lead' })).toBe(1);
   });
 
   test('auto-increments projectId when projects already exist', async () => {
     await seedProject({ projectId: 5 });
     const agent = await authenticatedAdmin();
+    const lead = await createProjectLead();
 
     const res = await agent.post('/projects').send({
       title: 'Next Project',
       description: 'Next description',
+      lead: String(lead._id),
     });
     expect(res.status).toBe(201);
     expect(res.body.projectId).toBe(6);
@@ -144,15 +162,16 @@ describe('POST /projects', () => {
 
   test('finds the highest project ID only when initializing the counter', async () => {
     const agent = await authenticatedAdmin();
+    const lead = await createProjectLead();
     const findOneSpy = jest.spyOn(Project, 'findOne');
 
     try {
-      const firstRes = await agent.post('/projects').send({ title: 'First Project' });
+      const firstRes = await agent.post('/projects').send({ title: 'First Project', lead: String(lead._id) });
       expect(firstRes.status).toBe(201);
       expect(firstRes.body.projectId).toBe(1);
       expect(findOneSpy).toHaveBeenCalledTimes(1);
 
-      const secondRes = await agent.post('/projects').send({ title: 'Second Project' });
+      const secondRes = await agent.post('/projects').send({ title: 'Second Project', lead: String(lead._id) });
       expect(secondRes.status).toBe(201);
       expect(secondRes.body.projectId).toBe(2);
       expect(findOneSpy).toHaveBeenCalledTimes(1);
@@ -164,10 +183,11 @@ describe('POST /projects', () => {
   test('allocates unique sequential project IDs for concurrent creations', async () => {
     await seedProject({ projectId: 20, title: 'Existing Project' });
     const agent = await authenticatedAdmin();
+    const lead = await createProjectLead();
 
     const responses = await Promise.all([
-      agent.post('/projects').send({ title: 'Concurrent Project A' }),
-      agent.post('/projects').send({ title: 'Concurrent Project B' }),
+      agent.post('/projects').send({ title: 'Concurrent Project A', lead: String(lead._id) }),
+      agent.post('/projects').send({ title: 'Concurrent Project B', lead: String(lead._id) }),
     ]);
 
     expect(responses.map((response) => response.status)).toEqual([201, 201]);
@@ -178,10 +198,12 @@ describe('POST /projects', () => {
   test('rolls back project creation and returns 500 when board creation fails', async () => {
     const createBoardSpy = jest.spyOn(projectRepository, 'createBoard').mockRejectedValueOnce(new Error('Board creation failed'));
     const agent = await authenticatedAdmin();
+    const lead = await createProjectLead();
 
     const payload = {
       title: 'Rollback Project',
       description: 'Test rollback description',
+      lead: String(lead._id),
     };
 
     try {
