@@ -1,14 +1,12 @@
 import React, { useState } from "react";
 import { FiPlus} from "react-icons/fi";
 import { motion } from "framer-motion";
-import usePBMUpdate from "../hooks/usePBMRefresh";
 import useFetchUsers from "../../members/hooks/useFetchUsers";
 import Datepicker from "react-tailwindcss-datepicker"; 
 import { useForm } from "react-hook-form";
-import usePBMCreate from "../hooks/usePBMCreate";
 import {v4 as uuidv4} from 'uuid'
 
-const AddCard = ({ column, setCards, addNewCard, user }) => {
+const AddCard = ({ column, cards, setCards, addNewCard }) => {
     const [adding, setAdding] = useState(false);
     const[task_id,setTaskId]=useState(uuidv4())
     const [dueDate, setDueDate] = useState({
@@ -16,7 +14,6 @@ const AddCard = ({ column, setCards, addNewCard, user }) => {
         endDate: null,
     });
     const users = useFetchUsers();
-    const createCard = usePBMCreate({projectId: user.projectId, cards: []});
     const {
         register,
         handleSubmit,
@@ -45,8 +42,9 @@ const AddCard = ({ column, setCards, addNewCard, user }) => {
                 task_id: task_id,
             };
             
-            setCards((pv) => [...pv, newCard]);
-            addNewCard()
+            const nextCards = [...cards, newCard];
+            setCards(nextCards);
+            addNewCard(nextCards);
             setDueDate({
                 startDate: null,
                 endDate: null,
