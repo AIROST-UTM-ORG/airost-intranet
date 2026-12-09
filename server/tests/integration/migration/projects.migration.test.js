@@ -165,14 +165,80 @@ describe('projects feature migration integration', () => {
     });
 
     test('blocks removing a member while assigned tasks remain', async () => {
+      const lead = await createUser('Assigned Project Lead');
       const member = await createUser('Assigned Member');
       const project = await createProject();
-      await ProjectMember.create({ projectId: project._id, userId: member._id, role: 'member' });
+      await ProjectMember.create([
+        { projectId: project._id, userId: lead._id, role: 'lead' },
+        { projectId: project._id, userId: member._id, role: 'member' },
+      ]);
       await ProjectBoard.create({ projectId: 1, tasks: [{ task_id: 'assigned-task', assignee: member._id }] });
       await expect(projectMemberService.removeProjectMember(1, String(member._id))).rejects.toMatchObject({
         code: 'MEMBER_HAS_ASSIGNED_TASKS', status: 409,
       });
       expect(await ProjectMember.findOne({ projectId: project._id, userId: member._id })).not.toBeNull();
+    });
+
+    test('rejects removal of the only project lead', async () => {
+      const lead = await createUser('Only Project Lead');
+      const project = await createProject();
+      await ProjectMember.create({ projectId: project._id, userId: lead._id, role: 'lead' });
+
+      await expect(projectMemberService.removeProjectMember(1, String(lead._id)))
+        .rejects.toMatchObject({ status: 400 });
+
+      expect(await ProjectMember.findOne({ projectId: project._id, userId: lead._id, role: 'lead' })).not.toBeNull();
+    });
+
+    test('rejects demoting the only project lead', async () => {
+      const lead = await createUser('Demoted Project Lead');
+      const project = await createProject();
+      await ProjectMember.create({ projectId: project._id, userId: lead._id, role: 'lead' });
+
+      await expect(projectMemberService.updateProjectMember(1, String(lead._id), 'member'))
+        .rejects.toMatchObject({ status: 400 });
+
+      expect(await ProjectMember.findOne({ projectId: project._id, userId: lead._id, role: 'lead' })).not.toBeNull();
+    });
+
+    test('promotes a member by replacing the existing lead in one operation', async () => {
+      const lead = await createUser('Replaced Project Lead');
+      const nextLead = await createUser('Promoted Project Lead');
+      const project = await createProject();
+      await ProjectMember.create([
+        { projectId: project._id, userId: lead._id, role: 'lead' },
+        { projectId: project._id, userId: nextLead._id, role: 'member' },
+      ]);
+
+      await projectMemberService.assignProjectMember(1, String(nextLead._id), 'lead');
+
+      expect(await ProjectMember.countDocuments({ projectId: project._id, role: 'lead' })).toBe(1);
+      expect(await ProjectMember.findOne({ projectId: project._id, userId: nextLead._id, role: 'lead' })).not.toBeNull();
+      expect(await ProjectMember.findOne({ projectId: project._id, userId: lead._id, role: 'member' })).not.toBeNull();
+    });
+
+    test('allows removing a lead when another lead remains', async () => {
+      const firstLead = await createUser('First Existing Lead');
+      const remainingLead = await createUser('Remaining Existing Lead');
+      const project = await createProject();
+      await ProjectMember.init();
+      await ProjectMember.collection.dropIndex('projectId_1');
+      try {
+        await ProjectMember.collection.insertMany([
+          { projectId: project._id, userId: firstLead._id, role: 'lead' },
+          { projectId: project._id, userId: remainingLead._id, role: 'lead' },
+        ]);
+
+        await projectMemberService.removeProjectMember(1, String(firstLead._id));
+
+        expect(await ProjectMember.findOne({ projectId: project._id, userId: firstLead._id })).toBeNull();
+        expect(await ProjectMember.findOne({ projectId: project._id, userId: remainingLead._id, role: 'lead' })).not.toBeNull();
+      } finally {
+        await ProjectMember.collection.createIndex(
+          { projectId: 1 },
+          { unique: true, partialFilterExpression: { role: 'lead' } },
+        );
+      }
     });
 
     test('returns projects by membership with task counts for supported board columns', async () => {
