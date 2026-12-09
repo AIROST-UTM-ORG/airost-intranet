@@ -25,12 +25,16 @@ test('concurrent member removal and task assignment cannot leave an assigned non
     email: 'member@example.com',
     positions: ['member'],
   });
-  const project = await Project.create({ projectId: 41, title: 'Concurrency' });
-  await ProjectMember.create({
-    projectId: project._id,
-    userId: assignee._id,
-    role: 'member',
+  const lead = await User.create({
+    name: 'Project Lead',
+    email: 'lead@example.com',
+    positions: ['member'],
   });
+  const project = await Project.create({ projectId: 41, title: 'Concurrency' });
+  await ProjectMember.create([
+    { projectId: project._id, userId: lead._id, role: 'lead' },
+    { projectId: project._id, userId: assignee._id, role: 'member' },
+  ]);
   await ProjectBoard.create({
     projectId: 41,
     tasks: [{
