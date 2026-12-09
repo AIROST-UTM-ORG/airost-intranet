@@ -144,6 +144,8 @@ describe('POST /projects', () => {
     const board = await ProjectBoard.findOne({ projectId: 1 });
     expect(board).not.toBeNull();
     expect(board.tasks).toEqual([]);
+    const savedProject = await Project.findById(res.body._id).lean();
+    expect(savedProject.lead).toBe('project-lead@example.com');
     expect(await ProjectMember.countDocuments({ projectId: res.body._id, role: 'lead' })).toBe(1);
   });
 
