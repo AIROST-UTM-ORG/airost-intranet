@@ -2,12 +2,12 @@ import React, { useState } from "react";
 import Card from "./Card";
 import DropIndicator from "./DropIndicator";
 import AddCard from "./AddCard";
-import usePBMRefresh from "../hooks/usePBMRefresh";
 import usePBMCreate from "../hooks/usePBMCreate";
+import usePBMRefresh from "../hooks/usePBMRefresh";
 const Column = ({ title, headingColor, cards, column, setCards, projectId, user }) => {
     const [active, setActive] = useState(false);
-    const projectBoardMutation = usePBMRefresh({projectId: projectId, cards: cards});
     const createCard = usePBMCreate({projectId});
+    const projectBoardMutation = usePBMRefresh({projectId, cards});
 
     const addNewCard = (updatedCards) => createCard.mutate(updatedCards);
 
