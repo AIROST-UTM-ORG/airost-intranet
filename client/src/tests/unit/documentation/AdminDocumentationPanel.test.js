@@ -1,6 +1,6 @@
 import React from "react";
 import "@testing-library/jest-dom";
-import { render, screen, fireEvent, waitFor } from "@testing-library/react";
+import { render, screen, fireEvent, waitFor, within } from "@testing-library/react";
 import { MemoryRouter } from "react-router-dom";
 import apiClient from "../../../shared/api/client";
 import Admin from "../../../features/admin";
@@ -400,8 +400,41 @@ describe("Admin Console - Documentation Oversight Panel", () => {
     fireEvent.click(retryBtn);
 
     // Recovers
-    expect(await screen.findByText("Recovered Space")).toBeInTheDocument();
+    const desktopTable = screen.getByTestId("admin-spaces-table");
+    expect(await within(desktopTable).findByText("Recovered Space")).toBeInTheDocument();
     expect(screen.queryByTestId("spaces-fetch-error")).not.toBeInTheDocument();
     expect(retrySpy).toHaveBeenCalledTimes(2);
+  });
+
+  // ---------------------------------------------------------------------------
+  // 8. Mobile Card View
+  // ---------------------------------------------------------------------------
+  test("mobile cards render space details and open Reassign and Delete modals", async () => {
+    renderWithAuth(<AdminDocumentationPanel />, adminUser);
+
+    const mobileList = await screen.findByTestId("admin-spaces-mobile-list");
+    const spaceId = "65f29d20c571c48201a00001";
+    const card = await within(mobileList).findByTestId(`admin-space-card-${spaceId}`);
+
+    expect(within(card).getByTestId(`mobile-space-title-link-${spaceId}`)).toHaveAttribute(
+      "href",
+      `/doc/spaces/${spaceId}`
+    );
+    expect(within(card).getByText("Airost Intranet")).toBeInTheDocument();
+    expect(within(card).getByTestId(`mobile-active-docs-count-${spaceId}`)).toHaveTextContent("8 docs");
+    expect(within(card).getByTestId(`mobile-archived-docs-count-${spaceId}`)).toHaveTextContent("2 archived");
+
+    // Reassign modal from mobile card button
+    fireEvent.click(within(card).getByTestId(`mobile-reassign-owner-btn-${spaceId}`));
+    expect(await screen.findByTestId("reassign-owner-modal")).toBeInTheDocument();
+    fireEvent.click(screen.getByTestId("reassign-cancel-btn"));
+    await waitFor(() => {
+      expect(screen.queryByTestId("reassign-owner-modal")).not.toBeInTheDocument();
+    });
+
+    // Delete modal from mobile card button
+    fireEvent.click(within(card).getByTestId(`mobile-delete-space-btn-${spaceId}`));
+    expect(await screen.findByTestId("admin-delete-space-modal")).toBeInTheDocument();
+    expect(screen.getByTestId("delete-modal-title")).toHaveTextContent("Delete Engineering Handbook?");
   });
 });

@@ -143,7 +143,10 @@ const AdminPage = () => {
                   }}
                 />
                 <select
-                  className="select select-bordered w-full min-h-[44px] my-2"
+                  aria-label="Position"
+                  className={`select select-bordered w-full min-h-[44px] my-2 bg-white focus:outline-none focus:border-primary focus:ring-2 focus:ring-primary/20 ${
+                    position === "" ? "text-gray-500" : "text-gray-900"
+                  }`}
                   value={position}
                   onChange={(e) => {
                     setPosition(e.target.value);
@@ -152,8 +155,12 @@ const AdminPage = () => {
                   <option value="" disabled>
                     Select position
                   </option>
-                  <option value="member">Member</option>
-                  <option value="admin">Admin</option>
+                  <option value="member" className="text-gray-900">
+                    Member
+                  </option>
+                  <option value="admin" className="text-gray-900">
+                    Admin
+                  </option>
                 </select>
               </form>
               <button
