@@ -6,8 +6,15 @@
   font-family: 'Varela Round', sans-serif;
   color: #171717;
   background-color: #FFFFFF;
-  min-height: 100vh;
+  min-height: calc(100vh - 56px);
   width: 100%;
+  overflow-x: hidden;
+}
+
+@media (min-width: 768px) {
+  .doc-feature-root {
+    min-height: 100vh;
+  }
 }
 
 .doc-feature-root * {
@@ -27,14 +34,26 @@
   font-family: 'Poppins', sans-serif;
 }
 
-/* Page Title (48px Coral) */
+/* Page Title (Responsive: 28px mobile -> 40px sm -> 48px md+) */
 .doc-page-title {
   font-family: 'Varela Round', sans-serif;
-  font-size: 48px;
+  font-size: 28px;
   line-height: 1.15;
   color: #FF7B7B;
   font-weight: 400;
   margin: 0;
+}
+
+@media (min-width: 640px) {
+  .doc-page-title {
+    font-size: 40px;
+  }
+}
+
+@media (min-width: 768px) {
+  .doc-page-title {
+    font-size: 48px;
+  }
 }
 
 /* Primary Pill Button (+ ADD, Create Space, etc.) */
@@ -153,11 +172,11 @@
   border-radius: 8px;
   border: 1px solid #F0F0F0;
   box-shadow: 0px 4px 16px rgba(0, 0, 0, 0.15);
-  z-index: 50;
+  z-index: 20;
 }
 
 .doc-menu-item {
-  height: 40px;
+  min-height: 44px;
   padding: 0 16px;
   display: flex;
   align-items: center;
@@ -171,6 +190,15 @@
   width: 100%;
   text-align: left;
   transition: background-color 0.12s ease;
+}
+
+.doc-btn-primary:focus-visible,
+.doc-btn-secondary:focus-visible,
+.doc-menu-item:focus-visible,
+.doc-radio:focus-visible,
+.doc-checkbox:focus-visible {
+  outline: 2px solid #0DC414;
+  outline-offset: 2px;
 }
 
 .doc-menu-item:hover {

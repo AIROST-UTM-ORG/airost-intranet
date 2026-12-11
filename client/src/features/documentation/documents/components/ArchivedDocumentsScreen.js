@@ -53,7 +53,7 @@ const ArchivedDocumentsScreen = ({
       </div>
 
       {/* List Heading Row */}
-      <div className="flex items-center justify-between mb-[16px]">
+      <div className="flex flex-wrap items-center justify-between gap-2 mb-[16px]">
         <h2 className="font-varela text-[18px] text-[#171717] font-normal" data-testid="archived-count-heading">
           {archivedDocuments.length}{" "}
           {archivedDocuments.length === 1 ? "archived document" : "archived documents"}
@@ -93,22 +93,22 @@ const ArchivedDocumentsScreen = ({
                 return (
                   <div
                     key={doc._id}
-                    className="doc-card w-full h-[104px] p-[24px] flex items-center justify-between relative transition-shadow hover:shadow-[0_6px_12px_rgba(0,0,0,0.1)]"
+                    className="doc-card w-full min-h-[104px] h-auto p-[16px] sm:p-[24px] flex flex-col sm:flex-row sm:items-center justify-between gap-3 sm:gap-0 relative transition-shadow hover:shadow-[0_6px_12px_rgba(0,0,0,0.1)]"
                     data-testid={`archived-doc-card-${doc._id}`}
                   >
                     {/* Left Content */}
-                    <div className="flex items-center gap-[16px] flex-1 pr-[16px]">
+                    <div className="flex items-center gap-[16px] flex-1 min-w-0 sm:pr-[16px]">
                       {/* Leading 44x44 Icon Box */}
                       <div className="w-[44px] h-[44px] bg-[#F5F5F5] rounded-[8px] flex items-center justify-center flex-shrink-0">
                         <FiFileText className="w-[20px] h-[20px] text-[#686868]" strokeWidth={2} />
                       </div>
 
                       {/* Text Stack */}
-                      <div className="flex flex-col justify-center">
-                        <h3 className="font-varela text-[22px] text-[#171717] font-normal leading-tight truncate">
+                      <div className="flex flex-col justify-center min-w-0 flex-1">
+                        <h3 className="font-varela text-[20px] sm:text-[22px] text-[#171717] font-normal leading-tight line-clamp-2 sm:line-clamp-1 sm:truncate break-words">
                           {doc.title}
                         </h3>
-                        <span className="font-varela text-[14px] text-[#686868] mt-[6px]">
+                        <span className="font-varela text-[14px] text-[#686868] mt-[6px] truncate">
                           {getProviderDisplayName(doc.provider)} · {AREA_LABELS[doc.area] || "General"}
                         </span>
                       </div>
@@ -119,7 +119,7 @@ const ArchivedDocumentsScreen = ({
                       type="button"
                       disabled={isRestoring}
                       onClick={() => onRestore(doc)}
-                      className="doc-btn-secondary w-[100px] h-[38px] text-[14px] gap-[8px]"
+                      className="doc-btn-secondary w-full sm:w-[100px] min-h-[44px] sm:min-h-0 sm:h-[38px] text-[14px] gap-[8px] flex-shrink-0"
                       data-testid={`restore-doc-btn-${doc._id}`}
                     >
                       <FiRotateCcw className="w-[15px] h-[15px] text-[#171717]" strokeWidth={2} />

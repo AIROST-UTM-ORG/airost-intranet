@@ -47,26 +47,26 @@ const MemberPicker = ({ members = [], selectedIds = [], onChange, error = null }
     <div className="relative w-full" ref={containerRef} data-testid="member-picker">
       {/* Top Input Box with Selected Pills */}
       <div
-        className={`w-full min-h-[44px] border ${
+        className={`w-full min-h-[44px] min-w-0 border ${
           error ? "border-red-400" : isOpen ? "border-[#0DC414]" : "border-[#DEDEDE]"
         } rounded-[6px] px-[12px] py-[6px] bg-white flex items-center justify-between cursor-pointer flex-wrap gap-[6px] transition-colors`}
         onClick={() => setIsOpen(!isOpen)}
         data-testid="member-picker-trigger"
       >
-        <div className="flex flex-wrap items-center gap-[6px] flex-1">
+        <div className="flex flex-wrap items-center gap-[6px] flex-1 min-w-0">
           {selectedMembers.length === 0 ? (
             <span className="font-varela text-[13px] text-[#686868]">Select members...</span>
           ) : (
             selectedMembers.map((member) => (
               <span
                 key={member._id}
-                className="inline-flex items-center gap-[6px] bg-[#F5F5F5] rounded-[12px] px-[10px] py-[4px] font-varela text-[13px] text-[#171717]"
+                className="inline-flex items-center gap-[6px] max-w-full min-w-0 bg-[#F5F5F5] rounded-[12px] px-[10px] py-[4px] font-varela text-[13px] text-[#171717]"
               >
-                {member.name}
+                <span className="truncate">{member.name}</span>
                 <button
                   type="button"
                   onClick={(e) => handleRemovePill(e, member._id)}
-                  className="text-[#686868] hover:text-[#171717] focus:outline-none"
+                  className="text-[#686868] hover:text-[#171717] focus:outline-none flex-shrink-0"
                   aria-label={`Remove ${member.name}`}
                   data-testid={`remove-member-${member.name}`}
                 >
@@ -89,7 +89,7 @@ const MemberPicker = ({ members = [], selectedIds = [], onChange, error = null }
       {/* Expandable Dropdown Box */}
       {isOpen && (
         <div
-          className="absolute left-0 right-0 top-[calc(100%+8px)] bg-white border border-[#DEDEDE] rounded-[6px] p-[12px] shadow-[0px_4px_16px_rgba(0,0,0,0.15)] z-50 doc-popover-menu"
+          className="absolute left-0 right-0 top-[calc(100%+8px)] w-full max-w-full bg-white border border-[#DEDEDE] rounded-[6px] p-[12px] shadow-[0px_4px_16px_rgba(0,0,0,0.15)] z-20 doc-popover-menu"
           data-testid="member-picker-dropdown"
         >
           {/* Search Row */}

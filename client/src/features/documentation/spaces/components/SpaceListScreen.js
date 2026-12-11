@@ -68,7 +68,7 @@ const SpaceListScreen = ({
       {!loading && !error && (
         <>
           {/* List Heading Row */}
-          <div className="flex items-center justify-between mb-[24px]">
+          <div className="flex flex-wrap items-center justify-between gap-2 mb-[24px]">
             {isNoSearchResults ? (
               <>
                 <h2 className="font-varela text-[20px] text-[#171717] font-normal">
