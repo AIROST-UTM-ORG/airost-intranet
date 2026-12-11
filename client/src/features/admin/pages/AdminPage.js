@@ -53,16 +53,22 @@ const AdminPage = () => {
   const handleSubmit = async (e) => {
     e.preventDefault();
 
-    const response = await createVerifiedUser({
-      name: name,
-      email: email,
-      position: position,
-    });
+    try {
+      const response = await createVerifiedUser({
+        name: name,
+        email: email,
+        position: position,
+      });
 
-    if (response.data.createStatus === "success") {
-      setName("");
-      setEmail("");
-      setPosition("");
+      if (response?.data?.createStatus === "success") {
+        setName("");
+        setEmail("");
+        setPosition("");
+        getUsers();
+        document.getElementById("add-user-modal")?.close?.();
+      }
+    } catch (error) {
+      console.error("Error creating verified user:", error);
     }
   };
 
