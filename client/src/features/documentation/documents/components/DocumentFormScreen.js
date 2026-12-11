@@ -140,7 +140,7 @@ const DocumentFormScreen = ({
         {/* Field 1 — Title */}
         <div className="flex flex-col mb-[20px]">
           <label className="font-varela text-[14px] text-[#171717] mb-[8px]">
-            Title <span className="text-[#171717]">*</span>
+            Title <span className="text-red-500">*</span>
           </label>
           <input
             type="text"
@@ -166,7 +166,7 @@ const DocumentFormScreen = ({
           /* Screen 12: Field 2 — Link */
           <div className="flex flex-col mb-[20px]">
             <label className="font-varela text-[14px] text-[#171717] mb-[8px]">
-              Link <span className="text-[#171717]">*</span>
+              Link <span className="text-red-500">*</span>
             </label>
             <input
               type="text"
@@ -194,7 +194,7 @@ const DocumentFormScreen = ({
           /* Screen 13: Field 2 — Saved Link Summary & Field 3 — Replace Link */
           <div className="mb-[20px]">
             <label className="font-varela text-[14px] text-[#171717] mb-[8px] block">
-              Link <span className="text-[#171717]">*</span>
+              Link <span className="text-red-500">*</span>
             </label>
             {/* Saved Link Read-only Box */}
             <DocumentLinkPreview provider={initialDocument?.provider} />

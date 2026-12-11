@@ -61,7 +61,7 @@ const SpaceHeader = ({
         </div>
 
         {/* Right Action Stack */}
-        <div className="flex flex-row flex-wrap md:flex-col items-center md:items-end gap-2 md:gap-0 flex-shrink-0">
+        <div className="flex flex-row items-center justify-between w-full md:w-auto md:flex-col md:items-end gap-2 md:gap-0 flex-shrink-0">
           {/* Top: + Add Document button (Screen 8; HIDDEN in Read-only Screen 11) */}
           {canUpdate && (
             <button

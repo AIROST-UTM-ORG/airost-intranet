@@ -34,10 +34,10 @@
   font-family: 'Poppins', sans-serif;
 }
 
-/* Page Title (Responsive: 32px mobile -> 40px sm -> 48px md+) */
+/* Page Title (Responsive: 28px mobile -> 40px sm -> 48px md+) */
 .doc-page-title {
   font-family: 'Varela Round', sans-serif;
-  font-size: 32px;
+  font-size: 28px;
   line-height: 1.15;
   color: #FF7B7B;
   font-weight: 400;

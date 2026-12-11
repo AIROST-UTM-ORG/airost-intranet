@@ -50,7 +50,7 @@ const SpaceFormScreen = ({
 
         <div className="grid grid-cols-1 md:grid-cols-12 gap-[24px] mb-[20px]">
           <div className="md:col-span-8 flex flex-col">
-            <label className="font-varela text-[14px] text-[#171717] mb-[8px]">Title <span className="text-[#171717]">*</span></label>
+            <label className="font-varela text-[14px] text-[#171717] mb-[8px]">Title <span className="text-red-500">*</span></label>
             <input
               type="text"
               value={title}
@@ -85,7 +85,7 @@ const SpaceFormScreen = ({
         </div>
 
         <div className="flex flex-col mb-[24px]">
-          <label className="font-varela text-[14px] text-[#171717] mb-[8px]">Description <span className="text-[#171717]">*</span></label>
+          <label className="font-varela text-[14px] text-[#171717] mb-[8px]">Description <span className="text-red-500">*</span></label>
           <textarea
             value={description}
             onChange={(e) => { setDescription(e.target.value); if (errors.description) setErrors({ ...errors, description: null }); }}
