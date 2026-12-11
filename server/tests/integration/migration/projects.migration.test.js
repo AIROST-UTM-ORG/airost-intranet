@@ -5,9 +5,12 @@ const { createApp } = require('../../../app');
 const User = require('../../../src/features/members/models/member.model');
 const Project = require('../../../src/features/projects/models/project.model');
 const ProjectBoard = require('../../../src/features/projects/models/projectBoard.model');
+const ProjectMember = require('../../../src/features/projects/models/projectMember.model');
 const TaskHistory = require('../../../src/features/projects/models/taskHistory.model');
-const projectRepository = require('../../../src/features/projects/project.repository');
+const projectRepository = require('../../../src/features/projects/repository/project.repository');
 const historyService = require('../../../src/features/projects/services/history.service');
+const projectService = require('../../../src/features/projects/services/project.service');
+const projectMemberService = require('../../../src/features/projects/services/projectMember.service');
 
 let app;
 let sessionStore;
@@ -54,9 +57,10 @@ describe('projects feature migration integration', () => {
   describe('project routes and frontend API contract', () => {
     test('creates a project and board, then serves canonical and legacy list shapes', async () => {
       const agent = await createProjectAdminAgent();
+      const lead = await createUser('Migration Project Lead');
       const created = await agent
         .post('/api/projects')
-        .send({ title: 'New Migration Project', description: 'Created through feature routes' })
+        .send({ title: 'New Migration Project', description: 'Created through feature routes', lead: String(lead._id) })
         .expect(201);
 
       expect(created.body).toMatchObject({
@@ -74,14 +78,300 @@ describe('projects feature migration integration', () => {
       expect(legacy.body).toEqual(canonical.body.data);
     });
 
+    test('creates and edits memberships using user IDs, and denies setup edits to non-admins', async () => {
+      const admin = await createProjectAdminAgent();
+      const lead = await createUser('Setup Lead');
+      const member = await createUser('Setup Member');
+      const created = await admin.post('/api/projects').send({ title: 'Membership Project', lead: String(lead._id) }).expect(201);
+      const project = await Project.findOne({ projectId: created.body.data.projectId });
+      expect(await ProjectMember.find({ projectId: project._id }).lean()).toEqual(expect.arrayContaining([
+        expect.objectContaining({ userId: lead._id, role: 'lead' }),
+      ]));
+
+      const nonAdmin = await createAuthenticatedAgent(member);
+      await nonAdmin.put('/api/projects/1/setup').send({ title: 'Forbidden Rename' }).expect(403);
+      await admin.put('/api/projects/1/setup').send({
+        title: 'Updated Membership Project',
+        lead: String(lead._id),
+        members: [{ userId: String(member._id), role: 'member' }],
+      }).expect(200);
+
+      expect((await Project.findOne({ projectId: 1 })).title).toBe('Updated Membership Project');
+      expect(await ProjectMember.countDocuments({ projectId: project._id, role: 'lead' })).toBe(1);
+      expect(await ProjectMember.findOne({ projectId: project._id, userId: member._id, role: 'member' })).not.toBeNull();
+    });
+
+    test('updates the legacy project lead email for both lead and member-list changes', async () => {
+      const admin = await createProjectAdminAgent();
+      const originalLead = await createUser('Original Legacy Lead');
+      const nextLead = await createUser('Next Legacy Lead');
+      const finalLead = await createUser('Final Legacy Lead');
+      const project = await createProject();
+      await ProjectMember.create([
+        { projectId: project._id, userId: originalLead._id, role: 'lead' },
+        { projectId: project._id, userId: nextLead._id, role: 'member' },
+        { projectId: project._id, userId: finalLead._id, role: 'member' },
+      ]);
+
+      await admin.put('/api/projects/1/setup').send({ lead: String(nextLead._id) }).expect(200);
+      expect((await Project.findOne({ projectId: 1 })).lead).toBe(nextLead.email);
+
+      await admin.put('/api/projects/1/setup').send({
+        members: [
+          { userId: String(nextLead._id), role: 'member' },
+          { userId: String(finalLead._id), role: 'lead' },
+        ],
+      }).expect(200);
+      expect((await Project.findOne({ projectId: 1 })).lead).toBe(finalLead.email);
+      expect(await ProjectMember.countDocuments({ projectId: project._id, role: 'lead' })).toBe(1);
+    });
+
+    test('keeps the legacy lead unchanged when a membership update aborts', async () => {
+      const originalLead = await createUser('Rollback Original Lead');
+      const assignedMember = await createUser('Rollback Assigned Member');
+      const nextLead = await createUser('Rollback Next Lead');
+      const project = await createProject({ lead: originalLead.email });
+      await ProjectMember.create([
+        { projectId: project._id, userId: originalLead._id, role: 'lead' },
+        { projectId: project._id, userId: assignedMember._id, role: 'member' },
+      ]);
+      await ProjectBoard.create({
+        projectId: 1,
+        tasks: [{ task_id: 'assigned-task', assignee: assignedMember._id }],
+      });
+
+      await expect(projectService.updateProjectSetup(1, {
+        members: [{ userId: String(nextLead._id), role: 'lead' }],
+      })).rejects.toMatchObject({ code: 'MEMBER_HAS_ASSIGNED_TASKS', status: 409 });
+
+      expect((await Project.findOne({ projectId: 1 })).lead).toBe(originalLead.email);
+      expect(await ProjectMember.findOne({ projectId: project._id, userId: originalLead._id, role: 'lead' })).not.toBeNull();
+      expect(await ProjectMember.findOne({ projectId: project._id, userId: assignedMember._id, role: 'member' })).not.toBeNull();
+      expect(await ProjectMember.findOne({ projectId: project._id, userId: nextLead._id })).toBeNull();
+    });
+
+    test('does not create a board for a nonexistent project with unassigned tasks', async () => {
+      const admin = await createProjectAdminAgent();
+
+      await admin.post('/api/projects/tracking').send({
+        projectId: 999999,
+        tasks: [{ task_id: 'task-1', title: 'Example', assignee: null }],
+      }).expect(404);
+
+      expect(await ProjectBoard.findOne({ projectId: 999999 })).toBeNull();
+    });
+
+    test('returns a conflict when board creation hits the projectId unique index', async () => {
+      const admin = await createProjectAdminAgent();
+      await createProject({ projectId: 42 });
+      const duplicateKeyError = Object.assign(
+        new Error('Duplicate project board projectId'),
+        { code: 11000, keyPattern: { projectId: 1 } },
+      );
+      const createBoard = jest
+        .spyOn(projectRepository, 'createBoard')
+        .mockRejectedValueOnce(duplicateKeyError);
+
+      try {
+        const response = await admin.post('/api/projects/tracking').send({
+          projectId: 42,
+          tasks: [{ task_id: 'task-1', title: 'Example', assignee: null }],
+        }).expect(409);
+
+        expect(response.body.error.code).toBe('CONCURRENT_MODIFICATION');
+        expect(await ProjectBoard.findOne({ projectId: 42 })).toBeNull();
+      } finally {
+        createBoard.mockRestore();
+      }
+    });
+
+    test('rejects setup updates that remove the project lead', async () => {
+      const admin = await createProjectAdminAgent();
+      const lead = await createUser('Required Setup Lead');
+      const member = await createUser('Required Setup Member');
+      const project = await createProject();
+      await ProjectMember.create([
+        { projectId: project._id, userId: lead._id, role: 'lead' },
+        { projectId: project._id, userId: member._id, role: 'member' },
+      ]);
+
+      await admin.put('/api/projects/1/setup').send({ lead: null }).expect(400);
+      await admin.put('/api/projects/1/setup').send({
+        members: [{ userId: String(member._id), role: 'member' }],
+      }).expect(400);
+
+      expect(await ProjectMember.findOne({ projectId: project._id, userId: lead._id, role: 'lead' })).not.toBeNull();
+      expect(await ProjectMember.countDocuments({ projectId: project._id, role: 'lead' })).toBe(1);
+    });
+
+    test('project deletion removes membership rows in the same operation', async () => {
+      const admin = await createProjectAdminAgent();
+      const member = await createUser('Delete Membership Member');
+      const project = await createProject();
+      await ProjectMember.create({ projectId: project._id, userId: member._id, role: 'member' });
+      await admin.delete('/api/projects/1').expect(200);
+      expect(await ProjectMember.countDocuments({ projectId: project._id })).toBe(0);
+    });
+
+    test('blocks removing a member while assigned tasks remain', async () => {
+      const lead = await createUser('Assigned Project Lead');
+      const member = await createUser('Assigned Member');
+      const project = await createProject();
+      await ProjectMember.create([
+        { projectId: project._id, userId: lead._id, role: 'lead' },
+        { projectId: project._id, userId: member._id, role: 'member' },
+      ]);
+      await ProjectBoard.create({ projectId: 1, tasks: [{ task_id: 'assigned-task', assignee: member._id }] });
+      await expect(projectMemberService.removeProjectMember(1, String(member._id))).rejects.toMatchObject({
+        code: 'MEMBER_HAS_ASSIGNED_TASKS', status: 409,
+      });
+      expect(await ProjectMember.findOne({ projectId: project._id, userId: member._id })).not.toBeNull();
+    });
+
+    test('rejects removal of the only project lead', async () => {
+      const lead = await createUser('Only Project Lead');
+      const project = await createProject();
+      await ProjectMember.create({ projectId: project._id, userId: lead._id, role: 'lead' });
+
+      await expect(projectMemberService.removeProjectMember(1, String(lead._id)))
+        .rejects.toMatchObject({ status: 400 });
+
+      expect(await ProjectMember.findOne({ projectId: project._id, userId: lead._id, role: 'lead' })).not.toBeNull();
+    });
+
+    test('rejects demoting the only project lead', async () => {
+      const lead = await createUser('Demoted Project Lead');
+      const project = await createProject();
+      await ProjectMember.create({ projectId: project._id, userId: lead._id, role: 'lead' });
+
+      await expect(projectMemberService.updateProjectMember(1, String(lead._id), 'member'))
+        .rejects.toMatchObject({ status: 400 });
+
+      expect(await ProjectMember.findOne({ projectId: project._id, userId: lead._id, role: 'lead' })).not.toBeNull();
+    });
+
+    test('promotes a member by replacing the existing lead in one operation', async () => {
+      const lead = await createUser('Replaced Project Lead');
+      const nextLead = await createUser('Promoted Project Lead');
+      const project = await createProject();
+      await ProjectMember.create([
+        { projectId: project._id, userId: lead._id, role: 'lead' },
+        { projectId: project._id, userId: nextLead._id, role: 'member' },
+      ]);
+
+      await projectMemberService.assignProjectMember(1, String(nextLead._id), 'lead');
+
+      expect(await ProjectMember.countDocuments({ projectId: project._id, role: 'lead' })).toBe(1);
+      expect(await ProjectMember.findOne({ projectId: project._id, userId: nextLead._id, role: 'lead' })).not.toBeNull();
+      expect(await ProjectMember.findOne({ projectId: project._id, userId: lead._id, role: 'member' })).not.toBeNull();
+      expect((await Project.findOne({ projectId: 1 })).lead).toBe(nextLead.email);
+    });
+
+    test('allows removing a lead when another lead remains', async () => {
+      const firstLead = await createUser('First Existing Lead');
+      const remainingLead = await createUser('Remaining Existing Lead');
+      const project = await createProject();
+      await ProjectMember.init();
+      await ProjectMember.collection.dropIndex('projectId_1');
+      try {
+        await ProjectMember.collection.insertMany([
+          { projectId: project._id, userId: firstLead._id, role: 'lead' },
+          { projectId: project._id, userId: remainingLead._id, role: 'lead' },
+        ]);
+
+        await projectMemberService.removeProjectMember(1, String(firstLead._id));
+
+        expect(await ProjectMember.findOne({ projectId: project._id, userId: firstLead._id })).toBeNull();
+        expect(await ProjectMember.findOne({ projectId: project._id, userId: remainingLead._id, role: 'lead' })).not.toBeNull();
+      } finally {
+        await ProjectMember.collection.createIndex(
+          { projectId: 1 },
+          { unique: true, partialFilterExpression: { role: 'lead' } },
+        );
+      }
+    });
+
+    test('returns projects by membership with task counts for supported board columns', async () => {
+      const member = await createUser('Dashboard Member');
+      const project = await createProject();
+      await ProjectMember.create({ projectId: project._id, userId: member._id, role: 'member' });
+      await ProjectBoard.create({ projectId: 1, tasks: [
+        { task_id: 'a', column: 'backlog' }, { task_id: 'b', column: 'todo' },
+        { task_id: 'c', column: 'doing' }, { task_id: 'd', column: 'done' },
+      ] });
+      const agent = await createAuthenticatedAgent(member);
+      const response = await agent.get('/api/projects/mine').expect(200);
+      expect(response.body.data).toHaveLength(1);
+      expect(response.body.data[0].taskCounts).toEqual({ backlog: 1, todo: 1, inProgress: 1, done: 1, total: 4 });
+    });
+
+    test('rejects a non-member assignee on the board refresh write path', async () => {
+      const owner = await createUser('Task API Owner');
+      const notMember = await createUser('Not A Project Member');
+      const project = await createProject();
+      await ProjectMember.create({ projectId: project._id, userId: owner._id, role: 'lead' });
+      const agent = await createAuthenticatedAgent(owner);
+      const denied = await agent.post('/api/projects/tracking').send({ projectId: 1, tasks: [{ task_id: 'unassigned-task', assignee: String(notMember._id) }] }).expect(403);
+      expect(denied.body.error.code).toBe('ASSIGNEE_NOT_PROJECT_MEMBER');
+      expect(await ProjectBoard.countDocuments({ projectId: 1 })).toBe(0);
+      await ProjectBoard.create({ projectId: 1, tasks: [{ task_id: 'existing-task', createdBy: owner._id, title: 'Existing' }] });
+      await agent.put('/api/projects/tracking').send({ projectId: 1, tasks: [
+        { task_id: 'existing-task', title: 'Existing' },
+        { task_id: 'refresh-task', assignee: String(notMember._id) },
+      ] }).expect(403);
+      await agent.put('/api/projects/update').send({ projectId: 1, tasks: {
+        task_id: 'existing-task', assignee: String(notMember._id),
+      } }).expect(403);
+    });
+
+    test('stores task creator and assignee IDs, and reports unresolved and ambiguous legacy identities', async () => {
+      const admin = await createProjectAdminAgent();
+      const lead = await createUser('Identity Lead');
+      const assignee = await createUser('Identity Assignee');
+      await User.create({ name: 'Duplicate Identity', email: 'duplicate-one@example.com', positions: ['member'] });
+      await User.create({ name: 'Duplicate Identity', email: 'duplicate-two@example.com', positions: ['member'] });
+      const project = await createProject();
+      await ProjectMember.create({ projectId: project._id, userId: lead._id, role: 'lead' });
+      await ProjectMember.create({ projectId: project._id, userId: assignee._id, role: 'member' });
+      const ownerAgent = await createAuthenticatedAgent(lead);
+      const created = await ownerAgent.post('/api/projects/tracking').send({ projectId: 1, tasks: [{ task_id: 'new-stable', assignee: String(assignee._id) }] }).expect(201);
+      expect(created.body.data.tasks[0]).toMatchObject({ assignee: String(assignee._id), assigneeDisplay: 'Identity Assignee', createdByDisplay: 'Identity Lead' });
+      const storedNew = await ProjectBoard.findOne({ projectId: 1 });
+      expect(String(storedNew.tasks[0].createdBy)).toBe(String(lead._id));
+      expect(String(storedNew.tasks[0].assignee)).toBe(String(assignee._id));
+
+      storedNew.tasks.push(
+        { task_id: 'legacy-mappable', assignee: 'identity.assignee@example.com', createdBy: 'missing-person' },
+        { task_id: 'legacy-ambiguous', assignee: 'Duplicate Identity', createdBy: 'missing-person' },
+      );
+      await storedNew.save();
+      const response = await admin.post('/api/projects/task-identities/migrate').expect(200);
+      expect(response.body.data.migrated).toBe(1);
+      expect(response.body.data.unresolved).toEqual(expect.arrayContaining([
+        expect.objectContaining({ taskId: 'legacy-mappable', field: 'createdBy', reason: 'no_matching_user' }),
+      ]));
+      expect(response.body.data.ambiguous).toEqual(expect.arrayContaining([
+        expect.objectContaining({ taskId: 'legacy-ambiguous', field: 'assignee', candidateCount: 2 }),
+      ]));
+      const migrated = await ProjectBoard.findOne({ projectId: 1 });
+      expect(String(migrated.tasks.find(({ task_id }) => task_id === 'legacy-mappable').assignee)).toBe(String(assignee._id));
+      expect(migrated.tasks.find(({ task_id }) => task_id === 'legacy-ambiguous').assignee).toBe('Duplicate Identity');
+      await User.updateOne({ _id: assignee._id }, { $set: { name: 'Renamed Assignee', email: 'renamed-assignee@example.com' } });
+      const boardResponse = await ownerAgent.get('/api/projects/tracking/1').expect(200);
+      expect(boardResponse.body.data.tasks.find(({ task_id }) => task_id === 'legacy-mappable')).toMatchObject({
+        assignee: String(assignee._id), assigneeDisplay: 'Renamed Assignee',
+      });
+    });
+
     test('rolls project creation back when board creation fails', async () => {
       const agent = await createProjectAdminAgent();
+      const lead = await createUser('Rollback Project Lead');
       const createBoard = jest.spyOn(projectRepository, 'createBoard').mockRejectedValueOnce(new Error('board write failed'));
       try {
-        await agent.post('/api/projects').send({ title: 'Rollback Project' }).expect(500);
+        await agent.post('/api/projects').send({ title: 'Rollback Project', lead: String(lead._id) }).expect(500);
         expect(await Project.countDocuments()).toBe(0);
         expect(await ProjectBoard.countDocuments()).toBe(0);
-        const nextProject = await agent.post('/api/projects').send({ title: 'After Rollback' }).expect(201);
+        const nextProject = await agent.post('/api/projects').send({ title: 'After Rollback', lead: String(lead._id) }).expect(201);
         expect(nextProject.body.data.projectId).toBe(1);
       } finally {
         createBoard.mockRestore();
@@ -139,21 +429,22 @@ describe('projects feature migration integration', () => {
     });
 
     test('serves canonical board and task history envelopes at frontend paths', async () => {
+      const agent = await createProjectAdminAgent();
       await ProjectBoard.create({
         projectId: 1,
         tasks: [{ task_id: 'frontend-task', title: 'Read migrated board', createdBy: 'Project Owner' }],
       });
 
-      const board = await request(app).get('/api/projects/tracking/1').expect(200);
-      const history = await request(app).get('/api/projects/tasks/frontend-task/history').expect(200);
-      const projectHistory = await request(app).get('/api/projects/1/history').expect(200);
+      const board = await agent.get('/api/projects/tracking/1').expect(200);
+      const history = await agent.get('/api/projects/tasks/frontend-task/history').expect(200);
+      const projectHistory = await agent.get('/api/projects/1/history').expect(200);
 
       expect(board.body).toMatchObject({ success: true, data: { projectId: 1, tasks: [{ task_id: 'frontend-task' }] } });
       expect(history.body).toEqual({ success: true, data: [] });
       expect(projectHistory.body).toEqual({ success: true, data: [] });
-      expect((await request(app).get('/projects/tracking/1').expect(200)).body).toEqual(board.body.data);
+      expect((await agent.get('/projects/tracking/1').expect(200)).body).toEqual(board.body.data);
 
-      const invalidHistoryId = await request(app).get('/api/projects/1abc/history').expect(400);
+      const invalidHistoryId = await agent.get('/api/projects/1abc/history').expect(400);
       expect(invalidHistoryId.body.error.code).toBe('VALIDATION_ERROR');
     });
   });
@@ -212,6 +503,7 @@ describe('projects feature migration integration', () => {
     test('assigns task ownership from the authenticated user and records deletion history', async () => {
       const owner = await createUser('Task Creator');
       const agent = await createAuthenticatedAgent(owner);
+      await createProject({ projectId: 8 });
 
       await agent
         .post('/api/projects/tracking')
@@ -222,7 +514,7 @@ describe('projects feature migration integration', () => {
         .expect(201);
 
       let board = await ProjectBoard.findOne({ projectId: 8 });
-      expect(board.tasks[0].createdBy).toBe(owner.email);
+      expect(String(board.tasks[0].createdBy)).toBe(String(owner._id));
 
       await agent
         .put('/api/projects/tracking')
@@ -234,16 +526,17 @@ describe('projects feature migration integration', () => {
       const deletionHistory = await TaskHistory.findOne({ taskId: 'owned-task', changeType: 'deleted' }).lean();
       expect(deletionHistory).toEqual(expect.objectContaining({
         field: 'task_deleted',
-        changedBy: owner.email,
+        changedBy: String(owner._id),
       }));
     });
 
     test('rolls board replacement back when task history persistence fails', async () => {
       const owner = await createUser('Rollback Task Owner');
       const agent = await createAuthenticatedAgent(owner);
+      await createProject({ projectId: 18 });
       await ProjectBoard.create({
         projectId: 18,
-        tasks: [{ task_id: 'atomic-task', title: 'Keep until history succeeds', createdBy: owner.email }],
+        tasks: [{ task_id: 'atomic-task', title: 'Keep until history succeeds', createdBy: owner._id }],
       });
       const trackTaskDeletion = jest.spyOn(historyService, 'trackTaskDeletion').mockRejectedValueOnce(new Error('history write failed'));
       try {
@@ -268,7 +561,7 @@ describe('projects feature migration integration', () => {
         task_id: 'history-task',
         title: 'Initial title',
         column: 'todo',
-        createdBy: owner.name,
+        createdBy: String(owner._id),
       };
       const created = await agent
         .post('/api/projects/tracking')
@@ -279,7 +572,7 @@ describe('projects feature migration integration', () => {
         expect.objectContaining({ task_id: 'history-task', title: 'Initial title' }),
       ]));
       await expect(TaskHistory.find({ taskId: 'history-task' }).lean()).resolves.toEqual(expect.arrayContaining([
-        expect.objectContaining({ changeType: 'created', changedBy: owner.email }),
+        expect.objectContaining({ changeType: 'created', changedBy: String(owner._id) }),
       ]));
 
       await agent
@@ -289,10 +582,10 @@ describe('projects feature migration integration', () => {
 
       const persistedBoard = await ProjectBoard.findOne({ projectId: 1 });
       expect(persistedBoard.tasks[0].title).toBe('Updated title');
-      expect(persistedBoard.tasks[0].createdBy).toBe(owner.email);
+      expect(String(persistedBoard.tasks[0].createdBy)).toBe(String(owner._id));
       const history = await agent.get('/api/projects/tasks/history-task/history').expect(200);
       expect(history.body.data).toEqual(expect.arrayContaining([
-        expect.objectContaining({ changeType: 'updated', field: 'title', changedBy: owner.email }),
+        expect.objectContaining({ changeType: 'updated', field: 'title', changedBy: String(owner._id) }),
         expect.objectContaining({ changeType: 'created', field: 'task_created' }),
       ]));
     });
@@ -306,12 +599,12 @@ describe('projects feature migration integration', () => {
       await createProject();
       await ProjectBoard.create({
         projectId: 1,
-        tasks: [{ task_id: 'protected-task', title: 'Protected title', createdBy: owner.email }],
+        tasks: [{ task_id: 'protected-task', title: 'Protected title', createdBy: owner._id }],
       });
 
       const updateDenied = await memberAgent
         .put('/api/projects/update')
-        .send({ projectId: 1, tasks: { task_id: 'protected-task', title: 'Unauthorized title', createdBy: owner.email } })
+        .send({ projectId: 1, tasks: { task_id: 'protected-task', title: 'Unauthorized title', createdBy: String(owner._id) } })
         .expect(403);
       const deleteDenied = await memberAgent
         .put('/api/projects/tracking')

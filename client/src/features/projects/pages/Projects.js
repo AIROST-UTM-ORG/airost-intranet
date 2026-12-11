@@ -34,8 +34,10 @@ function Projects() {
 
   const createProjectMutation = useMutation({
         mutationFn: createProject,
-        onSuccess: (data) => {
-          queryClient.invalidateQueries(['projects']);
+        onSuccess: () => {
+          queryClient.invalidateQueries({ queryKey: ['projects'] });
+          setIsCreateModalOpen(false);
+          reset();
         }
     });
 
@@ -51,6 +53,7 @@ function Projects() {
     });
 
   const handleOpenModal = () => {
+    createProjectMutation.reset();
     setIsCreateModalOpen(true);
   };
 
@@ -61,7 +64,6 @@ function Projects() {
 
   const onSubmit = (data) => {
     createProjectMutation.mutate(data);
-    handleCloseModal();
   };
 
   const handleDeleteProject = (projectId) => {
@@ -89,6 +91,12 @@ function Projects() {
       >
         <form action="POST" onSubmit={handleSubmit(onSubmit)} className="mt-5">
           <div className='flex flex-col gap-3'>
+            {createProjectMutation.isError && (
+              <div className="alert alert-error text-sm" role="alert">
+                {createProjectMutation.error?.response?.data?.error?.message ||
+                  "Failed to create project. Please try again."}
+              </div>
+            )}
             <label className="input input-bordered flex items-center gap-2">
               Project Title
               <input {...register("title",{required: true})} type="text" className="grow" placeholder="Airost Intranet" required/>
@@ -98,14 +106,17 @@ function Projects() {
               <input {...register("description")} type="text" className="grow" placeholder="This project is about....." />
             </label>
             {!users.isLoading && <select
-                  {...register("lead")}
+                  {...register("lead", { required: true })}
+                  required
                   className="select select-bordered w-full">
-                      <option value="no_assignee">Project Lead</option>
+                      <option value="">Select a project lead</option>
                       {users.data.map(user => {
-                          return (<option key={user.email} value={user.email}>{user.name}</option>);
+                          return (<option key={user._id} value={user._id}>{user.name}</option>);
                       })}
               </select>}
-            <button className='btn btn-neutral' type='submit'>Submit</button>
+            <button className='btn btn-neutral' type='submit' disabled={createProjectMutation.isPending}>
+              {createProjectMutation.isPending ? 'Creating...' : 'Submit'}
+            </button>
           </div>
         </form>
       </Modal>

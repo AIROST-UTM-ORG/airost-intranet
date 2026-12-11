@@ -2,19 +2,14 @@ import React, { useState } from "react";
 import Card from "./Card";
 import DropIndicator from "./DropIndicator";
 import AddCard from "./AddCard";
-import usePBMRefresh from "../hooks/usePBMRefresh";
 import usePBMCreate from "../hooks/usePBMCreate";
+import usePBMRefresh from "../hooks/usePBMRefresh";
 const Column = ({ title, headingColor, cards, column, setCards, projectId, user }) => {
     const [active, setActive] = useState(false);
-    const projectBoardMutation = usePBMRefresh({projectId: projectId, cards: cards});
-    const createCard = usePBMCreate({projectId: projectId, cards:cards});
+    const createCard = usePBMCreate({projectId});
+    const projectBoardMutation = usePBMRefresh({projectId, cards});
 
-    const addNewCard = () => {
-        //function run successfully 
-        createCard.mutate()
-        console.log("Check created card._id: ",cards.task_id);
-        //console.log("ProjectId: ", projectId);
-    }
+    const addNewCard = (updatedCards) => createCard.mutate(updatedCards);
 
     const handleDragStart = (e, card) => {
         e.dataTransfer.setData("cardId", card._id);
@@ -51,7 +46,7 @@ const Column = ({ title, headingColor, cards, column, setCards, projectId, user 
         }
         
         setCards(copy);
-        projectBoardMutation.mutate();
+        projectBoardMutation.mutate(copy);
         }
     };
     
@@ -138,9 +133,9 @@ const Column = ({ title, headingColor, cards, column, setCards, projectId, user 
                 <DropIndicator beforeId={null} column={column} />
                 <AddCard 
                     column={column} 
+                    cards={cards}
                     setCards={setCards} 
                     addNewCard={addNewCard} 
-                    user={user}
                 />
             </div>
             </div>

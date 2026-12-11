@@ -1,5 +1,5 @@
 let _projectRoleResolver = null;
-const { PLATFORM_ROLES } = require('../../shared/constants/roles');
+const isAdmin = require('../../shared/utils/isAdmin');
 
 /**
  * Registers an external role resolver function (provided by docService).
@@ -12,12 +12,6 @@ const registerProjectRoleResolver = (resolver) => {
  * Checks whether the given user has platform admin privileges.
  * User roles are stored in the canonical User.positions field.
  */
-const isAdmin = (user) => {
-  if (!user || !user.positions) return false;
-  const positions = Array.isArray(user.positions) ? user.positions : [user.positions];
-  return positions.some((pos) => typeof pos === 'string' && pos.toLowerCase() === PLATFORM_ROLES.ADMIN);
-};
-
 /**
  * Checks whether user is the creator of the space.
  */
