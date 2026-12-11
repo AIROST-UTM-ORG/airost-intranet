@@ -60,7 +60,7 @@ const AdminPage = () => {
         position: position,
       });
 
-      if (response?.data?.createStatus === "success") {
+      if ((response?.data?.data ?? response?.data)?.createStatus === "success") {
         setName("");
         setEmail("");
         setPosition("");

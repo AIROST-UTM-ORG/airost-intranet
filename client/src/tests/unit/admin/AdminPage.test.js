@@ -291,4 +291,50 @@ describe("AdminPage - Users Tab & Mobile Responsive Layout", () => {
     expect(emailInput.value).toBe("evan@airost.org");
     expect(positionSelect.value).toBe("member");
   });
+
+  test("unwraps canonical /api/admin envelope on verified user creation", async () => {
+    const newUser = {
+      _id: "u4",
+      name: "Frank Envelope",
+      email: "frank@airost.org",
+      positions: ["member"],
+      photoUrl: "https://example.com/frank.jpg",
+      verified: true,
+    };
+
+    apiClient.post.mockResolvedValueOnce({
+      data: { success: true, data: { createStatus: "success" } },
+    });
+    apiClient.get
+      .mockResolvedValueOnce({ data: sampleUsers })
+      .mockResolvedValueOnce({ data: [...sampleUsers, newUser] });
+
+    renderAdmin();
+
+    const mobileList = screen.getByTestId("users-mobile-list");
+    expect(await within(mobileList).findByText("Alice Admin")).toBeInTheDocument();
+
+    const modal = document.getElementById("add-user-modal");
+    modal.close = jest.fn();
+
+    const nameInput = screen.getByPlaceholderText("Name");
+    const emailInput = screen.getByPlaceholderText("Email");
+    const positionSelect = screen.getByLabelText("Position");
+
+    fireEvent.change(nameInput, { target: { value: "Frank Envelope" } });
+    fireEvent.change(emailInput, { target: { value: "frank@airost.org" } });
+    fireEvent.change(positionSelect, { target: { value: "member" } });
+
+    fireEvent.submit(document.getElementById("userForm"));
+
+    await waitFor(() => {
+      expect(apiClient.get).toHaveBeenCalledTimes(2);
+    });
+
+    expect(modal.close).toHaveBeenCalledTimes(1);
+    expect(nameInput.value).toBe("");
+    expect(emailInput.value).toBe("");
+    expect(positionSelect.value).toBe("");
+    expect(await within(mobileList).findByText("Frank Envelope")).toBeInTheDocument();
+  });
 });
