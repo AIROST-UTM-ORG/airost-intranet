@@ -23,7 +23,7 @@ const ProjectList = ({ projects, onDeleteProject }) => {
   return (
     <div className="w-full lg:w-10/12">
       {projects.map((project) => (
-        <div className="relative mt-6 min-h-[120px] rounded-[10px] bg-white p-5 shadow-[0_2px_4px_rgba(0,0,0,0.2)]" key={project.id ?? project.projectId}>
+        <div className={`relative mt-6 min-h-[120px] rounded-[10px] bg-white p-5 ${isAdmin ? "pb-12 " : ""}shadow-[0_2px_4px_rgba(0,0,0,0.2)]`} key={project.id ?? project.projectId}>
           <Link style={{ textDecoration: "none" }} to={``}>
             <h2 className="mb-2 text-[30px] text-black">{project.title}</h2>
             {!!project.advisor ? (
