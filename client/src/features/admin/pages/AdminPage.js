@@ -5,6 +5,60 @@ import { fetchUsers, createVerifiedUser } from "features/members/services";
 import useAuth from "../../../hooks/useAuth";
 import AdminDocumentationPanel from "features/documentation/admin";
 
+const getInitials = (name, email) => {
+  const trimmedName = typeof name === "string" ? name.trim() : "";
+  if (trimmedName) {
+    const words = trimmedName.split(/\s+/);
+    if (words.length >= 2) {
+      return `${words[0].charAt(0)}${words[words.length - 1].charAt(0)}`.toUpperCase();
+    }
+    return words[0].charAt(0).toUpperCase();
+  }
+
+  const trimmedEmail = typeof email === "string" ? email.trim() : "";
+  if (trimmedEmail) {
+    return trimmedEmail.charAt(0).toUpperCase();
+  }
+
+  return "?";
+};
+
+const UserAvatar = ({ photoUrl, name, email }) => {
+  const [imgError, setImgError] = useState(false);
+  const trimmedPhotoUrl = typeof photoUrl === "string" ? photoUrl.trim() : "";
+
+  useEffect(() => {
+    setImgError(false);
+  }, [photoUrl]);
+
+  const displayName =
+    (typeof name === "string" && name.trim()) ||
+    (typeof email === "string" && email.trim()) ||
+    "User";
+  const label = `${displayName} avatar`;
+
+  if (trimmedPhotoUrl && !imgError) {
+    return (
+      <img
+        src={trimmedPhotoUrl}
+        alt={label}
+        onError={() => setImgError(true)}
+        className="w-10 h-10 rounded-full object-cover flex-shrink-0"
+      />
+    );
+  }
+
+  return (
+    <div
+      role="img"
+      aria-label={label}
+      className="w-10 h-10 rounded-full flex items-center justify-center flex-shrink-0 bg-indigo-100 text-indigo-700 font-semibold text-sm select-none"
+    >
+      {getInitials(name, email)}
+    </div>
+  );
+};
+
 const AdminPage = () => {
   const { user: currentUser } = useAuth();
   const [activeTab, setActiveTab] = useState("users");
@@ -184,10 +238,10 @@ const AdminPage = () => {
                 className="bg-white border border-gray-200 rounded-lg p-4 shadow-sm flex flex-col gap-3 min-w-0"
               >
                 <div className="flex items-start gap-3 min-w-0">
-                  <img
-                    src={user.photoUrl}
-                    alt="Profile"
-                    className="w-10 h-10 rounded-full object-cover flex-shrink-0"
+                  <UserAvatar
+                    photoUrl={user.photoUrl}
+                    name={user.name}
+                    email={user.email}
                   />
                   <div className="min-w-0 flex-1">
                     <div className="flex items-center justify-between gap-2">
@@ -239,7 +293,11 @@ const AdminPage = () => {
                   return (
                     <tr key={user._id || user.email || index}>
                       <td>
-                        <img src={user.photoUrl} alt="Profile" />
+                        <UserAvatar
+                          photoUrl={user.photoUrl}
+                          name={user.name}
+                          email={user.email}
+                        />
                       </td>
                       <td>{user.name}</td>
                       <td>{user.email}</td>
