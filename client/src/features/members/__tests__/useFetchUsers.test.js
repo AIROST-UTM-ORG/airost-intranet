@@ -50,4 +50,29 @@ describe('useFetchUsers', () => {
     expect(apiClient.get).toHaveBeenCalledWith('/user/users');
     expect(apiClient.defaults.baseURL).toBe('/api');
   });
+
+  test('unwraps the { success, data } response envelope', async () => {
+    apiClient.get.mockResolvedValueOnce({
+      data: {
+        success: true,
+        data: [{ _id: '1', name: 'Alice' }, { _id: '2', name: 'Bob' }],
+      },
+    });
+
+    const queryClient = new QueryClient({
+      defaultOptions: { queries: { retry: false } },
+    });
+
+    render(
+      <QueryClientProvider client={queryClient}>
+        <UsersConsumer />
+      </QueryClientProvider>
+    );
+
+    await waitFor(() => {
+      expect(screen.getByText('Alice, Bob')).toBeInTheDocument();
+    });
+
+    expect(apiClient.get).toHaveBeenCalledWith('/user/users');
+  });
 });
