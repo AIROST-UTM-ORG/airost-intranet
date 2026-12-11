@@ -49,25 +49,27 @@ const AdminDocumentationStats = ({ spaces = [], total = 0 }) => {
 
   return (
     <div
-      className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 mb-6"
+      className="grid grid-cols-2 lg:grid-cols-4 gap-2.5 sm:gap-4 mb-6"
       data-testid="admin-doc-stats"
     >
       {statItems.map((item) => (
         <div
           key={item.id}
-          className="bg-white border border-gray-200 rounded-lg p-4 flex items-center justify-between gap-3 shadow-sm min-w-0"
+          className="bg-white border border-gray-200 rounded-lg p-3 sm:p-4 flex items-center justify-between gap-2 sm:gap-3 shadow-sm min-w-0"
           data-testid={`stat-card-${item.id}`}
         >
           <div className="min-w-0">
-            <div className="text-xs font-medium text-gray-500 uppercase tracking-wider">
+            <div className="text-[11px] sm:text-xs leading-tight break-words font-medium text-gray-500 uppercase tracking-wider">
               {item.label}
             </div>
-            <div className="text-2xl font-bold text-gray-800 mt-1">
+            <div className="text-xl sm:text-2xl font-bold text-gray-800 mt-1">
               {item.value}
             </div>
-            <div className="text-xs text-gray-400 mt-0.5">{item.subtext}</div>
+            <div className="text-[11px] sm:text-xs leading-tight text-gray-400 mt-0.5">
+              {item.subtext}
+            </div>
           </div>
-          <div className={`p-3 rounded-lg flex-shrink-0 ${item.bg}`}>{item.icon}</div>
+          <div className={`p-2 sm:p-3 rounded-lg flex-shrink-0 ${item.bg}`}>{item.icon}</div>
         </div>
       ))}
     </div>
