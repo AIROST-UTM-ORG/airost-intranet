@@ -5,24 +5,6 @@ import { fetchUsers, createVerifiedUser } from "features/members/services";
 import useAuth from "../../../hooks/useAuth";
 import AdminDocumentationPanel from "features/documentation/admin";
 
-const getInitials = (name, email) => {
-  const trimmedName = typeof name === "string" ? name.trim() : "";
-  if (trimmedName) {
-    const words = trimmedName.split(/\s+/);
-    if (words.length >= 2) {
-      return `${words[0].charAt(0)}${words[words.length - 1].charAt(0)}`.toUpperCase();
-    }
-    return words[0].charAt(0).toUpperCase();
-  }
-
-  const trimmedEmail = typeof email === "string" ? email.trim() : "";
-  if (trimmedEmail) {
-    return trimmedEmail.charAt(0).toUpperCase();
-  }
-
-  return "?";
-};
-
 const UserAvatar = ({ photoUrl, name, email }) => {
   const [imgError, setImgError] = useState(false);
   const trimmedPhotoUrl = typeof photoUrl === "string" ? photoUrl.trim() : "";
@@ -52,9 +34,25 @@ const UserAvatar = ({ photoUrl, name, email }) => {
     <div
       role="img"
       aria-label={label}
-      className="w-10 h-10 rounded-full flex items-center justify-center flex-shrink-0 bg-indigo-100 text-indigo-700 font-semibold text-sm select-none"
+      className="w-10 h-10 rounded-full flex items-center justify-center flex-shrink-0 text-gray-400"
     >
-      {getInitials(name, email)}
+      <svg
+        xmlns="http://www.w3.org/2000/svg"
+        width="24"
+        height="24"
+        viewBox="0 0 24 24"
+        fill="none"
+        stroke="currentColor"
+        strokeWidth="2"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+        aria-hidden="true"
+        className="w-10 h-10"
+      >
+        <path d="M17.925 20.056a6 6 0 0 0-11.851.001" />
+        <circle cx="12" cy="11" r="4" />
+        <circle cx="12" cy="12" r="10" />
+      </svg>
     </div>
   );
 };
