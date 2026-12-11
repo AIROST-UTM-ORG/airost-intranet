@@ -4,6 +4,7 @@ const assert = require('node:assert/strict');
 const {
   evaluateRisk,
   validatePrTemplate,
+  assignReviewers,
   APPROVAL_OPTIONS,
   MAINTAINER_POOL
 } = require('./validate-and-assign-reviewers.js');
@@ -372,6 +373,228 @@ Closes #9999
       assert.ok(MAINTAINER_POOL.includes('Gan0117'));
       assert.ok(MAINTAINER_POOL.includes('HoeZhiWan'));
       assert.ok(MAINTAINER_POOL.includes('zping-926'));
+    });
+  });
+
+  describe('assignReviewers - CHANGES_REQUESTED handling (issue #153)', () => {
+    it('a) PR requiring 2 approvals where Reviewer A is APPROVED and Reviewer B is CHANGES_REQUESTED: neededCount = 0 and no additional reviewer assigned', async () => {
+      const pr = {
+        author: { login: 'HoeZhiWan' },
+        isDraft: false,
+        reviewRequests: { nodes: [] },
+        reviews: {
+          nodes: [
+            { author: { login: 'leehom22' }, state: 'APPROVED', submittedAt: '2026-11-20T10:00:00Z' },
+            { author: { login: 'Gan0117' }, state: 'CHANGES_REQUESTED', submittedAt: '2026-11-20T11:00:00Z' }
+          ]
+        }
+      };
+
+      const requestCalls = [];
+      const requestFn = mock.fn(async (url, opts) => {
+        requestCalls.push({ url, opts });
+        return {};
+      });
+
+      const result = await assignReviewers(pr, 2, [], {
+        action: 'opened',
+        owner: 'AIROST-UTM-ORG',
+        repo: 'airost-intranet',
+        prNumber: 153,
+        token: 'dummy',
+        requestFn
+      });
+
+      assert.strictEqual(result.neededCount, 0);
+      assert.deepStrictEqual(result.assigned, []);
+      assert.deepStrictEqual(result.reRequested, []);
+      assert.strictEqual(requestCalls.length, 0);
+      assert.ok(result.approvedReviewers.includes('leehom22'));
+      assert.ok(result.changesRequestedReviewers.includes('gan0117'));
+      assert.strictEqual(result.activeCoverage.length, 2);
+    });
+
+    it('b) PR requiring 2 approvals where Reviewer B is CHANGES_REQUESTED, event action is synchronize: Reviewer B is re-requested via POST /requested_reviewers and neededCount = 0', async () => {
+      const pr = {
+        author: { login: 'HoeZhiWan' },
+        isDraft: false,
+        reviewRequests: { nodes: [] },
+        reviews: {
+          nodes: [
+            { author: { login: 'leehom22' }, state: 'APPROVED', submittedAt: '2026-11-20T10:00:00Z' },
+            { author: { login: 'Gan0117' }, state: 'CHANGES_REQUESTED', submittedAt: '2026-11-20T11:00:00Z' }
+          ]
+        }
+      };
+
+      const requestCalls = [];
+      const requestFn = mock.fn(async (url, opts) => {
+        requestCalls.push({ url, opts });
+        return {};
+      });
+
+      const result = await assignReviewers(pr, 2, [], {
+        action: 'synchronize',
+        owner: 'AIROST-UTM-ORG',
+        repo: 'airost-intranet',
+        prNumber: 153,
+        token: 'dummy',
+        requestFn
+      });
+
+      assert.strictEqual(result.neededCount, 0);
+      assert.deepStrictEqual(result.assigned, []);
+      assert.deepStrictEqual(result.reRequested, ['Gan0117']);
+      assert.strictEqual(requestCalls.length, 1);
+      assert.match(requestCalls[0].url, /\/repos\/AIROST-UTM-ORG\/airost-intranet\/pulls\/153\/requested_reviewers$/);
+      assert.strictEqual(requestCalls[0].opts.method, 'POST');
+      assert.deepStrictEqual(JSON.parse(requestCalls[0].opts.body), { reviewers: ['Gan0117'] });
+    });
+
+    it('c) PR requiring 2 approvals where Reviewer B is CHANGES_REQUESTED, event action is edited (non-synchronize): neededCount = 0 and no re-request API call is made', async () => {
+      const pr = {
+        author: { login: 'HoeZhiWan' },
+        isDraft: false,
+        reviewRequests: { nodes: [] },
+        reviews: {
+          nodes: [
+            { author: { login: 'leehom22' }, state: 'APPROVED', submittedAt: '2026-11-20T10:00:00Z' },
+            { author: { login: 'Gan0117' }, state: 'CHANGES_REQUESTED', submittedAt: '2026-11-20T11:00:00Z' }
+          ]
+        }
+      };
+
+      const requestCalls = [];
+      const requestFn = mock.fn(async (url, opts) => {
+        requestCalls.push({ url, opts });
+        return {};
+      });
+
+      const result = await assignReviewers(pr, 2, [], {
+        action: 'edited',
+        owner: 'AIROST-UTM-ORG',
+        repo: 'airost-intranet',
+        prNumber: 153,
+        token: 'dummy',
+        requestFn
+      });
+
+      assert.strictEqual(result.neededCount, 0);
+      assert.deepStrictEqual(result.reRequested, []);
+      assert.deepStrictEqual(result.assigned, []);
+      assert.strictEqual(requestCalls.length, 0);
+    });
+
+    it('d) PR requiring 2 approvals where only Reviewer B is CHANGES_REQUESTED (no approved reviewers): neededCount = 1, exactly 1 reviewer is assigned, and Reviewer B is not in unassignedCandidates', async () => {
+      const pr = {
+        author: { login: 'HoeZhiWan' },
+        isDraft: false,
+        reviewRequests: { nodes: [] },
+        reviews: {
+          nodes: [
+            { author: { login: 'Gan0117' }, state: 'CHANGES_REQUESTED', submittedAt: '2026-11-20T11:00:00Z' }
+          ]
+        }
+      };
+
+      const requestCalls = [];
+      const requestFn = mock.fn(async (url, opts) => {
+        requestCalls.push({ url, opts });
+        return {};
+      });
+
+      const result = await assignReviewers(pr, 2, [], {
+        action: 'opened',
+        owner: 'AIROST-UTM-ORG',
+        repo: 'airost-intranet',
+        prNumber: 153,
+        token: 'dummy',
+        requestFn
+      });
+
+      assert.strictEqual(result.neededCount, 1);
+      assert.strictEqual(result.approvedReviewers.length, 0);
+      assert.ok(result.changesRequestedReviewers.includes('gan0117'));
+      assert.ok(result.activeCoverage.includes('gan0117'));
+      assert.ok(!result.unassignedCandidates.some(c => c.toLowerCase() === 'gan0117'));
+      assert.strictEqual(result.assigned.length, 1);
+      assert.notStrictEqual(result.assigned[0].toLowerCase(), 'gan0117');
+      assert.strictEqual(requestCalls.length, 1);
+      assert.strictEqual(requestCalls[0].opts.method, 'POST');
+      const reqBody = JSON.parse(requestCalls[0].opts.body);
+      assert.strictEqual(reqBody.reviewers.length, 1);
+      assert.notStrictEqual(reqBody.reviewers[0].toLowerCase(), 'gan0117');
+    });
+
+    it('does not re-request Reviewer B on synchronize if already in pendingReviewers', async () => {
+      const pr = {
+        author: { login: 'HoeZhiWan' },
+        isDraft: false,
+        reviewRequests: {
+          nodes: [
+            { requestedReviewer: { login: 'Gan0117' } }
+          ]
+        },
+        reviews: {
+          nodes: [
+            { author: { login: 'Gan0117' }, state: 'CHANGES_REQUESTED', submittedAt: '2026-11-20T11:00:00Z' }
+          ]
+        }
+      };
+
+      const requestCalls = [];
+      const requestFn = mock.fn(async (url, opts) => {
+        requestCalls.push({ url, opts });
+        return {};
+      });
+
+      const result = await assignReviewers(pr, 2, [], {
+        action: 'synchronize',
+        owner: 'AIROST-UTM-ORG',
+        repo: 'airost-intranet',
+        prNumber: 153,
+        token: 'dummy',
+        requestFn
+      });
+
+      assert.strictEqual(result.reRequested.length, 0);
+      // Only the new reviewer assignment call for neededCount=1 should happen
+      assert.strictEqual(result.neededCount, 1);
+      assert.strictEqual(requestCalls.length, 1);
+      assert.notStrictEqual(JSON.parse(requestCalls[0].opts.body).reviewers[0].toLowerCase(), 'gan0117');
+    });
+
+    it('does not re-request or assign reviewers if PR is draft', async () => {
+      const pr = {
+        author: { login: 'HoeZhiWan' },
+        isDraft: true,
+        reviewRequests: { nodes: [] },
+        reviews: {
+          nodes: [
+            { author: { login: 'Gan0117' }, state: 'CHANGES_REQUESTED', submittedAt: '2026-11-20T11:00:00Z' }
+          ]
+        }
+      };
+
+      const requestCalls = [];
+      const requestFn = mock.fn(async (url, opts) => {
+        requestCalls.push({ url, opts });
+        return {};
+      });
+
+      const result = await assignReviewers(pr, 2, [], {
+        action: 'synchronize',
+        owner: 'AIROST-UTM-ORG',
+        repo: 'airost-intranet',
+        prNumber: 153,
+        token: 'dummy',
+        requestFn
+      });
+
+      assert.strictEqual(result.neededCount, 1);
+      assert.deepStrictEqual(result.assigned, []);
+      assert.deepStrictEqual(result.reRequested, []);
+      assert.strictEqual(requestCalls.length, 0);
     });
   });
 });
