@@ -159,4 +159,111 @@ describe("AdminPage - Users Tab & Mobile Responsive Layout", () => {
     ].join(" ");
     expect(allMessages).not.toMatch(/selected.*<select>|Use the `defaultValue` or `value` props/i);
   });
+
+  test("renders fallback avatar icon without broken img when photoUrl is missing or blank in both views", async () => {
+    apiClient.get.mockResolvedValueOnce({
+      data: [
+        {
+          _id: "u-missing",
+          name: "Alice Admin",
+          email: "alice@airost.org",
+          positions: ["admin"],
+          verified: true,
+        },
+        {
+          _id: "u-empty",
+          name: "Bob Pending",
+          email: "bob@airost.org",
+          positions: ["member"],
+          photoUrl: "   ",
+          verified: false,
+        },
+      ],
+    });
+
+    renderAdmin();
+
+    const mobileList = screen.getByTestId("users-mobile-list");
+    const desktopTable = screen.getByTestId("users-desktop-table");
+
+    expect(await within(mobileList).findByText("Alice Admin")).toBeInTheDocument();
+
+    [mobileList, desktopTable].forEach((container) => {
+      expect(container.querySelectorAll("img")).toHaveLength(0);
+
+      const aliceFallback = within(container).getByRole("img", { name: "Alice Admin avatar" });
+      expect(aliceFallback.querySelector("svg")).toBeInTheDocument();
+      expect(aliceFallback).toHaveClass("w-10", "h-10", "rounded-full");
+
+      const bobFallback = within(container).getByRole("img", { name: "Bob Pending avatar" });
+      expect(bobFallback.querySelector("svg")).toBeInTheDocument();
+      expect(bobFallback).toHaveClass("w-10", "h-10", "rounded-full");
+    });
+  });
+
+  test("switches cleanly from img to fallback avatar icon on image error in both mobile and desktop views", async () => {
+    renderAdmin();
+
+    const mobileList = screen.getByTestId("users-mobile-list");
+    const desktopTable = screen.getByTestId("users-desktop-table");
+
+    const mobileImg = await within(mobileList).findByRole("img", { name: "Alice Admin avatar" });
+    const desktopImg = within(desktopTable).getByRole("img", { name: "Alice Admin avatar" });
+
+    expect(mobileImg.tagName).toBe("IMG");
+    expect(mobileImg).toHaveAttribute("src", "https://example.com/alice.jpg");
+    expect(mobileImg).toHaveClass("w-10", "h-10", "rounded-full");
+
+    expect(desktopImg.tagName).toBe("IMG");
+    expect(desktopImg).toHaveAttribute("src", "https://example.com/alice.jpg");
+    expect(desktopImg).toHaveClass("w-10", "h-10", "rounded-full");
+
+    fireEvent.error(mobileImg);
+    fireEvent.error(desktopImg);
+
+    [mobileList, desktopTable].forEach((container) => {
+      const aliceFallback = within(container).getByRole("img", { name: "Alice Admin avatar" });
+      expect(aliceFallback.tagName).not.toBe("IMG");
+      expect(aliceFallback.querySelector("svg")).toBeInTheDocument();
+      expect(aliceFallback).toHaveClass("w-10", "h-10", "rounded-full");
+
+      // Bob still renders his img
+      const bobImg = within(container).getByRole("img", { name: "Bob Pending avatar" });
+      expect(bobImg.tagName).toBe("IMG");
+    });
+  });
+
+  test("handles missing name and email gracefully in fallback avatar aria-label", async () => {
+    apiClient.get.mockResolvedValueOnce({
+      data: [
+        {
+          _id: "u-no-name",
+          name: "   ",
+          email: "zoe@airost.org",
+          positions: ["member"],
+          verified: true,
+        },
+        {
+          _id: "u-blank-all",
+          positions: ["member"],
+          verified: true,
+        },
+      ],
+    });
+
+    renderAdmin();
+
+    const mobileList = screen.getByTestId("users-mobile-list");
+    const desktopTable = screen.getByTestId("users-desktop-table");
+
+    expect(await within(mobileList).findByText("zoe@airost.org")).toBeInTheDocument();
+
+    [mobileList, desktopTable].forEach((container) => {
+      const zoeFallback = within(container).getByRole("img", { name: "zoe@airost.org avatar" });
+      expect(zoeFallback.querySelector("svg")).toBeInTheDocument();
+
+      const userFallback = within(container).getByRole("img", { name: "User avatar" });
+      expect(userFallback.querySelector("svg")).toBeInTheDocument();
+    });
+  });
 });
