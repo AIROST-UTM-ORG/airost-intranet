@@ -144,12 +144,15 @@ const updateProjectMember = (projectId, userId, role) =>
 const removeProjectMember = async (projectId, userId) => {
   if (!validUserId(userId))
     invalid("Project member must reference a valid user ID.");
-  const project = await repository.findProjectByProjectId(projectId);
-  if (!project)
-    throw new AppError(NOT_FOUND, "NOT_FOUND", "Project not found.");
   const session = await mongoose.startSession();
   try {
     await session.withTransaction(async () => {
+      const project = await repository.findProjectByProjectId(
+        projectId,
+        session,
+      );
+      if (!project)
+        throw new AppError(NOT_FOUND, "NOT_FOUND", "Project not found.");
       const memberships = await memberRepository.findMemberships(
         project._id,
         session,
