@@ -1,5 +1,6 @@
 const repository = require("../repository/project.repository");
 const mongoose = require("mongoose");
+const { isValidObjectId } = require("../../../shared/utils/validators");
 
 const describeChange = (field, oldValue, newValue, changeType) => {
   if (changeType === "created") return "Task created";
@@ -132,7 +133,7 @@ const decorateHistory = async (entries) => {
       entry.field === "assignee" ? entry.oldValue : null,
       entry.field === "assignee" ? entry.newValue : null,
     ])
-    .filter((value) => value && mongoose.Types.ObjectId.isValid(String(value)))
+    .filter((value) => value && isValidObjectId(String(value)))
     .map((value) => new mongoose.Types.ObjectId(String(value)));
   const users = values.length
     ? await repository.findUsersByIds([
@@ -144,7 +145,7 @@ const decorateHistory = async (entries) => {
     if (!value) return "";
     const user = byId.get(String(value));
     if (user?.name) return user.name;
-    return mongoose.Types.ObjectId.isValid(String(value))
+    return isValidObjectId(String(value))
       ? "Unknown user"
       : String(value);
   };

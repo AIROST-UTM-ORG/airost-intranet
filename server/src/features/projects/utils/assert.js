@@ -10,6 +10,7 @@ const {
 const isAdmin = require("../../../shared/utils/isAdmin");
 const invalid = require("../../../shared/utils/invalid");
 const { PROJECT_ROLES } = require("../../../shared/constants/roles");
+const { isValidObjectId } = require("../../../shared/utils/validators");
 const { throwConcurrentModification } = require("./concurrentError");
 
 const { Types } = mongoose;
@@ -38,7 +39,7 @@ const assertTaskAssignees = async (projectId, tasks, oldTasks, session) => {
   const ids = [];
   for (const task of tasks) {
     if (!task.assignee) continue;
-    if (!Types.ObjectId.isValid(String(task.assignee))) {
+    if (!isValidObjectId(String(task.assignee))) {
       if (
         String(oldById.get(task.task_id)?.assignee || "") ===
         String(task.assignee)

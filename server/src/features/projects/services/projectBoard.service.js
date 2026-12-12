@@ -15,6 +15,7 @@ const {
 } = require("../utils/assert");
 const { TASK_EDITABLE_FIELDS } = require("../utils/taskFields");
 const { taskOwner, toStoredTask } = require("../utils/taskHelpers");
+const { isValidObjectId } = require("../../../shared/utils/validators");
 
 
 const { Types } = mongoose;
@@ -89,7 +90,7 @@ const decorateBoard = async (board) => {
   if (!plainBoard) return plainBoard;
   const ids = (plainBoard.tasks || [])
     .flatMap(({ assignee, createdBy }) => [assignee, createdBy])
-    .filter((id) => id && Types.ObjectId.isValid(String(id)))
+    .filter((id) => id && isValidObjectId(String(id)))
     .map((id) => new Types.ObjectId(String(id)));
   const users = ids.length
     ? await repository.findUsersByIds([
@@ -103,13 +104,13 @@ const decorateBoard = async (board) => {
       ...task,
       assigneeDisplay: task.assignee
         ? byId.get(String(task.assignee))?.name ||
-          (Types.ObjectId.isValid(String(task.assignee))
+          (isValidObjectId(String(task.assignee))
             ? ""
             : String(task.assignee))
         : "",
       createdByDisplay: task.createdBy
         ? byId.get(String(task.createdBy))?.name ||
-          (Types.ObjectId.isValid(String(task.createdBy))
+          (isValidObjectId(String(task.createdBy))
             ? ""
             : String(task.createdBy))
         : "",
