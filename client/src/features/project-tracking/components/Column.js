@@ -9,7 +9,7 @@ const Column = ({ title, headingColor, cards, column, setCards, projectId, user 
     const createCard = usePBMCreate({projectId});
     const projectBoardMutation = usePBMRefresh({projectId, cards});
 
-    const addNewCard = (updatedCards) => createCard.mutate(updatedCards);
+    const addNewCard = (updatedCards) => createCard.mutateAsync(updatedCards);
 
     const handleDragStart = (e, card) => {
         e.dataTransfer.setData("cardId", card._id);
