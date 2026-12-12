@@ -61,6 +61,10 @@ describe("AdminPage - Users Tab & Mobile Responsive Layout", () => {
     apiClient.post.mockResolvedValue({ data: { createStatus: "success" } });
   });
 
+  afterEach(() => {
+    jest.restoreAllMocks();
+  });
+
   test("renders Users list in both mobile cards and desktop table with verified and unverified states", async () => {
     renderAdmin();
 
@@ -158,5 +162,271 @@ describe("AdminPage - Users Tab & Mobile Responsive Layout", () => {
       ...warnSpy.mock.calls.flat(),
     ].join(" ");
     expect(allMessages).not.toMatch(/selected.*<select>|Use the `defaultValue` or `value` props/i);
+  });
+
+  test("successful verified user creation refreshes users list, clears inputs, and closes modal", async () => {
+    const newUser = {
+      _id: "u3",
+      name: "Charlie New",
+      email: "charlie@airost.org",
+      positions: ["member"],
+      photoUrl: "https://example.com/charlie.jpg",
+      verified: true,
+    };
+
+    apiClient.get
+      .mockResolvedValueOnce({ data: sampleUsers })
+      .mockResolvedValueOnce({ data: [...sampleUsers, newUser] });
+
+    renderAdmin();
+
+    const mobileList = screen.getByTestId("users-mobile-list");
+    expect(await within(mobileList).findByText("Alice Admin")).toBeInTheDocument();
+
+    const modal = document.getElementById("add-user-modal");
+    modal.showModal = jest.fn();
+    modal.close = jest.fn();
+
+    fireEvent.click(screen.getByRole("button", { name: "Create verified user" }));
+    expect(modal.showModal).toHaveBeenCalledTimes(1);
+
+    const nameInput = screen.getByPlaceholderText("Name");
+    const emailInput = screen.getByPlaceholderText("Email");
+    const positionSelect = screen.getByLabelText("Position");
+
+    fireEvent.change(nameInput, { target: { value: "Charlie New" } });
+    fireEvent.change(emailInput, { target: { value: "charlie@airost.org" } });
+    fireEvent.change(positionSelect, { target: { value: "member" } });
+
+    fireEvent.submit(document.getElementById("userForm"));
+
+    await waitFor(() => {
+      expect(apiClient.post).toHaveBeenCalledWith("/admin/users/verified", {
+        name: "Charlie New",
+        email: "charlie@airost.org",
+        position: "member",
+      });
+    });
+
+    await waitFor(() => {
+      expect(apiClient.get).toHaveBeenCalledTimes(2);
+      expect(modal.close).toHaveBeenCalledTimes(1);
+    });
+
+    expect(nameInput.value).toBe("");
+    expect(emailInput.value).toBe("");
+    expect(positionSelect.value).toBe("");
+
+    expect(await within(mobileList).findByText("Charlie New")).toBeInTheDocument();
+    const desktopTable = screen.getByTestId("users-desktop-table");
+    expect(within(desktopTable).getByText("Charlie New")).toBeInTheDocument();
+  });
+
+  test("non-success verified user creation keeps modal open, retains inputs, and does not refresh users", async () => {
+    apiClient.post.mockResolvedValueOnce({ data: { createStatus: "error" } });
+
+    renderAdmin();
+
+    const mobileList = screen.getByTestId("users-mobile-list");
+    expect(await within(mobileList).findByText("Alice Admin")).toBeInTheDocument();
+
+    const modal = document.getElementById("add-user-modal");
+    modal.close = jest.fn();
+
+    const nameInput = screen.getByPlaceholderText("Name");
+    const emailInput = screen.getByPlaceholderText("Email");
+    const positionSelect = screen.getByLabelText("Position");
+
+    fireEvent.change(nameInput, { target: { value: "Diana Pending" } });
+    fireEvent.change(emailInput, { target: { value: "diana@airost.org" } });
+    fireEvent.change(positionSelect, { target: { value: "admin" } });
+
+    fireEvent.submit(document.getElementById("userForm"));
+
+    await waitFor(() => {
+      expect(apiClient.post).toHaveBeenCalledWith("/admin/users/verified", {
+        name: "Diana Pending",
+        email: "diana@airost.org",
+        position: "admin",
+      });
+    });
+
+    expect(modal.close).not.toHaveBeenCalled();
+    expect(apiClient.get).toHaveBeenCalledTimes(1);
+    expect(nameInput.value).toBe("Diana Pending");
+    expect(emailInput.value).toBe("diana@airost.org");
+    expect(positionSelect.value).toBe("admin");
+  });
+
+  test("failed verified user creation logs error, keeps modal open, retains inputs, and does not refresh users", async () => {
+    const error = new Error("Network failure");
+    apiClient.post.mockRejectedValueOnce(error);
+    const errorSpy = jest.spyOn(console, "error").mockImplementation(() => {});
+
+    renderAdmin();
+
+    const mobileList = screen.getByTestId("users-mobile-list");
+    expect(await within(mobileList).findByText("Alice Admin")).toBeInTheDocument();
+
+    const modal = document.getElementById("add-user-modal");
+    modal.close = jest.fn();
+
+    const nameInput = screen.getByPlaceholderText("Name");
+    const emailInput = screen.getByPlaceholderText("Email");
+    const positionSelect = screen.getByLabelText("Position");
+
+    fireEvent.change(nameInput, { target: { value: "Evan Error" } });
+    fireEvent.change(emailInput, { target: { value: "evan@airost.org" } });
+    fireEvent.change(positionSelect, { target: { value: "member" } });
+
+    fireEvent.submit(document.getElementById("userForm"));
+
+    await waitFor(() => {
+      expect(errorSpy).toHaveBeenCalledWith("Error creating verified user:", error);
+    });
+
+    expect(modal.close).not.toHaveBeenCalled();
+    expect(apiClient.get).toHaveBeenCalledTimes(1);
+    expect(nameInput.value).toBe("Evan Error");
+    expect(emailInput.value).toBe("evan@airost.org");
+    expect(positionSelect.value).toBe("member");
+  });
+
+  test("unwraps canonical /api/admin envelope on verified user creation", async () => {
+    const newUser = {
+      _id: "u4",
+      name: "Frank Envelope",
+      email: "frank@airost.org",
+      positions: ["member"],
+      photoUrl: "https://example.com/frank.jpg",
+      verified: true,
+    };
+
+    apiClient.post.mockResolvedValueOnce({
+      data: { success: true, data: { createStatus: "success" } },
+    });
+    apiClient.get
+      .mockResolvedValueOnce({ data: sampleUsers })
+      .mockResolvedValueOnce({ data: [...sampleUsers, newUser] });
+
+    renderAdmin();
+
+    const mobileList = screen.getByTestId("users-mobile-list");
+    expect(await within(mobileList).findByText("Alice Admin")).toBeInTheDocument();
+
+    const modal = document.getElementById("add-user-modal");
+    modal.close = jest.fn();
+
+    const nameInput = screen.getByPlaceholderText("Name");
+    const emailInput = screen.getByPlaceholderText("Email");
+    const positionSelect = screen.getByLabelText("Position");
+
+    fireEvent.change(nameInput, { target: { value: "Frank Envelope" } });
+    fireEvent.change(emailInput, { target: { value: "frank@airost.org" } });
+    fireEvent.change(positionSelect, { target: { value: "member" } });
+
+    fireEvent.submit(document.getElementById("userForm"));
+
+    await waitFor(() => {
+      expect(apiClient.get).toHaveBeenCalledTimes(2);
+      expect(modal.close).toHaveBeenCalledTimes(1);
+    });
+
+    expect(nameInput.value).toBe("");
+    expect(emailInput.value).toBe("");
+    expect(positionSelect.value).toBe("");
+    expect(await within(mobileList).findByText("Frank Envelope")).toBeInTheDocument();
+  });
+
+  test("waits for user-list refresh to finish before clearing inputs and closing modal", async () => {
+    const newUser = {
+      _id: "u5",
+      name: "Grace Awaited",
+      email: "grace@airost.org",
+      positions: ["member"],
+      photoUrl: "https://example.com/grace.jpg",
+      verified: true,
+    };
+
+    let resolveRefresh;
+    const refreshPromise = new Promise((resolve) => {
+      resolveRefresh = resolve;
+    });
+
+    apiClient.get
+      .mockResolvedValueOnce({ data: sampleUsers })
+      .mockReturnValueOnce(refreshPromise);
+
+    renderAdmin();
+
+    const mobileList = screen.getByTestId("users-mobile-list");
+    expect(await within(mobileList).findByText("Alice Admin")).toBeInTheDocument();
+
+    const modal = document.getElementById("add-user-modal");
+    modal.close = jest.fn();
+
+    const nameInput = screen.getByPlaceholderText("Name");
+    const emailInput = screen.getByPlaceholderText("Email");
+    const positionSelect = screen.getByLabelText("Position");
+
+    fireEvent.change(nameInput, { target: { value: "Grace Awaited" } });
+    fireEvent.change(emailInput, { target: { value: "grace@airost.org" } });
+    fireEvent.change(positionSelect, { target: { value: "member" } });
+
+    fireEvent.submit(document.getElementById("userForm"));
+
+    await waitFor(() => {
+      expect(apiClient.get).toHaveBeenCalledTimes(2);
+    });
+
+    expect(modal.close).not.toHaveBeenCalled();
+    expect(nameInput.value).toBe("Grace Awaited");
+
+    resolveRefresh({ data: [...sampleUsers, newUser] });
+
+    await waitFor(() => {
+      expect(modal.close).toHaveBeenCalledTimes(1);
+    });
+
+    expect(nameInput.value).toBe("");
+    expect(emailInput.value).toBe("");
+    expect(positionSelect.value).toBe("");
+    expect(await within(mobileList).findByText("Grace Awaited")).toBeInTheDocument();
+  });
+
+  test("still clears inputs and closes modal if user-list refresh fails after creation succeeds", async () => {
+    const refreshError = new Error("Refresh failed");
+    const logSpy = jest.spyOn(console, "log").mockImplementation(() => {});
+
+    apiClient.get
+      .mockResolvedValueOnce({ data: sampleUsers })
+      .mockRejectedValueOnce(refreshError);
+
+    renderAdmin();
+
+    const mobileList = screen.getByTestId("users-mobile-list");
+    expect(await within(mobileList).findByText("Alice Admin")).toBeInTheDocument();
+
+    const modal = document.getElementById("add-user-modal");
+    modal.close = jest.fn();
+
+    const nameInput = screen.getByPlaceholderText("Name");
+    const emailInput = screen.getByPlaceholderText("Email");
+    const positionSelect = screen.getByLabelText("Position");
+
+    fireEvent.change(nameInput, { target: { value: "Hank RefreshFail" } });
+    fireEvent.change(emailInput, { target: { value: "hank@airost.org" } });
+    fireEvent.change(positionSelect, { target: { value: "member" } });
+
+    fireEvent.submit(document.getElementById("userForm"));
+
+    await waitFor(() => {
+      expect(modal.close).toHaveBeenCalledTimes(1);
+    });
+
+    expect(logSpy).toHaveBeenCalledWith(refreshError);
+    expect(nameInput.value).toBe("");
+    expect(emailInput.value).toBe("");
+    expect(positionSelect.value).toBe("");
   });
 });

@@ -28,9 +28,12 @@ const AdminPage = () => {
   }, []);
 
   const getUsers = async () => {
-    fetchUsers()
-      .then((res) => setUsers(res.data))
-      .catch((err) => console.log(err));
+    try {
+      const res = await fetchUsers();
+      setUsers(res.data);
+    } catch (err) {
+      console.log(err);
+    }
   };
 
   const approveUser = async (user) => {
@@ -53,16 +56,22 @@ const AdminPage = () => {
   const handleSubmit = async (e) => {
     e.preventDefault();
 
-    const response = await createVerifiedUser({
-      name: name,
-      email: email,
-      position: position,
-    });
+    try {
+      const response = await createVerifiedUser({
+        name: name,
+        email: email,
+        position: position,
+      });
 
-    if (response.data.createStatus === "success") {
-      setName("");
-      setEmail("");
-      setPosition("");
+      if ((response?.data?.data ?? response?.data)?.createStatus === "success") {
+        await getUsers();
+        setName("");
+        setEmail("");
+        setPosition("");
+        document.getElementById("add-user-modal")?.close?.();
+      }
+    } catch (error) {
+      console.error("Error creating verified user:", error);
     }
   };
 
