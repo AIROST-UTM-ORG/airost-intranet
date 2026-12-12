@@ -1,0 +1,68 @@
+.project-snackbar {
+  position: fixed;
+  right: 24px;
+  bottom: 24px;
+  z-index: 1000;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: min(440px, calc(100vw - 32px));
+  padding: 14px 16px;
+  border-radius: 10px;
+  background: #252a34;
+  box-shadow: 0 8px 28px rgba(0, 0, 0, .22);
+  color: #fff;
+  animation: project-snackbar-enter 180ms ease-out;
+}
+
+.project-snackbar--success .project-snackbar__icon {
+  color: #4ade80;
+}
+
+.project-snackbar--error .project-snackbar__icon {
+  color: #f87171;
+}
+
+.project-snackbar__icon {
+  display: grid;
+  width: 22px;
+  height: 22px;
+  flex: 0 0 auto;
+  place-items: center;
+  border: 1px solid currentColor;
+  border-radius: 50%;
+  font-size: 14px;
+  font-weight: 700;
+}
+
+.project-snackbar__message {
+  flex: 1;
+  font-size: 14px;
+  line-height: 1.4;
+}
+
+.project-snackbar button {
+  padding: 0 2px;
+  border: 0;
+  background: transparent;
+  color: #c5c9d1;
+  cursor: pointer;
+  font-size: 22px;
+  line-height: 1;
+}
+
+.project-snackbar button:hover {
+  color: #fff;
+}
+
+@keyframes project-snackbar-enter {
+  from { opacity: 0; transform: translateY(8px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+@media (max-width: 480px) {
+  .project-snackbar {
+    right: 16px;
+    bottom: 16px;
+  }
+}
