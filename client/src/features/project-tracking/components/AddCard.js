@@ -5,9 +5,11 @@ import useFetchUsers from "../../members/hooks/useFetchUsers";
 import Datepicker from "react-tailwindcss-datepicker"; 
 import { useForm } from "react-hook-form";
 import {v4 as uuidv4} from 'uuid'
+import { message } from "antd";
 
 const AddCard = ({ column, cards, setCards, addNewCard }) => {
     const [adding, setAdding] = useState(false);
+    const [messageApi, contextHolder] = message.useMessage();
     const[task_id,setTaskId]=useState(uuidv4())
     const [dueDate, setDueDate] = useState({
         startDate: null,
@@ -44,7 +46,7 @@ const AddCard = ({ column, cards, setCards, addNewCard }) => {
             
             const nextCards = [...cards, newCard];
             setCards(nextCards);
-            addNewCard(nextCards);
+            await addNewCard(nextCards);
             setDueDate({
                 startDate: null,
                 endDate: null,
@@ -55,11 +57,16 @@ const AddCard = ({ column, cards, setCards, addNewCard }) => {
         }
         catch(err){
             console.error("Error adding card: ", err);
+            setCards((currentCards) => currentCards.filter((card) => card.task_id !== task_id));
+            messageApi.error(
+                err.response?.data?.message || "Error occur, please try again."
+            );
         }
       }
     
     return (
         <>
+        {contextHolder}
         {adding ? (
             <motion.form layout onSubmit={handleSubmit(onSubmit)}>
             <div className="w-full rounded border border-violet-400 bg-violet-400/20 p-3 
@@ -109,6 +116,7 @@ const AddCard = ({ column, cards, setCards, addNewCard }) => {
                     </select>
                 <div className="mt-1.5 flex items-center justify-end gap-1.5 col-span-3">
                     <button
+                    type="button"
                     onClick={() => setAdding(false)}
                     className="px-3 py-1.5 text-xs text-neutral-400 transition-colors hover:text-neutral-50"
                     >

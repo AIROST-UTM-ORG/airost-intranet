@@ -21,6 +21,10 @@ export default function CardAsignee({ value, displayValue, onTaskUpdate }) {
           onTaskUpdate("assignee", nextValue || null);
           setIsEditing(false);
         }}
+        onBlur={() => setIsEditing(false)}
+        onKeyDown={(event) => {
+          if (event.key === "Escape") setIsEditing(false);
+        }}
       >
         <option value="">Unassigned</option>
         {users.data?.map((user) => (

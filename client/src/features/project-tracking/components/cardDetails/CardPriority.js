@@ -20,6 +20,10 @@ export default function CardPriority({ value, onTaskUpdate }) {
           onTaskUpdate("priority", nextPriority);
           setIsEditing(false);
         }}
+        onBlur={() => setIsEditing(false)}
+        onKeyDown={(event) => {
+          if (event.key === "Escape") setIsEditing(false);
+        }}
       >
         <option className="bg-neutral-800" value="low">Low</option>
         <option className="bg-neutral-800" value="medium">Medium</option>
