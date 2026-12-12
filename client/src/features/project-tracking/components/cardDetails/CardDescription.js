@@ -10,6 +10,7 @@ export default function CardDescription({ value, onTaskUpdate }) {
   const commit = () => {
     if (committed.current) return;
     committed.current = true;
+    if (details === (value ?? "")) return;
     onTaskUpdate("description", details);
   };
 
