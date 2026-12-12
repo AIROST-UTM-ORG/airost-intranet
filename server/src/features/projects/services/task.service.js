@@ -10,6 +10,7 @@ const { throwConcurrentModification } = require('../utils/concurrentError');
 const { TASK_EDITABLE_FIELDS } = require('../utils/taskFields');
 const { assertUniqueTaskIds, assertStableTransactionVersion, assertCanChangeTask, assertTaskAssignees } = require('../utils/assert');
 const { taskOwner, toStoredTask } = require('../utils/taskHelpers');
+const { isValidObjectId } = require('../../../shared/utils/validators');
 const { decorateBoard } = boardService;
 
 const updateTask = async ({ projectId, tasks }, user) => {
@@ -71,7 +72,7 @@ const migrateLegacyTaskIdentities = async () => {
               changed = true;
               continue;
             }
-            if (Types.ObjectId.isValid(String(value))) {
+            if (isValidObjectId(String(value))) {
               const [user] = await repository.findUsersByIds([new Types.ObjectId(String(value))], session);
               if (user) {
                 if (field === 'assignee' && !memberIds.has(String(user._id))) {
