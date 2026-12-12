@@ -210,9 +210,9 @@ describe("AdminPage - Users Tab & Mobile Responsive Layout", () => {
 
     await waitFor(() => {
       expect(apiClient.get).toHaveBeenCalledTimes(2);
+      expect(modal.close).toHaveBeenCalledTimes(1);
     });
 
-    expect(modal.close).toHaveBeenCalledTimes(1);
     expect(nameInput.value).toBe("");
     expect(emailInput.value).toBe("");
     expect(positionSelect.value).toBe("");
@@ -329,12 +329,104 @@ describe("AdminPage - Users Tab & Mobile Responsive Layout", () => {
 
     await waitFor(() => {
       expect(apiClient.get).toHaveBeenCalledTimes(2);
+      expect(modal.close).toHaveBeenCalledTimes(1);
     });
 
-    expect(modal.close).toHaveBeenCalledTimes(1);
     expect(nameInput.value).toBe("");
     expect(emailInput.value).toBe("");
     expect(positionSelect.value).toBe("");
     expect(await within(mobileList).findByText("Frank Envelope")).toBeInTheDocument();
+  });
+
+  test("waits for user-list refresh to finish before clearing inputs and closing modal", async () => {
+    const newUser = {
+      _id: "u5",
+      name: "Grace Awaited",
+      email: "grace@airost.org",
+      positions: ["member"],
+      photoUrl: "https://example.com/grace.jpg",
+      verified: true,
+    };
+
+    let resolveRefresh;
+    const refreshPromise = new Promise((resolve) => {
+      resolveRefresh = resolve;
+    });
+
+    apiClient.get
+      .mockResolvedValueOnce({ data: sampleUsers })
+      .mockReturnValueOnce(refreshPromise);
+
+    renderAdmin();
+
+    const mobileList = screen.getByTestId("users-mobile-list");
+    expect(await within(mobileList).findByText("Alice Admin")).toBeInTheDocument();
+
+    const modal = document.getElementById("add-user-modal");
+    modal.close = jest.fn();
+
+    const nameInput = screen.getByPlaceholderText("Name");
+    const emailInput = screen.getByPlaceholderText("Email");
+    const positionSelect = screen.getByLabelText("Position");
+
+    fireEvent.change(nameInput, { target: { value: "Grace Awaited" } });
+    fireEvent.change(emailInput, { target: { value: "grace@airost.org" } });
+    fireEvent.change(positionSelect, { target: { value: "member" } });
+
+    fireEvent.submit(document.getElementById("userForm"));
+
+    await waitFor(() => {
+      expect(apiClient.get).toHaveBeenCalledTimes(2);
+    });
+
+    expect(modal.close).not.toHaveBeenCalled();
+    expect(nameInput.value).toBe("Grace Awaited");
+
+    resolveRefresh({ data: [...sampleUsers, newUser] });
+
+    await waitFor(() => {
+      expect(modal.close).toHaveBeenCalledTimes(1);
+    });
+
+    expect(nameInput.value).toBe("");
+    expect(emailInput.value).toBe("");
+    expect(positionSelect.value).toBe("");
+    expect(await within(mobileList).findByText("Grace Awaited")).toBeInTheDocument();
+  });
+
+  test("still clears inputs and closes modal if user-list refresh fails after creation succeeds", async () => {
+    const refreshError = new Error("Refresh failed");
+    const logSpy = jest.spyOn(console, "log").mockImplementation(() => {});
+
+    apiClient.get
+      .mockResolvedValueOnce({ data: sampleUsers })
+      .mockRejectedValueOnce(refreshError);
+
+    renderAdmin();
+
+    const mobileList = screen.getByTestId("users-mobile-list");
+    expect(await within(mobileList).findByText("Alice Admin")).toBeInTheDocument();
+
+    const modal = document.getElementById("add-user-modal");
+    modal.close = jest.fn();
+
+    const nameInput = screen.getByPlaceholderText("Name");
+    const emailInput = screen.getByPlaceholderText("Email");
+    const positionSelect = screen.getByLabelText("Position");
+
+    fireEvent.change(nameInput, { target: { value: "Hank RefreshFail" } });
+    fireEvent.change(emailInput, { target: { value: "hank@airost.org" } });
+    fireEvent.change(positionSelect, { target: { value: "member" } });
+
+    fireEvent.submit(document.getElementById("userForm"));
+
+    await waitFor(() => {
+      expect(modal.close).toHaveBeenCalledTimes(1);
+    });
+
+    expect(logSpy).toHaveBeenCalledWith(refreshError);
+    expect(nameInput.value).toBe("");
+    expect(emailInput.value).toBe("");
+    expect(positionSelect.value).toBe("");
   });
 });

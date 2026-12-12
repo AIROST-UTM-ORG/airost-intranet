@@ -28,9 +28,12 @@ const AdminPage = () => {
   }, []);
 
   const getUsers = async () => {
-    fetchUsers()
-      .then((res) => setUsers(res.data))
-      .catch((err) => console.log(err));
+    try {
+      const res = await fetchUsers();
+      setUsers(res.data);
+    } catch (err) {
+      console.log(err);
+    }
   };
 
   const approveUser = async (user) => {
@@ -61,10 +64,10 @@ const AdminPage = () => {
       });
 
       if ((response?.data?.data ?? response?.data)?.createStatus === "success") {
+        await getUsers();
         setName("");
         setEmail("");
         setPosition("");
-        getUsers();
         document.getElementById("add-user-modal")?.close?.();
       }
     } catch (error) {
