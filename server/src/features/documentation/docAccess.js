@@ -9,10 +9,6 @@ const registerProjectRoleResolver = (resolver) => {
 };
 
 /**
- * Checks whether the given user has platform admin privileges.
- * User roles are stored in the canonical User.positions field.
- */
-/**
  * Checks whether user is the creator of the space.
  */
 const isCreator = (user, space) => {
