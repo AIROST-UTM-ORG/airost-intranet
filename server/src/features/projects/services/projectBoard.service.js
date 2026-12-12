@@ -191,7 +191,7 @@ const refreshProjectBoard = async ({ projectId, tasks }, user) => {
         !changes.updated.length &&
         !changes.deleted.length
       ) {
-        updatedBoard = await decorateBoard(board);
+        updatedBoard = board;
         return;
       }
       updatedBoard = await repository.updateBoardTasks(
@@ -202,7 +202,6 @@ const refreshProjectBoard = async ({ projectId, tasks }, user) => {
       );
       if (!updatedBoard) throwConcurrentModification();
       await recordTaskChanges(changes, projectId, user, session);
-      updatedBoard = await decorateBoard(updatedBoard);
     });
   } finally {
     await session.endSession();
