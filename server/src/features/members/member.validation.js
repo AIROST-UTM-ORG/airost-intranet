@@ -1,11 +1,10 @@
 const AppError = require('../../shared/errors/AppError');
-const { BAD_REQUEST, NOT_FOUND } = require('../../shared/constants/httpStatus');
+const { NOT_FOUND } = require('../../shared/constants/httpStatus');
 const { isValidObjectId } = require('../../shared/utils/validators');
+const invalid = require('../../shared/utils/invalid');
 const { isValidPhotoUrl, normalizeSocialUrl } = require('./member.profile.helpers');
 
 const MAX_DIRECTORY_OFFSET = 1000000;
-
-const invalid = (message, details) => { throw new AppError(BAD_REQUEST, 'VALIDATION_ERROR', message, details); };
 
 const validateGetUsers = (req) => {
   const { search, role, year } = req.query;
@@ -44,7 +43,14 @@ const validateUpdateProfile = (req) => {
   
   const unsupportedFields = entries.map(([key]) => key).filter((key) => !editable.includes(key));
 
-  if (unsupportedFields.length) invalid('Payload contains unsupported fields.', { unsupportedFields });
+  if (unsupportedFields.length) {
+    invalid(
+      'Payload contains unsupported fields.',
+      undefined,
+      undefined,
+      { unsupportedFields },
+    );
+  }
 
   const updates = Object.fromEntries(entries);
 
