@@ -1,7 +1,7 @@
 import React, { useState }from "react";
 import {FiTrash}  from "react-icons/fi";
 import { FaFire } from "react-icons/fa";
-import { Button, message, Space, Modal } from 'antd';
+import { message, Modal } from 'antd';
 import usePBMRefresh from "../hooks/usePBMRefresh";
 import "../../../App.css"
 
@@ -26,7 +26,12 @@ const BurnBarrel = ({ setCards, cards, projectId, user }) => {
         const selectedCard = cards.find((c) => c._id == cardId);
         console.log("selectedCard: ",selectedCard)
         console.log("user: ",user)
-        const isCreator = Boolean(selectedCard?.createdBy && user?.email && selectedCard.createdBy === user.email);
+        const creatorId = user?._id || user?.id;
+        const isCreator = Boolean(
+            selectedCard?.createdBy &&
+            ((creatorId && String(selectedCard.createdBy) === String(creatorId)) ||
+                (user?.email && selectedCard.createdBy === user.email))
+        );
         const isAdmin = Boolean(
             user?.positions?.includes("admin") ||
             (typeof user?.position === "string" && user.position.includes("admin"))

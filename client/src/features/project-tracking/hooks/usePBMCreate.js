@@ -2,15 +2,16 @@ import { useQueryClient, useMutation } from '@tanstack/react-query';
 import apiClient from '../../../shared/api/client';
 
 //update tasks in the project board in MongoDB
-const usePBMCreate = ({projectId, cards}) => {
+const usePBMCreate = ({projectId}) => {
     const queryClient = useQueryClient();
     
-    const updateProjectBoard = async () => {
+    const updateProjectBoard = async (cards) => {
         try {
-          console.log("Sending project board data:", { projectId, cards });
+          const tasks = cards.map(({ assigneeDisplay, createdByDisplay, ...task }) => task);
+          console.log("Sending project board data:", { tasks });
           const response = await apiClient.post('/projects/tracking', {
             projectId:projectId,
-            tasks: cards,
+            tasks,
           });
       
           console.log("Response from server:", response.data);
@@ -24,7 +25,7 @@ const usePBMCreate = ({projectId, cards}) => {
         mutationFn: updateProjectBoard,
         onSuccess: (data) => {
             console.log("Project board create successfully from usePBMCreate.js",data);
-            queryClient.invalidateQueries();
+            queryClient.invalidateQueries({ queryKey: ["projectBoard", projectId] });
            
           },
         onError: (error) => {

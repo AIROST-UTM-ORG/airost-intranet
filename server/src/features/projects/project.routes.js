@@ -15,12 +15,12 @@ const {
 const router = express.Router();
 router.get('/mine', requireAuth, projectController.getMyProjects);
 router.post('/task-identities/migrate', requireAuth, requireAdmin, taskController.migrateLegacyTaskIdentities);
-router.get('/tracking/:uid', validate(validateProjectIdParam('uid')), taskController.getProjectBoard);
+router.get('/tracking/:uid', requireAuth, validate(validateProjectIdParam('uid')), taskController.getProjectBoard);
 router.post('/tracking', requireAuth, validate(validateCreateOrUpdateProjectBoard), taskController.createProjectBoard);
 router.put('/tracking', requireAuth, validate(validateCreateOrUpdateProjectBoard), taskController.refreshProjectBoard);
 router.put('/update', requireAuth, validate(validateUpdateTask), taskController.updateTask);
-router.get('/tasks/:taskId/history', taskController.getTaskHistory);
-router.get('/:projectId/history', validate(validateProjectIdParam('projectId')), taskController.getProjectHistory);
+router.get('/tasks/:taskId/history', requireAuth, taskController.getTaskHistory);
+router.get('/:projectId/history', requireAuth, validate(validateProjectIdParam('projectId')), taskController.getProjectHistory);
 router.get('/', projectController.getProjects);
 router.post('/', requireAuth, requireAdmin, validate(validateCreateProject), projectController.createProject);
 router.put('/:id/setup', requireAuth, requireAdmin, validate(validateUpdateProjectSetup), projectController.updateProjectSetup);

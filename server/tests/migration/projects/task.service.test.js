@@ -38,6 +38,9 @@ const taskService = require('../../../src/features/projects/services/task.servic
 describe('projects task service authorization and history', () => {
   beforeEach(() => {
     jest.resetAllMocks();
+    repository.findProjectByProjectId.mockResolvedValue({
+      _id: new mongoose.Types.ObjectId(),
+    });
     repository.findUsersByIds.mockResolvedValue([]);
     memberRepository.findMemberships.mockResolvedValue([]);
     jest.spyOn(mongoose, 'startSession').mockResolvedValue({
