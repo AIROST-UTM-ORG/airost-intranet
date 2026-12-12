@@ -26,19 +26,19 @@ const Admin = () => {
 
     const getUsers = async () => {
         fetchUsers()
-        .then(users => setUsers(users.data))
+        .then(userList => setUsers(Array.isArray(userList) ? userList : []))
         .catch(err => console.log(err));
     };
 
     const approveUser = async (user) => {
         try {
-            const response = await createVerifiedUser({
+            const result = await createVerifiedUser({
                 name: user.name,
                 email: user.email,
                 position: "member"
             });
             
-            if (response.data.createStatus === "success") {
+            if (result?.createStatus === "success") {
                 // Refresh the user list to show updated status
                 getUsers();
             }
@@ -50,13 +50,13 @@ const Admin = () => {
     const handleSubmit = async (e) => {
         e.preventDefault();
   
-        const response = await createVerifiedUser({
+        const result = await createVerifiedUser({
             name : name,
             email : email,
             position : position,
         });
         
-        if (response.data.createStatus === "success"){
+        if (result?.createStatus === "success"){
             setName("");
             setEmail("");
             setPosition("");
