@@ -1,5 +1,6 @@
 const mongoose = require("mongoose");
 const { TASK_EDITABLE_FIELDS } = require("./taskFields");
+const { isValidObjectId } = require("../../../shared/utils/validators");
 
 const { Types } = mongoose;
 const userIdOf = (user) => user?._id || user?.id;
@@ -13,7 +14,7 @@ const toStoredTask = (submittedTask, existingTask, user) => {
       storedTask[field] =
         field === "assignee" &&
         submittedTask[field] &&
-        Types.ObjectId.isValid(String(submittedTask[field]))
+        isValidObjectId(String(submittedTask[field]))
           ? new Types.ObjectId(String(submittedTask[field]))
           : submittedTask[field];
     } else if (existingTask?.[field] !== undefined) {
