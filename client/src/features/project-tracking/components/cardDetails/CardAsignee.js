@@ -5,7 +5,7 @@ import consts from "../../../../consts/consts";
 import useFetchUsers from "../../../members/hooks/useFetchUsers";
 import { BsPersonCircle } from "react-icons/bs";
 
-export default function CardAsignee({value,id}){
+export default function CardAsignee({value,id,displayValue}){
     const [assigneeValue,setAssigneeValue]=useState(value)
     const [isEditing, setIsEditing] = useState(false);
     const dispatch=useDispatch();
@@ -45,16 +45,16 @@ export default function CardAsignee({value,id}){
                     onKeyDown={handleKeyDown} 
                     
                     >
-                        <option value="no_assignee">{assigneeValue}</option>
+                        <option value="">Unassigned</option>
                         {users.data?.map(user => (
-                        <option key={user.email} value={user.email}>
+                        <option key={user._id} value={user._id}>
                             {user.name}
                         </option>
                         ))}
 
                 </select>
             )
-            : <p className="text-xs text-neutral-400 flex flex-row gap-1 items-center" onClick={()=>setIsEditing(true)}><BsPersonCircle/>{assigneeValue}</p> 
+            : <p className="text-xs text-neutral-400 flex flex-row gap-1 items-center" onClick={()=>setIsEditing(true)}><BsPersonCircle/>{!assigneeValue || assigneeValue === 'no_assignee' ? 'Unassigned' : users.data?.find((user) => user._id === assigneeValue)?.name || (assigneeValue === value ? displayValue : '') || assigneeValue}</p>
         }
         </>
     )

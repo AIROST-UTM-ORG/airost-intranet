@@ -18,8 +18,9 @@ const { connect, clearDatabase, closeDatabase } = require('../setup/mongoSetup')
 const { createApp } = require('../../app');
 const Project = require('../../src/features/projects/models/project.model');
 const ProjectBoard = require('../../src/features/projects/models/projectBoard.model');
+const ProjectMember = require('../../src/features/projects/models/projectMember.model');
 const User = require('../../src/features/members/models/member.model');
-const projectRepository = require('../../src/features/projects/project.repository');
+const projectRepository = require('../../src/features/projects/repository/project.repository');
 
 let app;
 
@@ -60,6 +61,9 @@ const authenticatedAdmin = async () => {
   await agent.post('/test/auth/login').send({ userId: user._id }).expect(200);
   return agent;
 };
+
+const createProjectLead = () =>
+  User.create({ name: 'Project Lead', email: 'project-lead@example.com', positions: ['member'] });
 
 // ── GET /projects ─────────────────────────────────────────────────────────────
 
@@ -107,38 +111,53 @@ describe('GET /projects', () => {
 describe('POST /projects', () => {
   test('rejects a missing or blank title with a validation error', async () => {
     const agent = await authenticatedAdmin();
-    const res = await agent.post('/api/projects').send({ title: '  ' });
+    const lead = await createProjectLead();
+    const res = await agent.post('/api/projects').send({ title: '  ', lead: String(lead._id) });
     expect(res.status).toBe(400);
     expect(res.body.error.code).toBe('VALIDATION_ERROR');
   });
 
+  test('rejects project creation without a lead', async () => {
+    const agent = await authenticatedAdmin();
+    const res = await agent.post('/api/projects').send({ title: 'Project Without Lead' });
+    expect(res.status).toBe(400);
+    expect(res.body.error.code).toBe('VALIDATION_ERROR');
+    expect(await Project.countDocuments()).toBe(0);
+  });
+
   test('creates the first project with projectId=1 and creates an empty board', async () => {
     const agent = await authenticatedAdmin();
+    const lead = await createProjectLead();
     const payload = {
       title: 'First Project',
       description: 'First description',
-      lead: 'Lead Dev',
+      lead: String(lead._id),
     };
 
     const res = await agent.post('/projects').send(payload);
     expect(res.status).toBe(201);
     expect(res.body.projectId).toBe(1);
     expect(res.body.title).toBe('First Project');
+    expect(res.body.lead).toBe('Project Lead');
 
     // Confirm ProjectBoard was also created
     const board = await ProjectBoard.findOne({ projectId: 1 });
     expect(board).not.toBeNull();
     expect(board.tasks).toEqual([]);
+    const savedProject = await Project.findById(res.body._id).lean();
+    expect(savedProject.lead).toBe('project-lead@example.com');
+    expect(await ProjectMember.countDocuments({ projectId: res.body._id, role: 'lead' })).toBe(1);
   });
 
   test('auto-increments projectId when projects already exist', async () => {
     await seedProject({ projectId: 5 });
     const agent = await authenticatedAdmin();
+    const lead = await createProjectLead();
 
     const res = await agent.post('/projects').send({
       title: 'Next Project',
       description: 'Next description',
-      lead: 'Lead Dev 2',
+      lead: String(lead._id),
     });
     expect(res.status).toBe(201);
     expect(res.body.projectId).toBe(6);
@@ -146,15 +165,16 @@ describe('POST /projects', () => {
 
   test('finds the highest project ID only when initializing the counter', async () => {
     const agent = await authenticatedAdmin();
+    const lead = await createProjectLead();
     const findOneSpy = jest.spyOn(Project, 'findOne');
 
     try {
-      const firstRes = await agent.post('/projects').send({ title: 'First Project' });
+      const firstRes = await agent.post('/projects').send({ title: 'First Project', lead: String(lead._id) });
       expect(firstRes.status).toBe(201);
       expect(firstRes.body.projectId).toBe(1);
       expect(findOneSpy).toHaveBeenCalledTimes(1);
 
-      const secondRes = await agent.post('/projects').send({ title: 'Second Project' });
+      const secondRes = await agent.post('/projects').send({ title: 'Second Project', lead: String(lead._id) });
       expect(secondRes.status).toBe(201);
       expect(secondRes.body.projectId).toBe(2);
       expect(findOneSpy).toHaveBeenCalledTimes(1);
@@ -166,10 +186,11 @@ describe('POST /projects', () => {
   test('allocates unique sequential project IDs for concurrent creations', async () => {
     await seedProject({ projectId: 20, title: 'Existing Project' });
     const agent = await authenticatedAdmin();
+    const lead = await createProjectLead();
 
     const responses = await Promise.all([
-      agent.post('/projects').send({ title: 'Concurrent Project A' }),
-      agent.post('/projects').send({ title: 'Concurrent Project B' }),
+      agent.post('/projects').send({ title: 'Concurrent Project A', lead: String(lead._id) }),
+      agent.post('/projects').send({ title: 'Concurrent Project B', lead: String(lead._id) }),
     ]);
 
     expect(responses.map((response) => response.status)).toEqual([201, 201]);
@@ -180,11 +201,12 @@ describe('POST /projects', () => {
   test('rolls back project creation and returns 500 when board creation fails', async () => {
     const createBoardSpy = jest.spyOn(projectRepository, 'createBoard').mockRejectedValueOnce(new Error('Board creation failed'));
     const agent = await authenticatedAdmin();
+    const lead = await createProjectLead();
 
     const payload = {
       title: 'Rollback Project',
       description: 'Test rollback description',
-      lead: 'Lead Dev',
+      lead: String(lead._id),
     };
 
     try {
@@ -233,20 +255,23 @@ describe('DELETE /projects/:id', () => {
 describe('GET /projects/tracking/:uid', () => {
   test('returns the project board for a valid numeric projectId', async () => {
     await seedBoard({ projectId: 5, tasks: [] });
+    const agent = await authenticatedAdmin();
 
-    const res = await request(app).get('/projects/tracking/5');
+    const res = await agent.get('/projects/tracking/5');
     expect(res.status).toBe(200);
     expect(res.body.projectId).toBe(5);
   });
 
   test('returns 404 when board does not exist for numeric projectId', async () => {
-    const res = await request(app).get('/projects/tracking/999');
+    const agent = await authenticatedAdmin();
+    const res = await agent.get('/projects/tracking/999');
     expect(res.status).toBe(404);
     expect(res.body.error.message).toContain('not found');
   });
 
   test('returns 400 for non-numeric uid', async () => {
-    const res = await request(app).get('/projects/tracking/not-a-number');
+    const agent = await authenticatedAdmin();
+    const res = await agent.get('/projects/tracking/not-a-number');
     expect(res.status).toBe(400);
     expect(res.body.error.message).toContain('positive integer');
   });
@@ -272,7 +297,7 @@ describe('POST /projects/tracking', () => {
     const task = {
       title: 'Task 1',
       column: 'Todo',
-      assignee: 'Alice',
+      assignee: null,
       createdBy: 'Alice',
       description: '',
       priority: 'Medium',
@@ -300,7 +325,6 @@ describe('PUT /projects/tracking', () => {
       {
         title: 'Refreshed Task',
         column: 'Done',
-        assignee: 'Bob',
         task_id: 'task-refreshed-1',
       },
     ];
@@ -374,7 +398,8 @@ describe('PUT /projects/update', () => {
 
 describe('GET /projects/tasks/:taskId/history', () => {
   test('returns 200 and an empty array when no history exists', async () => {
-    const res = await request(app).get('/projects/tasks/nonexistent-task/history');
+    const agent = await authenticatedAdmin();
+    const res = await agent.get('/projects/tasks/nonexistent-task/history');
     expect(res.status).toBe(200);
     expect(Array.isArray(res.body)).toBe(true);
   });
@@ -399,7 +424,7 @@ describe('GET /projects/tasks/:taskId/history', () => {
         changedBy: 'Bob',
       });
 
-    const res = await request(app).get('/projects/tasks/task-hist-1/history');
+    const res = await agent.get('/projects/tasks/task-hist-1/history');
     expect(res.status).toBe(200);
     expect(res.body.length).toBeGreaterThan(0);
     expect(res.body[0].taskId).toBe('task-hist-1');
@@ -410,7 +435,8 @@ describe('GET /projects/tasks/:taskId/history', () => {
 
 describe('GET /projects/:projectId/history', () => {
   test('returns 200 and an empty array when no history exists for project', async () => {
-    const res = await request(app).get('/projects/999/history');
+    const agent = await authenticatedAdmin();
+    const res = await agent.get('/projects/999/history');
     expect(res.status).toBe(200);
     expect(Array.isArray(res.body)).toBe(true);
   });
@@ -434,7 +460,7 @@ describe('GET /projects/:projectId/history', () => {
         changedBy: 'Alice',
       });
 
-    const res = await request(app).get('/projects/25/history');
+    const res = await agent.get('/projects/25/history');
     expect(res.status).toBe(200);
     expect(res.body.length).toBeGreaterThan(0);
     expect(res.body[0].projectId).toBe(25);

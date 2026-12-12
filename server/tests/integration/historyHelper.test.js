@@ -11,6 +11,7 @@ const {
   getProjectHistory,
 } = require('../../src/features/projects/services/history.service');
 const TaskHistory = require('../../src/features/projects/models/taskHistory.model');
+const mongoose = require('mongoose');
 
 beforeAll(async () => {
   await connect();
@@ -103,6 +104,30 @@ describe('trackTaskChanges', () => {
 // ── getTaskHistory ────────────────────────────────────────────────────────────
 
 describe('getTaskHistory', () => {
+  test('uses a neutral display for unresolved ObjectIds in assignee history', async () => {
+    const oldAssignee = new mongoose.Types.ObjectId();
+    const newAssignee = new mongoose.Types.ObjectId();
+    await TaskHistory.create({
+      taskId: 'task-unresolved-assignee',
+      projectId: 7,
+      changeType: 'updated',
+      field: 'assignee',
+      oldValue: oldAssignee,
+      newValue: newAssignee,
+      changedBy: String(new mongoose.Types.ObjectId()),
+      changeDescription: `Reassigned from ${oldAssignee} to ${newAssignee}`,
+    });
+
+    const [entry] = await getTaskHistory('task-unresolved-assignee');
+
+    expect(entry.oldValueDisplay).toBe('Unknown user');
+    expect(entry.newValueDisplay).toBe('Unknown user');
+    expect(entry.changedByDisplay).toBe('Unknown user');
+    expect(entry.changeDescriptionDisplay).toBe('Reassigned from Unknown user to Unknown user');
+    expect(entry.changeDescriptionDisplay).not.toContain(String(oldAssignee));
+    expect(entry.changeDescriptionDisplay).not.toContain(String(newAssignee));
+  });
+
   test('returns history entries sorted by timestamp descending', async () => {
     await trackTaskCreation(sampleTask, 1, 'alice');
     const updatedTask = { ...sampleTask, title: 'New Title' };

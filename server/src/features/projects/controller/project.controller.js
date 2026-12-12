@@ -22,4 +22,16 @@ const deleteProject = asyncHandler(async (req, res) => {
   return sendSuccess(res, result);
 });
 
-module.exports = { getProjects, createProject, deleteProject };
+const updateProjectSetup = asyncHandler(async (req, res) => {
+  const project = await projectService.updateProjectSetup(req.sanitizedData.projectId, req.sanitizedData);
+  if (isLegacyProjectRequest(req)) return res.status(200).json(project);
+  return sendSuccess(res, project);
+});
+
+const getMyProjects = asyncHandler(async (req, res) => {
+  const projects = await projectService.getProjectsForUser(req.user._id || req.user.id);
+  if (isLegacyProjectRequest(req)) return res.status(200).json(projects);
+  return sendSuccess(res, projects);
+});
+
+module.exports = { getProjects, createProject, updateProjectSetup, getMyProjects, deleteProject };
