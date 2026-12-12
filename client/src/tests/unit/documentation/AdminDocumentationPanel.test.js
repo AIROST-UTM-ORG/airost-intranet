@@ -457,7 +457,7 @@ describe("Admin Console - Documentation Oversight Panel", () => {
     statCardIds.forEach((cardId) => {
       const card = within(statsGrid).getByTestId(cardId);
       expect(card).toBeInTheDocument();
-      expect(card).toHaveClass("p-3", "sm:p-4", "gap-2", "sm:gap-3");
+      expect(card).toHaveClass("grid", "p-3", "sm:p-4", "gap-x-2", "sm:gap-x-3");
     });
 
     const mobileList = screen.getByTestId("admin-spaces-mobile-list");
