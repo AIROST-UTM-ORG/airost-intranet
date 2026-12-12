@@ -16,11 +16,14 @@ const { Types } = mongoose;
 const userIdOf = (user) => user?._id || user?.id;
 
 const assertCanChangeTask = (task, user) => {
+  const creator = String(task.createdBy || "").toLowerCase();
+  const userIdentifiers = [userIdOf(user), user?.email]
+    .filter(Boolean)
+    .map((value) => String(value).toLowerCase());
+
   if (
     !user ||
-    (!isAdmin(user) &&
-      String(userIdOf(user) || "").toLowerCase() !==
-        String(task.createdBy || "").toLowerCase())
+    (!isAdmin(user) && !userIdentifiers.includes(creator))
   ) {
     throw new AppError(
       FORBIDDEN,
