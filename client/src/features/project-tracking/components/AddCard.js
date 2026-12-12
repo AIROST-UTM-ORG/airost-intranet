@@ -59,7 +59,9 @@ const AddCard = ({ column, cards, setCards, addNewCard }) => {
             console.error("Error adding card: ", err);
             setCards((currentCards) => currentCards.filter((card) => card.task_id !== task_id));
             messageApi.error(
-                err.response?.data?.message || "Error occur, please try again."
+                err.response?.data?.error?.message ||
+                    err.response?.data?.message ||
+                    "Error occur, please try again."
             );
         }
       }
