@@ -1,83 +1,114 @@
-import React from 'react';
-import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
-import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import Projects from '../pages/Projects';
-import apiClient from '../../../shared/api/client';
+import React from "react";
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { render, screen, waitFor } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
+import { MemoryRouter } from "react-router-dom";
+import { AuthContext } from "../../../context/authContext";
+import apiClient from "../../../shared/api/client";
+import Projects from "../pages/Projects";
 
-jest.mock('../../../shared/api/client', () => ({
-  __esModule: true,
-  default: {
-    get: jest.fn(),
-    post: jest.fn(),
-    delete: jest.fn(),
-  },
+jest.mock("../../../shared/api/client", () => ({
+  get: jest.fn(),
+  post: jest.fn(),
+  put: jest.fn(),
+  delete: jest.fn(),
 }));
-jest.mock('../../members/hooks/useFetchUsers', () => () => ({
-  isLoading: false,
-  data: [{ _id: 'lead-1', name: 'Project Lead' }],
-}));
-jest.mock('../hooks/useGetProjects', () => () => ({ data: [] }));
-jest.mock('../components/ProjectList', () => () => <div>Project list</div>);
 
-describe('Projects creation modal', () => {
-  let queryClient;
+const leadId = "64b000000000000000000001";
+const memberId = "64b000000000000000000002";
 
-  beforeEach(() => {
-    queryClient = new QueryClient({
-      defaultOptions: { queries: { retry: false }, mutations: { retry: false } },
-    });
-    jest.clearAllMocks();
-  });
-
-  afterEach(() => queryClient.clear());
-
-  const renderProjects = () => render(
-    <QueryClientProvider client={queryClient}>
-      <Projects />
-    </QueryClientProvider>
+const renderProjects = () => {
+  const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false }, mutations: { retry: false } } });
+  return render(
+    <AuthContext.Provider value={{ user: { positions: ["admin"] } }}>
+      <QueryClientProvider client={queryClient}>
+        <MemoryRouter><Projects /></MemoryRouter>
+      </QueryClientProvider>
+    </AuthContext.Provider>,
   );
+};
 
-  const openAndFillForm = () => {
-    fireEvent.click(screen.getByRole('button', { name: 'Add New Project' }));
-    fireEvent.change(screen.getByPlaceholderText('Airost Intranet'), {
-      target: { value: 'New project' },
-    });
-    fireEvent.change(screen.getByRole('combobox'), {
-      target: { value: 'lead-1' },
-    });
-    fireEvent.click(screen.getByRole('button', { name: 'Submit' }));
-  };
-
-  test('keeps the modal open with an error when creation fails', async () => {
-    apiClient.post.mockRejectedValueOnce({
-      response: { data: { error: { message: 'Project title is already used.' } } },
-    });
-    renderProjects();
-
-    openAndFillForm();
-
-    expect(await screen.findByRole('alert')).toHaveTextContent('Project title is already used.');
-    expect(screen.getByRole('dialog')).toHaveAttribute('open');
-    expect(screen.getByDisplayValue('New project')).toBeInTheDocument();
+describe("Projects create modal", () => {
+  beforeEach(() => {
+    jest.clearAllMocks();
+    apiClient.get.mockImplementation((path) => Promise.resolve({
+      data: path === "/projects" ? [] : [
+        { _id: leadId, name: "Project Lead" },
+        { _id: memberId, name: "Project Member" },
+      ],
+    }));
+    apiClient.post.mockResolvedValue({ data: {} });
+    apiClient.put.mockResolvedValue({ data: {} });
   });
 
-  test('closes the modal and refreshes projects after creation succeeds', async () => {
-    let resolveCreate;
-    apiClient.post.mockReturnValueOnce(new Promise((resolve) => {
-      resolveCreate = resolve;
+  test("creates a project with the selected member and role", async () => {
+    renderProjects();
+    await userEvent.click(await screen.findByRole("button", { name: "Add New Project" }));
+    await userEvent.type(screen.getByPlaceholderText("Airost Intranet"), "New project");
+    await userEvent.selectOptions(screen.getByRole("combobox", { name: "Project lead" }), leadId);
+    await userEvent.selectOptions(screen.getByRole("combobox", { name: "Choose a project member" }), memberId);
+    await userEvent.selectOptions(screen.getByRole("combobox", { name: "New member role" }), "advisor");
+    await userEvent.click(screen.getByRole("button", { name: "Add" }));
+    await userEvent.click(screen.getByRole("button", { name: "Submit" }));
+
+    await waitFor(() => expect(apiClient.post).toHaveBeenCalledWith("/projects", {
+      title: "New project",
+      description: "",
+      lead: leadId,
+      members: [{ userId: memberId, role: "advisor" }],
     }));
-    const invalidateQueries = jest.spyOn(queryClient, 'invalidateQueries');
+    expect(await screen.findByRole("status")).toHaveTextContent("Project created successfully.");
+  });
+
+  test("opens the edit setup modal on the Projects page and saves project changes", async () => {
+    const project = {
+      projectId: 7,
+      title: "Existing project",
+      description: "Existing description",
+      leadId,
+      members: [
+        { userId: leadId, role: "lead" },
+        { userId: memberId, role: "advisor" },
+      ],
+    };
+    apiClient.get.mockImplementation((path) => Promise.resolve({
+      data: path === "/projects" ? [project] : [
+        { _id: leadId, name: "Project Lead" },
+        { _id: memberId, name: "Project Member" },
+      ],
+    }));
     renderProjects();
 
-    openAndFillForm();
-    expect(screen.getByRole('dialog')).toHaveAttribute('open');
-    await waitFor(() => expect(apiClient.post).toHaveBeenCalledTimes(1));
+    await userEvent.click(await screen.findByRole("button", { name: "Edit" }));
+    expect(screen.getByRole("heading", { name: "Edit project setup" })).toBeInTheDocument();
+    expect(screen.getByRole("heading", { name: "Projects" })).toBeInTheDocument();
+    expect(screen.getByDisplayValue("Existing project")).toBeInTheDocument();
+    expect(screen.getByRole("combobox", { name: "Role for Project Member" })).toHaveValue("advisor");
 
-    await act(async () => {
-      resolveCreate({ data: { success: true } });
-    });
+    const projectName = screen.getByDisplayValue("Existing project");
+    await userEvent.clear(projectName);
+    await userEvent.type(projectName, "Updated project");
+    await userEvent.click(screen.getByRole("button", { name: "Save changes" }));
 
-    await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
-    expect(invalidateQueries).toHaveBeenCalledWith({ queryKey: ['projects'] });
+    await waitFor(() => expect(apiClient.put).toHaveBeenCalledWith("/projects/7/setup", {
+      title: "Updated project",
+      description: "Existing description",
+      lead: leadId,
+      members: [{ userId: memberId, role: "advisor" }],
+    }));
+    expect(await screen.findByRole("status")).toHaveTextContent("Project setup updated successfully.");
+    expect(await screen.findByRole("heading", { name: "Projects" })).toBeInTheDocument();
+  });
+
+  test("shows a snackbar when project creation fails", async () => {
+    apiClient.post.mockRejectedValueOnce({ response: { data: { error: { message: "Project title is already in use." } } } });
+    renderProjects();
+    await userEvent.click(await screen.findByRole("button", { name: "Add New Project" }));
+    await userEvent.type(screen.getByPlaceholderText("Airost Intranet"), "Duplicate project");
+    await userEvent.selectOptions(screen.getByRole("combobox", { name: "Project lead" }), leadId);
+    await userEvent.click(screen.getByRole("button", { name: "Submit" }));
+
+    expect(await screen.findByRole("alert")).toHaveTextContent("Project title is already in use.");
+    expect(screen.getByRole("heading", { name: "Add New Project" })).toBeInTheDocument();
   });
 });
