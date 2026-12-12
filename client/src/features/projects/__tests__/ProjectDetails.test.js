@@ -1,0 +1,99 @@
+import React from "react";
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { render, screen, waitFor } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
+import { MemoryRouter, Route, Routes } from "react-router-dom";
+import { AuthContext } from "../../../context/authContext";
+import apiClient from "../../../shared/api/client";
+import ProjectDetails from "../pages/ProjectDetails";
+
+jest.mock("features/documentation", () => ({
+  ProjectDocumentationLink: () => <a href="/docs">Open handbook</a>,
+}));
+
+jest.mock("../../../shared/api/client", () => ({
+  get: jest.fn(),
+  put: jest.fn(),
+}));
+
+const leadId = "64b000000000000000000001";
+const advisorId = "64b000000000000000000002";
+const memberId = "64b000000000000000000003";
+const project = {
+  _id: "64b000000000000000000010",
+  projectId: 1,
+  title: "Alpha Project",
+  description: "Current description",
+  leadId,
+  lead: "Lead Name",
+  members: [
+    { userId: leadId, role: "lead", user: { name: "Lead Name" } },
+    { userId: advisorId, role: "advisor", user: { name: "Advisor Name" } },
+  ],
+};
+const users = [
+  { _id: leadId, name: "Lead Name" },
+  { _id: advisorId, name: "Advisor Name" },
+  { _id: memberId, name: "New Member" },
+];
+let activeProject = project;
+
+const renderDetails = (positions) => {
+  const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false }, mutations: { retry: false } } });
+  return render(
+    <AuthContext.Provider value={{ user: { positions } }}>
+      <QueryClientProvider client={queryClient}>
+        <MemoryRouter initialEntries={["/projects/1"]}>
+          <Routes>
+            <Route path="/projects/:id" element={<ProjectDetails />} />
+            <Route path="/projects" element={<h1>Projects list</h1>} />
+          </Routes>
+        </MemoryRouter>
+      </QueryClientProvider>
+    </AuthContext.Provider>,
+  );
+};
+
+describe("ProjectDetails setup editor", () => {
+  beforeEach(() => {
+    jest.clearAllMocks();
+    activeProject = project;
+    apiClient.get.mockImplementation((path) => Promise.resolve({ data: path === "/projects" ? [activeProject] : users }));
+    apiClient.put.mockImplementation((path, payload) => {
+      activeProject = { ...activeProject, ...payload };
+      return Promise.resolve({ data: activeProject });
+    });
+  });
+
+  test("admin can edit setup and save member roles through the setup API", async () => {
+    renderDetails([" Admin "]);
+
+    await userEvent.click(await screen.findByRole("button", { name: "Edit project" }));
+    const name = screen.getByLabelText("Project name");
+    await userEvent.clear(name);
+    await userEvent.type(name, "Updated Alpha");
+    await userEvent.click(screen.getByRole("button", { name: "Save changes" }));
+
+    await waitFor(() => expect(apiClient.put).toHaveBeenCalledWith("/projects/1/setup", {
+      title: "Updated Alpha",
+      description: "Current description",
+      lead: leadId,
+      members: [{ userId: advisorId, role: "advisor" }],
+    }));
+    expect(await screen.findByRole("status")).toHaveTextContent("Project setup updated successfully.");
+    expect(await screen.findByRole("heading", { name: "Updated Alpha" })).toBeInTheDocument();
+  });
+
+  test("does not expose the editing interface to non-admin users", async () => {
+    renderDetails(["member"]);
+    expect(await screen.findByRole("heading", { name: "Alpha Project" })).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Edit project" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+  });
+
+  test("Back to Projects returns to the projects list", async () => {
+    renderDetails(["member"]);
+    await userEvent.click(await screen.findByRole("button", { name: /back to projects/i }));
+    expect(screen.getByRole("heading", { name: "Projects list" })).toBeInTheDocument();
+  });
+});
