@@ -1,10 +1,12 @@
 import React from "react";
 import "@testing-library/jest-dom";
 import { render, screen, fireEvent } from "@testing-library/react";
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { MemoryRouter, Routes, Route } from "react-router-dom";
 import { ProjectDocumentationLink, DocumentationPage as Documentation } from "../../../features/documentation";
 import ProjectDetails from "../../../features/projects/pages/ProjectDetails";
 import { AuthContext } from "../../../context/authContext";
+import apiClient from "../../../shared/api/client";
 import * as spaceApi from "../../../features/documentation/spaces/api/spaceApi";
 import { resetMockData } from "../../../features/documentation/shared/api/mockData";
 
@@ -24,10 +26,13 @@ jest.mock("../../../shared/api/client", () => {
 });
 
 const renderWithAuth = (ui, user = null, initialEntries = ["/"]) => {
+  const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } });
   return render(
-    <AuthContext.Provider value={{ user, loading: false }}>
-      <MemoryRouter initialEntries={initialEntries}>{ui}</MemoryRouter>
-    </AuthContext.Provider>
+    <QueryClientProvider client={queryClient}>
+      <AuthContext.Provider value={{ user, loading: false }}>
+        <MemoryRouter initialEntries={initialEntries}>{ui}</MemoryRouter>
+      </AuthContext.Provider>
+    </QueryClientProvider>
   );
 };
 
@@ -313,6 +318,11 @@ describe("ProjectDetails Integration", () => {
       name: "Admin User",
       positions: ["admin"],
     };
+    apiClient.get.mockImplementation((path) => Promise.resolve({
+      data: path === "/projects"
+        ? { data: [{ projectId: 1, title: "Airost Intranet", description: "Problem Statement" }] }
+        : { data: [] },
+    }));
 
     renderWithAuth(
       <Routes>
@@ -323,8 +333,8 @@ describe("ProjectDetails Integration", () => {
     );
 
     // Title and content still render properly
-    expect(screen.getByText("Airost Intranet")).toBeInTheDocument();
-    expect(screen.getByText("Problem Statement")).toBeInTheDocument();
+    expect(await screen.findByText("Airost Intranet")).toBeInTheDocument();
+    expect(await screen.findByText("Problem Statement")).toBeInTheDocument();
     expect(screen.getByText("Resources")).toBeInTheDocument();
 
     // Verify dynamic documentation link is present
