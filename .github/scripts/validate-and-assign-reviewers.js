@@ -13,6 +13,8 @@
  *    strictly excluding the PR author and external commenters/bots, with fair randomized selection.
  */
 
+const fs = require('fs');
+
 const githubToken = process.env.GITHUB_TOKEN || process.env.GH_TOKEN;
 const projectToken = process.env.PROJECT_AUTOMATION_TOKEN;
 const projectId = process.env.PROJECT_ID || 'PVT_kwDOE_DQyc4BoRy3'; // AIROST Intranet (Project #6)
@@ -224,13 +226,37 @@ async function updateProjectApprovals(prId, approvalOption) {
   }
 }
 
-async function assignReviewers(pr, requiredApprovals, labels) {
+async function assignReviewers(pr, requiredApprovals, labels = [], options = {}) {
+  if (!Array.isArray(labels) && typeof labels === 'object' && labels !== null) {
+    options = labels;
+    labels = [];
+  }
+
+  const targetOwner = options.owner || owner || process.env.REPO_OWNER || process.env.GITHUB_REPOSITORY_OWNER;
+  const targetRepo = options.repo || repo || (process.env.GITHUB_REPOSITORY ? process.env.GITHUB_REPOSITORY.split('/')[1] : null);
+  const targetPrNumber = options.prNumber !== undefined ? options.prNumber : prNumber;
+  const targetToken = options.token || githubToken;
+  const reqFn = options.requestFn || request;
+
+  let action = options.action || process.env.GITHUB_EVENT_ACTION;
+  if (!action && process.env.GITHUB_EVENT_PATH) {
+    try {
+      if (fs.existsSync(process.env.GITHUB_EVENT_PATH)) {
+        const eventPayload = JSON.parse(fs.readFileSync(process.env.GITHUB_EVENT_PATH, 'utf8'));
+        action = eventPayload.action;
+      }
+    } catch (err) {
+      // ignore
+    }
+  }
+
   const authorLogin = pr.author?.login || '';
 
   const eligibleReviewers = MAINTAINER_POOL.filter(
     m => m.toLowerCase() !== authorLogin.toLowerCase()
   );
   const eligibleSet = new Set(eligibleReviewers.map(m => m.toLowerCase()));
+  const canonicalMap = new Map(MAINTAINER_POOL.map(m => [m.toLowerCase(), m]));
 
   // 1. Pending requested reviewers
   const pendingReviewers = new Set(
@@ -261,22 +287,56 @@ async function assignReviewers(pr, requiredApprovals, labels) {
       .map(([login]) => login)
   );
 
-  // Active coverage includes pending review requests and approved maintainers
-  const activeCoverage = new Set([...pendingReviewers, ...approvedReviewers]);
+  // 4. Maintainers whose latest opinionated review is CHANGES_REQUESTED
+  const changesRequestedReviewers = new Set(
+    Array.from(latestReviewState.entries())
+      .filter(([_, state]) => state === 'CHANGES_REQUESTED')
+      .map(([login]) => login)
+  );
+
+  // Active coverage includes pending review requests, approved maintainers, and changes requested maintainers
+  const activeCoverage = new Set([
+    ...pendingReviewers,
+    ...approvedReviewers,
+    ...changesRequestedReviewers
+  ]);
   const neededCount = Math.max(0, requiredApprovals - activeCoverage.size);
 
   console.log(`Eligible maintainer pool (excluding author @${authorLogin}): ${eligibleReviewers.join(', ')}`);
   console.log(`Approved reviewers: ${Array.from(approvedReviewers).join(', ') || 'none'}`);
+  console.log(`Changes requested reviewers: ${Array.from(changesRequestedReviewers).join(', ') || 'none'}`);
   console.log(`Pending requested reviewers: ${Array.from(pendingReviewers).join(', ') || 'none'}`);
   console.log(`Active review coverage: ${Array.from(activeCoverage).join(', ') || 'none'}. Needed: ${neededCount}`);
 
+  let reRequested = [];
+  if (action === 'synchronize' && !pr.isDraft) {
+    const toReRequest = Array.from(changesRequestedReviewers)
+      .filter(login => !pendingReviewers.has(login))
+      .map(login => canonicalMap.get(login) || login);
+
+    if (toReRequest.length > 0) {
+      console.log(`Re-requesting reviews from maintainers with CHANGES_REQUESTED on synchronize: ${toReRequest.join(', ')}...`);
+      try {
+        await reqFn(`https://api.github.com/repos/${targetOwner}/${targetRepo}/pulls/${targetPrNumber}/requested_reviewers`, {
+          method: 'POST',
+          body: JSON.stringify({ reviewers: toReRequest })
+        }, targetToken);
+        console.log(`✓ Successfully re-requested reviews from: ${toReRequest.join(', ')}.`);
+        reRequested = toReRequest;
+      } catch (err) {
+        console.warn(`::warning::Could not re-request reviewers: ${err.message}`);
+      }
+    }
+  }
+
+  const unassignedCandidates = eligibleReviewers.filter(
+    cand => !activeCoverage.has(cand.toLowerCase())
+  );
+  let assigned = [];
   if (neededCount > 0 && !pr.isDraft) {
-    const unassignedCandidates = eligibleReviewers.filter(
-      cand => !activeCoverage.has(cand.toLowerCase())
-    );
     const shuffledCandidates = shuffle(unassignedCandidates);
 
-    const isBackendOrInfra = requiredApprovals === 2 || labels.some(l => ['module:infra', 'module:auth', 'module:refactor', 'phase:3-architecture'].includes(l));
+    const isBackendOrInfra = requiredApprovals === 2 || (labels || []).some(l => ['module:infra', 'module:auth', 'module:refactor', 'phase:3-architecture'].includes(l));
     const domainSpecialists = isBackendOrInfra
       ? ['gan0117', 'leehom22', 'hoezhiwan']
       : ['zping-926', 'leehom22'];
@@ -291,16 +351,28 @@ async function assignReviewers(pr, requiredApprovals, labels) {
     if (toAssign.length > 0) {
       console.log(`Requesting reviews from: ${toAssign.join(', ')}...`);
       try {
-        await request(`https://api.github.com/repos/${owner}/${repo}/pulls/${prNumber}/requested_reviewers`, {
+        await reqFn(`https://api.github.com/repos/${targetOwner}/${targetRepo}/pulls/${targetPrNumber}/requested_reviewers`, {
           method: 'POST',
           body: JSON.stringify({ reviewers: toAssign })
-        }, githubToken);
+        }, targetToken);
         console.log(`✓ Successfully assigned reviewers: ${toAssign.join(', ')}.`);
+        assigned = toAssign;
       } catch (err) {
         console.warn(`::warning::Could not assign reviewers: ${err.message}`);
       }
     }
   }
+
+  return {
+    activeCoverage: Array.from(activeCoverage),
+    approvedReviewers: Array.from(approvedReviewers),
+    changesRequestedReviewers: Array.from(changesRequestedReviewers),
+    pendingReviewers: Array.from(pendingReviewers),
+    neededCount,
+    assigned,
+    reRequested,
+    unassignedCandidates
+  };
 }
 
 async function run() {
@@ -393,7 +465,18 @@ async function run() {
   await updateProjectApprovals(pr.id, approvalOption);
 
   // 5. Automatic Reviewer Assignment
-  await assignReviewers(pr, requiredApprovals, labels);
+  let eventAction = process.env.GITHUB_EVENT_ACTION;
+  if (!eventAction && process.env.GITHUB_EVENT_PATH) {
+    try {
+      if (fs.existsSync(process.env.GITHUB_EVENT_PATH)) {
+        const eventPayload = JSON.parse(fs.readFileSync(process.env.GITHUB_EVENT_PATH, 'utf8'));
+        eventAction = eventPayload.action;
+      }
+    } catch (e) {
+      // ignore
+    }
+  }
+  await assignReviewers(pr, requiredApprovals, labels, { action: eventAction });
 
   console.log('PR quality verification and reviewer assignment complete.');
 }
@@ -418,6 +501,7 @@ if (require.main === module) {
 module.exports = {
   evaluateRisk,
   validatePrTemplate,
+  assignReviewers,
   APPROVAL_OPTIONS,
   MAINTAINER_POOL
 };

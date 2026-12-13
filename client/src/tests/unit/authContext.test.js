@@ -77,6 +77,27 @@ describe('AuthProvider & AuthContext', () => {
     expect(resetAuthUnauthorizedLock).toHaveBeenCalledTimes(1);
   });
 
+  test('sets user from the { data: { user } } response envelope', async () => {
+    apiClient.get.mockResolvedValueOnce({
+      data: {
+        success: true,
+        data: { user: { name: 'Bob', email: 'bob@example.com' } },
+      },
+    });
+
+    render(
+      <AuthProvider>
+        <TestConsumer />
+      </AuthProvider>
+    );
+
+    await waitFor(() => {
+      expect(screen.getByTestId('user-status')).toHaveTextContent('User: Bob');
+    });
+
+    expect(resetAuthUnauthorizedLock).toHaveBeenCalledTimes(1);
+  });
+
   test('clears user without resetting lock when /auth/login/success returns 401 unauthorized', async () => {
     const err = new Error('User not authenticated');
     err.status = 401;

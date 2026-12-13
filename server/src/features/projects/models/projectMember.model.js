@@ -24,5 +24,6 @@ const projectMemberSchema = new mongoose.Schema({
 
 projectMemberSchema.index({ projectId: 1, userId: 1 }, { unique: true });
 projectMemberSchema.index({ userId: 1 });
+projectMemberSchema.index({ projectId: 1 }, { unique: true, partialFilterExpression: { role: 'lead' } });
 
 module.exports = mongoose.models.ProjectMember || mongoose.model('ProjectMember', projectMemberSchema);
