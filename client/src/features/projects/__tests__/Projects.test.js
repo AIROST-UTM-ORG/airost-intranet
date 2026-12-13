@@ -1,6 +1,6 @@
 import React from "react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { act, render, screen, waitFor } from "@testing-library/react";
+import { act, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { MemoryRouter } from "react-router-dom";
 import { AuthContext } from "../../../context/authContext";
@@ -99,6 +99,78 @@ describe("Projects create modal", () => {
     }));
     expect(await screen.findByText("Project setup updated successfully.")).toBeInTheDocument();
     expect(await screen.findByRole("heading", { name: "Projects" })).toBeInTheDocument();
+  });
+
+  test("shows the task count for selected members assigned to project tasks", async () => {
+    const project = {
+      projectId: 7,
+      title: "Existing project",
+      leadId,
+      members: [
+        { userId: leadId, role: "lead" },
+        { userId: memberId, role: "member" },
+      ],
+    };
+    apiClient.get.mockImplementation((path) => {
+      if (path === "/projects") return Promise.resolve({ data: [project] });
+      if (path === "/projects/tracking/7") {
+        return Promise.resolve({
+          data: {
+            tasks: [
+              { task_id: "task-1", assignee: memberId },
+              { task_id: "task-2", assignee: memberId },
+              { task_id: "task-3", assignee: leadId },
+              { task_id: "task-4", assignee: null },
+            ],
+          },
+        });
+      }
+      return Promise.resolve({ data: [
+        { _id: leadId, name: "Project Lead" },
+        { _id: memberId, name: "Project Member" },
+      ] });
+    });
+    renderProjects();
+
+    await userEvent.click(await screen.findByRole("button", { name: "Edit" }));
+
+    expect(await screen.findByRole("status", { name: "Assigned to 2 tasks" })).toHaveTextContent("2 tasks");
+    expect(screen.getByRole("combobox", { name: "Role for Project Member" })).toHaveValue("member");
+  });
+
+  test("shows assigned-member removal errors in the edit modal as well as a toast", async () => {
+    const project = {
+      projectId: 7,
+      title: "Existing project",
+      leadId,
+      members: [
+        { userId: leadId, role: "lead" },
+        { userId: memberId, role: "member" },
+      ],
+    };
+    const errorMessage = "Reassign or unassign this member’s tasks before removing them from the project.";
+    apiClient.get.mockImplementation((path) => {
+      if (path === "/projects") return Promise.resolve({ data: [project] });
+      if (path === "/projects/tracking/7") {
+        return Promise.resolve({ data: { tasks: [{ task_id: "task-1", assignee: memberId }] } });
+      }
+      return Promise.resolve({ data: [
+        { _id: leadId, name: "Project Lead" },
+        { _id: memberId, name: "Project Member" },
+      ] });
+    });
+    apiClient.put.mockRejectedValueOnce({
+      response: { data: { error: { message: errorMessage } } },
+    });
+    renderProjects();
+
+    await userEvent.click(await screen.findByRole("button", { name: "Edit" }));
+    await userEvent.click(await screen.findByRole("button", { name: "Remove Project Member" }));
+    await userEvent.click(screen.getByRole("button", { name: "Save changes" }));
+
+    const dialog = screen.getByRole("dialog");
+    expect(await within(dialog).findByRole("alert")).toHaveTextContent(errorMessage);
+    await waitFor(() => expect(screen.getAllByText(errorMessage)).toHaveLength(2));
   });
 
   test("shows an error message when project creation fails", async () => {

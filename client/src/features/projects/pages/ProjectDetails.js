@@ -39,11 +39,19 @@ const ProjectDetails = () => {
       messageApi.success("Project setup updated successfully.");
       setIsEditOpen(false);
     },
-    onError: (error) => messageApi.error(errorMessage(error)),
+    onError: (error) => {
+       messageApi.error(errorMessage(error));
+    },
   });
 
   const openEditor = () => {
+    updateMutation.reset();
     setIsEditOpen(true);
+  };
+
+  const closeEditor = () => {
+    updateMutation.reset();
+    setIsEditOpen(false);
   };
 
   if (projectsQuery.isLoading) return <main className="px-5 pb-5"><p role="status">Loading project...</p></main>;
@@ -104,8 +112,9 @@ const ProjectDetails = () => {
           project={project}
           users={usersQuery}
           isSaving={updateMutation.isPending}
-          onClose={() => setIsEditOpen(false)}
+          onClose={closeEditor}
           onSubmit={(payload) => updateMutation.mutate({ ...payload, title: payload.title.trim() })}
+          submitError={updateMutation.isError ? errorMessage(updateMutation.error) : ""}
           titleLabel="Project name"
           titleRequiredMessage="Project name is required."
           titleMaxLength={120}
