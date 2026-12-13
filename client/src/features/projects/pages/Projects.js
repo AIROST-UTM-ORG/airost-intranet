@@ -2,11 +2,11 @@ import React, { useState } from 'react';
 import ProjectList from '../components/ProjectList';
 import { useForm } from "react-hook-form";
 import { useMutation, useQueryClient } from '@tanstack/react-query';
+import { message } from 'antd';
 import useFetchUsers from "../../members/hooks/useFetchUsers";
 import useGetProjects from '../hooks/useGetProjects';
 import apiClient from '../../../shared/api/client';
 import Modal from '../../../shared/components/Dialog/Modal';
-import ProjectSnackbar from '../components/ProjectSnackbar';
 
 function Projects() {
   const [isCreateModalOpen, setIsCreateModalOpen] = useState(false);
@@ -14,7 +14,7 @@ function Projects() {
   const [selectedMembers, setSelectedMembers] = useState([]);
   const [newMemberId, setNewMemberId] = useState("");
   const [newMemberRole, setNewMemberRole] = useState("member");
-  const [notification, setNotification] = useState(null);
+  const [messageApi, contextHolder] = message.useMessage();
   const projects = useGetProjects();
   const queryClient = useQueryClient();
   const {
@@ -50,17 +50,11 @@ function Projects() {
         mutationFn: saveProject,
         onSuccess: () => {
           queryClient.invalidateQueries(['projects']);
-          setNotification({
-            type: "success",
-            message: editingProject ? "Project setup updated successfully." : "Project created successfully.",
-          });
+          messageApi.success(editingProject ? "Project setup updated successfully." : "Project created successfully.");
           handleCloseModal();
         },
         onError: (error) => {
-          setNotification({
-            type: "error",
-            message: error.response?.data?.error?.message || error.message || "Failed to save project. Please try again.",
-          });
+          messageApi.error(error.response?.data?.error?.message || error.message || "Failed to save project. Please try again.");
         },
     });
 
@@ -78,7 +72,6 @@ function Projects() {
   const handleOpenModal = () => {
     setEditingProject(null);
     setSelectedMembers([]);
-    setNotification(null);
     reset({ title: "", description: "", lead: "" });
     setIsCreateModalOpen(true);
   };
@@ -91,7 +84,6 @@ function Projects() {
       .map(({ userId, role }) => ({ userId: String(userId), role })));
     setNewMemberId("");
     setNewMemberRole("member");
-    setNotification(null);
     reset({
       title: project.title || "",
       description: project.description || "",
@@ -110,7 +102,6 @@ function Projects() {
   };
 
   const onSubmit = (data) => {
-    setNotification(null);
     saveProjectMutation.mutate({ ...data, members: selectedMembers });
   };
 
@@ -139,6 +130,7 @@ function Projects() {
 
   return (
     <div className='p-5'>
+      {contextHolder}
       <div className='flex flex-row flex-wrap justify-between items-center gap-3 w-full lg:w-10/12'>
         <h1 className='text-[40px] text-[#FF7B7B]'>Projects</h1>
         <button className="btn btn-primary" onClick={handleOpenModal}>Add New Project</button>
@@ -242,8 +234,6 @@ function Projects() {
           </div>
         </form>
       </Modal>
-
-      <ProjectSnackbar notification={notification} onDismiss={() => setNotification(null)} />
 
     </div>
   );
