@@ -1,12 +1,12 @@
 import { useMemo, useState } from "react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useNavigate, useParams } from "react-router-dom";
+import { message } from "antd";
 import { ProjectDocumentationLink } from "features/documentation";
 import useAuth from "../../../hooks/useAuth";
 import useFetchUsers from "../../members/hooks/useFetchUsers";
 import apiClient from "../../../shared/api/client";
 import Modal from "../../../shared/components/Dialog/Modal";
-import ProjectSnackbar from "../components/ProjectSnackbar";
 import useGetProjects from "../hooks/useGetProjects";
 
 const roles = ["advisor", "member"];
@@ -24,9 +24,9 @@ const ProjectDetails = () => {
   const projectsQuery = useGetProjects();
   const usersQuery = useFetchUsers();
   const queryClient = useQueryClient();
+  const [messageApi, contextHolder] = message.useMessage();
   const [isEditOpen, setIsEditOpen] = useState(false);
   const [formError, setFormError] = useState("");
-  const [notification, setNotification] = useState(null);
   const [title, setTitle] = useState("");
   const [description, setDescription] = useState("");
   const [lead, setLead] = useState("");
@@ -45,10 +45,10 @@ const ProjectDetails = () => {
     onSuccess: async () => {
       await queryClient.invalidateQueries({ queryKey: ["projects"] });
       await queryClient.invalidateQueries({ queryKey: ["project", id] });
-      setNotification({ type: "success", message: "Project setup updated successfully." });
+      messageApi.success("Project setup updated successfully.");
       setIsEditOpen(false);
     },
-    onError: (error) => setNotification({ type: "error", message: errorMessage(error) }),
+    onError: (error) => messageApi.error(errorMessage(error)),
   });
 
   const openEditor = () => {
@@ -60,7 +60,6 @@ const ProjectDetails = () => {
       .filter((member) => member.role !== "lead")
       .map(({ userId, role }) => ({ userId: String(userId), role })));
     setFormError("");
-    setNotification(null);
     setIsEditOpen(true);
   };
 
@@ -102,6 +101,7 @@ const ProjectDetails = () => {
   const leadName = currentLead?.user?.name || project.lead || "Not assigned";
   return (
     <main className="px-5 pb-5">
+      {contextHolder}
       <button
         type="button"
         onClick={() => navigate("/projects")}
@@ -193,7 +193,6 @@ const ProjectDetails = () => {
           </div>
         </form>
       </Modal>
-      <ProjectSnackbar notification={notification} onDismiss={() => setNotification(null)} />
     </main>
   );
 };

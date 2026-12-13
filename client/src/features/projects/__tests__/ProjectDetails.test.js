@@ -80,7 +80,7 @@ describe("ProjectDetails setup editor", () => {
       lead: leadId,
       members: [{ userId: advisorId, role: "advisor" }],
     }));
-    expect(await screen.findByRole("status")).toHaveTextContent("Project setup updated successfully.");
+    expect(await screen.findByText("Project setup updated successfully.")).toBeInTheDocument();
     expect(await screen.findByRole("heading", { name: "Updated Alpha" })).toBeInTheDocument();
   });
 
