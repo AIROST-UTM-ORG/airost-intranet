@@ -45,6 +45,7 @@ describe("Projects create modal", () => {
     renderProjects();
     await userEvent.click(await screen.findByRole("button", { name: "Add New Project" }));
     await userEvent.type(screen.getByPlaceholderText("Airost Intranet"), "New project");
+    await userEvent.type(screen.getByPlaceholderText("Describe your project"), "A shared project workspace.");
     await userEvent.selectOptions(screen.getByRole("combobox", { name: "Project lead" }), leadId);
     await userEvent.selectOptions(screen.getByRole("combobox", { name: "Choose a project member" }), memberId);
     await userEvent.selectOptions(screen.getByRole("combobox", { name: "New member role" }), "advisor");
@@ -53,7 +54,7 @@ describe("Projects create modal", () => {
 
     await waitFor(() => expect(apiClient.post).toHaveBeenCalledWith("/projects", {
       title: "New project",
-      description: "",
+      description: "A shared project workspace.",
       lead: leadId,
       members: [{ userId: memberId, role: "advisor" }],
     }));
@@ -111,4 +112,5 @@ describe("Projects create modal", () => {
     expect(await screen.findByText("Project title is already in use.")).toBeInTheDocument();
     expect(screen.getByRole("heading", { name: "Add New Project" })).toBeInTheDocument();
   });
+
 });
