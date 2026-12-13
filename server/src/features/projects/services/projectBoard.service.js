@@ -1,5 +1,4 @@
 const repository = require("../repository/project.repository");
-const memberRepository = require("../repository/projectMember.repository");
 const history = require("./history.service");
 const mongoose = require("mongoose");
 const AppError = require("../../../shared/errors/AppError");
