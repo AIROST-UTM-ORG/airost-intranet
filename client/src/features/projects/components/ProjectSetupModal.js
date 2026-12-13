@@ -4,7 +4,7 @@ import Modal from "../../../shared/components/Dialog/Modal";
 
 const ProjectSetupModal = ({ project, users, isSaving, onClose, onSubmit }) => {
   const leadMembership = project?.members?.find((member) => member.role === "lead");
-  const { register, handleSubmit, watch } = useForm({
+  const { register, handleSubmit, watch, formState: { errors } } = useForm({
     defaultValues: {
       title: project?.title || "",
       description: project?.description || "",
@@ -20,7 +20,7 @@ const ProjectSetupModal = ({ project, users, isSaving, onClose, onSubmit }) => {
   const [newMemberRole, setNewMemberRole] = useState("member");
   const availableUsers = Array.isArray(users.data) ? users.data : users.data?.data || [];
   const projectLeadId = watch("lead");
-  const leadField = register("lead", { required: true });
+  const leadField = register("lead", { required: "Select a project lead." });
 
   const addProjectMember = () => {
     if (!newMemberId || selectedMembers.some(({ userId }) => userId === newMemberId)) return;
@@ -49,12 +49,29 @@ const ProjectSetupModal = ({ project, users, isSaving, onClose, onSubmit }) => {
       closeOnEsc={!isSaving}
       title={project ? "Edit project setup" : "Add New Project"}
     >
-      <form action="POST" onSubmit={handleSubmit((data) => onSubmit({ ...data, members: selectedMembers }))} className="mt-5">
+      <form
+        action="POST"
+        noValidate
+        onSubmit={handleSubmit((data) => onSubmit({ ...data, members: selectedMembers }))}
+        className="mt-5"
+      >
         <div className="flex flex-col gap-3">
           <label className="flex flex-col gap-1.5">
             <span className="text-sm font-semibold text-base-content">Project Title</span>
-            <input {...register("title", { required: true })} type="text" className="input input-bordered h-12 w-full text-base" placeholder="Airost Intranet" required />
+            <input
+              {...register("title", {
+                required: "Project title is required.",
+                validate: (value) => value.trim().length > 0 || "Project title cannot be blank.",
+              })}
+              type="text"
+              className="input input-bordered h-12 w-full text-base"
+              placeholder="Airost Intranet"
+              aria-invalid={Boolean(errors.title)}
+              aria-describedby={errors.title ? "project-title-error" : undefined}
+              required
+            />
           </label>
+          {errors.title && <p id="project-title-error" className="text-sm text-red-600" role="alert">{errors.title.message}</p>}
           <label className="flex flex-col gap-1.5">
             <span className="text-sm font-semibold text-base-content">Description</span>
             <textarea {...register("description")} rows={5} className="textarea textarea-bordered h-36 w-full resize-none text-base leading-relaxed" placeholder="Describe your project" />
@@ -63,6 +80,8 @@ const ProjectSetupModal = ({ project, users, isSaving, onClose, onSubmit }) => {
             {...leadField}
             onChange={(event) => changeProjectLead(event, leadField.onChange)}
             aria-label="Project lead"
+            aria-invalid={Boolean(errors.lead)}
+            aria-describedby={errors.lead ? "project-lead-error" : undefined}
             required
             className="select select-bordered w-full"
             disabled={users.isLoading || users.isError}
@@ -70,6 +89,7 @@ const ProjectSetupModal = ({ project, users, isSaving, onClose, onSubmit }) => {
             <option value="">Select a project lead</option>
             {availableUsers.map((user) => <option key={user._id || user.id} value={user._id || user.id}>{user.name}</option>)}
           </select>
+          {errors.lead && <p id="project-lead-error" className="text-sm text-red-600" role="alert">{errors.lead.message}</p>}
           <fieldset className="flex min-w-0 flex-col gap-2 rounded-lg border border-base-300 p-4">
             <legend className="px-1 text-sm font-semibold">Select project members</legend>
             {users.isLoading && <p className="text-sm text-gray-500" role="status">Loading members...</p>}
