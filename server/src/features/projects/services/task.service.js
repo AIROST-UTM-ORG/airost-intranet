@@ -4,7 +4,7 @@ const history = require('./history.service');
 const mongoose = require('mongoose');
 const AppError = require('../../../shared/errors/AppError');
 const { Types } = mongoose;
-const { NOT_FOUND, CONFLICT } = require('../../../shared/constants/httpStatus');
+const { NOT_FOUND } = require('../../../shared/constants/httpStatus');
 const boardService = require('./projectBoard.service');
 const { throwConcurrentModification } = require('../utils/concurrentError');
 const { TASK_EDITABLE_FIELDS } = require('../utils/taskFields');
@@ -79,7 +79,7 @@ const migrateLegacyTaskIdentities = async () => {
                   report.unresolved.push({ ...context, reason: 'user_is_not_project_member' });
                   continue;
                 }
-                if (typeof value === 'string') { task[field] = user._id; changed = true; }
+                if (typeof value === 'string') { task[field] = user._id; report.migrated += 1; changed = true; }
                 continue;
               }
             }
