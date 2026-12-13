@@ -6,10 +6,9 @@ import { ProjectDocumentationLink } from "features/documentation";
 import useAuth from "../../../hooks/useAuth";
 import useFetchUsers from "../../members/hooks/useFetchUsers";
 import apiClient from "../../../shared/api/client";
-import Modal from "../../../shared/components/Dialog/Modal";
+import ProjectSetupModal from "../components/ProjectSetupModal";
 import useGetProjects from "../hooks/useGetProjects";
 
-const roles = ["advisor", "member"];
 const errorMessage = (error) =>
   error?.response?.data?.error?.message || error?.message || "Unable to update project. Please try again.";
 
@@ -26,19 +25,11 @@ const ProjectDetails = () => {
   const queryClient = useQueryClient();
   const [messageApi, contextHolder] = message.useMessage();
   const [isEditOpen, setIsEditOpen] = useState(false);
-  const [formError, setFormError] = useState("");
-  const [title, setTitle] = useState("");
-  const [description, setDescription] = useState("");
-  const [lead, setLead] = useState("");
-  const [members, setMembers] = useState([]);
-  const [newMember, setNewMember] = useState("");
 
   const project = useMemo(
     () => (projectsQuery.data || []).find((item) => String(item.projectId ?? item.id) === String(id)),
     [projectsQuery.data, id],
   );
-  const users = Array.isArray(usersQuery.data) ? usersQuery.data : usersQuery.data?.data || [];
-  const userById = useMemo(() => new Map(users.map((item) => [String(item._id || item.id), item])), [users]);
 
   const updateMutation = useMutation({
     mutationFn: (payload) => apiClient.put(`/projects/${id}/setup`, payload),
@@ -52,45 +43,7 @@ const ProjectDetails = () => {
   });
 
   const openEditor = () => {
-    const projectLead = project?.members?.find((member) => member.role === "lead");
-    setTitle(project?.title || "");
-    setDescription(project?.description || "");
-    setLead(String(project?.leadId || projectLead?.userId || ""));
-    setMembers((project?.members || [])
-      .filter((member) => member.role !== "lead")
-      .map(({ userId, role }) => ({ userId: String(userId), role })));
-    setFormError("");
     setIsEditOpen(true);
-  };
-
-  const addMember = () => {
-    if (!newMember || newMember === lead || members.some((member) => member.userId === newMember)) return;
-    setMembers((current) => [...current, { userId: newMember, role: "member" }]);
-    setNewMember("");
-  };
-
-  const changeLead = (nextLead) => {
-    setMembers((current) => {
-      const next = current.filter((member) => member.userId !== nextLead);
-      if (lead && lead !== nextLead && !next.some((member) => member.userId === lead)) {
-        next.push({ userId: lead, role: "member" });
-      }
-      return next;
-    });
-    setLead(nextLead);
-  };
-
-  const submit = (event) => {
-    event.preventDefault();
-    setFormError("");
-    if (!title.trim()) return setFormError("Project name is required.");
-    if (!lead) return setFormError("Select a project lead.");
-    updateMutation.mutate({
-      title: title.trim(),
-      description,
-      lead,
-      members: members.filter((member) => member.userId !== lead),
-    });
   };
 
   if (projectsQuery.isLoading) return <main className="px-5 pb-5"><p role="status">Loading project...</p></main>;
@@ -146,53 +99,24 @@ const ProjectDetails = () => {
         </aside>
       </div>
 
-      <Modal isOpen={isEditOpen} onClose={() => !updateMutation.isPending && setIsEditOpen(false)} title="Edit project setup" size="lg">
-        <form className="mt-5 flex flex-col gap-4" onSubmit={submit}>
-          <label className="form-control">
-            <span className="label-text mb-1.5 font-semibold">Project name</span>
-            <input className="input input-bordered w-full" value={title} onChange={(event) => setTitle(event.target.value)} required maxLength={120} />
-          </label>
-          <label className="form-control">
-            <span className="label-text mb-1.5 font-semibold">Description</span>
-            <textarea className="textarea textarea-bordered w-full" rows="3" value={description} onChange={(event) => setDescription(event.target.value)} />
-          </label>
-          {usersQuery.isError && <p className="alert alert-error" role="alert">Could not load members: {errorMessage(usersQuery.error)}</p>}
-          <label className="form-control">
-            <span className="label-text mb-1.5 font-semibold">Project lead</span>
-            <select className="select select-bordered w-full" value={lead} onChange={(event) => changeLead(event.target.value)} required disabled={usersQuery.isLoading || usersQuery.isError}>
-              <option value="">Select a project lead</option>
-              {users.map((item) => <option key={item._id || item.id} value={item._id || item.id}>{item.name}</option>)}
-            </select>
-          </label>
-          <fieldset className="flex min-w-0 flex-col gap-2 rounded-lg border border-base-300 p-4">
-            <legend className="px-1 font-bold">Project members</legend>
-            {members.length === 0 && <p className="text-sm text-gray-500">No additional members selected.</p>}
-            {members.map((member) => (
-              <div className="flex items-center justify-between gap-3 border-t border-gray-200 py-2" key={member.userId}>
-                <span className="min-w-0 flex-1 break-words">{userById.get(member.userId)?.name || member.userId}</span>
-                <select aria-label={`Role for ${userById.get(member.userId)?.name || member.userId}`} className="select select-bordered select-sm" value={member.role} onChange={(event) => setMembers((current) => current.map((entry) => entry.userId === member.userId ? { ...entry, role: event.target.value } : entry))}>
-                  {roles.map((role) => <option value={role} key={role}>{role}</option>)}
-                </select>
-                <button type="button" className="btn btn-ghost btn-sm" aria-label={`Remove ${userById.get(member.userId)?.name || member.userId}`} onClick={() => setMembers((current) => current.filter((entry) => entry.userId !== member.userId))}>Remove</button>
-              </div>
-            ))}
-            <div className="mt-2 flex flex-col gap-2 sm:flex-row">
-              <select aria-label="Add a project member" className="select select-bordered w-full" value={newMember} onChange={(event) => setNewMember(event.target.value)} disabled={usersQuery.isLoading || usersQuery.isError}>
-                <option value="">Select a member</option>
-                {users.filter((item) => String(item._id || item.id) !== lead && !members.some((member) => member.userId === String(item._id || item.id))).map((item) => <option key={item._id || item.id} value={item._id || item.id}>{item.name}</option>)}
-              </select>
-              <button type="button" className="btn btn-outline" onClick={addMember} disabled={!newMember}>Add member</button>
-            </div>
-          </fieldset>
-          {formError && <p className="alert alert-error" role="alert">{formError}</p>}
-          <div className="modal-action">
-            <button type="button" className="btn btn-ghost" onClick={() => setIsEditOpen(false)} disabled={updateMutation.isPending}>Cancel</button>
-            <button type="submit" className="btn btn-primary" disabled={updateMutation.isPending || usersQuery.isLoading || usersQuery.isError}>
-              {updateMutation.isPending ? <><span className="loading loading-spinner loading-sm" /> Saving...</> : "Save changes"}
-            </button>
-          </div>
-        </form>
-      </Modal>
+      {isEditOpen && (
+        <ProjectSetupModal
+          project={project}
+          users={usersQuery}
+          isSaving={updateMutation.isPending}
+          onClose={() => setIsEditOpen(false)}
+          onSubmit={(payload) => updateMutation.mutate({ ...payload, title: payload.title.trim() })}
+          titleLabel="Project name"
+          titleRequiredMessage="Project name is required."
+          titleMaxLength={120}
+          memberSectionLabel="Project members"
+          showLeadLabel
+          showCancelButton
+          submitButtonClassName="btn btn-primary"
+          size="lg"
+          userErrorMessage={`Could not load members: ${errorMessage(usersQuery.error)}`}
+        />
+      )}
     </main>
   );
 };
