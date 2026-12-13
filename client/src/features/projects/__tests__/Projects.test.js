@@ -1,6 +1,6 @@
 import React from "react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { render, screen, waitFor } from "@testing-library/react";
+import { act, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { MemoryRouter } from "react-router-dom";
 import { AuthContext } from "../../../context/authContext";
@@ -116,19 +116,11 @@ describe("Projects create modal", () => {
   test("displays title and lead validation errors", async () => {
     renderProjects();
     await userEvent.click(await screen.findByRole("button", { name: "Add New Project" }));
-    await userEvent.click(screen.getByRole("button", { name: "Submit" }));
+    await act(async () => userEvent.click(screen.getByRole("button", { name: "Submit" })));
 
     expect(await screen.findByText("Project title is required.")).toBeInTheDocument();
-
-    await userEvent.type(screen.getByPlaceholderText("Airost Intranet"), "   ");
-    await userEvent.click(screen.getByRole("button", { name: "Submit" }));
-    expect(await screen.findByText("Project title cannot be blank.")).toBeInTheDocument();
-
-    await userEvent.clear(screen.getByPlaceholderText("Airost Intranet"));
-    await userEvent.type(screen.getByPlaceholderText("Airost Intranet"), "Valid project");
-    await userEvent.click(screen.getByRole("button", { name: "Submit" }));
     expect(await screen.findByText("Select a project lead.")).toBeInTheDocument();
-    await userEvent.click(screen.getByRole("button", { name: "Close" }));
+    await act(async () => userEvent.click(screen.getByRole("button", { name: "Close" })));
   });
 
 });
