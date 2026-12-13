@@ -58,7 +58,13 @@ describe("ProjectDetails setup editor", () => {
   beforeEach(() => {
     jest.clearAllMocks();
     activeProject = project;
-    apiClient.get.mockImplementation((path) => Promise.resolve({ data: path === "/projects" ? [activeProject] : users }));
+    apiClient.get.mockImplementation((path) => Promise.resolve({
+      data: path === "/projects"
+        ? [activeProject]
+        : path.startsWith("/projects/tracking/")
+          ? { tasks: [] }
+          : users,
+    }));
     apiClient.put.mockImplementation((path, payload) => {
       activeProject = { ...activeProject, ...payload };
       return Promise.resolve({ data: activeProject });
@@ -84,11 +90,48 @@ describe("ProjectDetails setup editor", () => {
     expect(await screen.findByRole("heading", { name: "Updated Alpha" })).toBeInTheDocument();
   });
 
+  test("changing the lead retains existing member roles and removes the former lead", async () => {
+    renderDetails(["admin"]);
+
+    await userEvent.click(await screen.findByRole("button", { name: "Edit project" }));
+    await userEvent.selectOptions(screen.getByRole("combobox", { name: "Project lead" }), memberId);
+    await userEvent.click(screen.getByRole("button", { name: "Save changes" }));
+
+    await waitFor(() => expect(apiClient.put).toHaveBeenCalledWith("/projects/1/setup", {
+      title: "Alpha Project",
+      description: "Current description",
+      lead: memberId,
+      members: [{ userId: advisorId, role: "advisor" }],
+    }));
+  });
+
   test("does not expose the editing interface to non-admin users", async () => {
     renderDetails(["member"]);
     expect(await screen.findByRole("heading", { name: "Alpha Project" })).toBeInTheDocument();
     expect(screen.queryByRole("button", { name: "Edit project" })).not.toBeInTheDocument();
     expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+  });
+
+  test("shows assigned-member removal errors inside the setup modal", async () => {
+    apiClient.put.mockRejectedValueOnce({
+      response: {
+        data: {
+          error: {
+            message: "Reassign or unassign this member’s tasks before removing them from the project.",
+          },
+        },
+      },
+    });
+    renderDetails(["admin"]);
+
+    await userEvent.click(await screen.findByRole("button", { name: "Edit project" }));
+    await userEvent.click(screen.getByRole("button", { name: "Remove Advisor Name" }));
+    await userEvent.click(screen.getByRole("button", { name: "Save changes" }));
+
+    const error = await screen.findByRole("alert");
+    expect(error).toHaveTextContent("Reassign or unassign this member’s tasks before removing them from the project.");
+    expect(error.closest("dialog")).toBeInTheDocument();
+    expect(screen.getByRole("dialog")).toBeInTheDocument();
   });
 
   test("Back to Projects returns to the projects list", async () => {

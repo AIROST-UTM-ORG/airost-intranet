@@ -57,11 +57,13 @@ function Projects() {
     });
 
   const handleOpenModal = () => {
+    saveProjectMutation.reset();
     setEditingProject(null);
     setIsCreateModalOpen(true);
   };
 
   const handleOpenEditModal = (project) => {
+    saveProjectMutation.reset();
     setEditingProject(project);
     setIsCreateModalOpen(true);
   };
@@ -97,6 +99,11 @@ function Projects() {
           isSaving={saveProjectMutation.isPending}
           onClose={handleCloseModal}
           onSubmit={(payload) => saveProjectMutation.mutate(payload)}
+          submitError={saveProjectMutation.isError
+            ? saveProjectMutation.error?.response?.data?.error?.message
+              || saveProjectMutation.error?.message
+              || "Failed to save project. Please try again."
+            : ""}
         />
       )}
 
