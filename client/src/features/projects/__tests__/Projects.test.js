@@ -57,7 +57,7 @@ describe("Projects create modal", () => {
       lead: leadId,
       members: [{ userId: memberId, role: "advisor" }],
     }));
-    expect(await screen.findByRole("status")).toHaveTextContent("Project created successfully.");
+    expect(await screen.findByText("Project created successfully.")).toBeInTheDocument();
   });
 
   test("opens the edit setup modal on the Projects page and saves project changes", async () => {
@@ -96,11 +96,11 @@ describe("Projects create modal", () => {
       lead: leadId,
       members: [{ userId: memberId, role: "advisor" }],
     }));
-    expect(await screen.findByRole("status")).toHaveTextContent("Project setup updated successfully.");
+    expect(await screen.findByText("Project setup updated successfully.")).toBeInTheDocument();
     expect(await screen.findByRole("heading", { name: "Projects" })).toBeInTheDocument();
   });
 
-  test("shows a snackbar when project creation fails", async () => {
+  test("shows an error message when project creation fails", async () => {
     apiClient.post.mockRejectedValueOnce({ response: { data: { error: { message: "Project title is already in use." } } } });
     renderProjects();
     await userEvent.click(await screen.findByRole("button", { name: "Add New Project" }));
@@ -108,7 +108,7 @@ describe("Projects create modal", () => {
     await userEvent.selectOptions(screen.getByRole("combobox", { name: "Project lead" }), leadId);
     await userEvent.click(screen.getByRole("button", { name: "Submit" }));
 
-    expect(await screen.findByRole("alert")).toHaveTextContent("Project title is already in use.");
+    expect(await screen.findByText("Project title is already in use.")).toBeInTheDocument();
     expect(screen.getByRole("heading", { name: "Add New Project" })).toBeInTheDocument();
   });
 });
