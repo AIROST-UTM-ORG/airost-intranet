@@ -54,6 +54,12 @@ afterAll(async () => {
 });
 
 describe('projects feature migration integration', () => {
+  test('rejects 12-character display names as project member IDs', () => {
+    expect(() => projectMemberService.normalizeMemberships({
+      members: [{ userId: 'John William', role: 'member' }],
+    })).toThrow('Each project member must reference a valid user ID.');
+  });
+
   describe('project routes and frontend API contract', () => {
     test('creates a project and board, then serves canonical and legacy list shapes', async () => {
       const agent = await createProjectAdminAgent();

@@ -8,12 +8,13 @@ const {
 } = require("../../../shared/constants/httpStatus");
 const { PROJECT_ROLES } = require("../../../shared/constants/roles");
 const invalid = require("../../../shared/utils/invalid");
+const { isValidObjectId } = require("../../../shared/utils/validators");
 const { assertExactlyOneProjectLead } = require("../utils/assert");
 
 const roleValues = Object.values(PROJECT_ROLES);
 const validUserId = (id) =>
   (typeof id === "string" || id instanceof mongoose.Types.ObjectId) &&
-  mongoose.isValidObjectId(String(id));
+  isValidObjectId(String(id));
 
 const normalizeMemberships = (data) => {
   const entries = Array.isArray(data.members) ? [...data.members] : [];
