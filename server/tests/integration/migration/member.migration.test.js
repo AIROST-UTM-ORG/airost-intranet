@@ -106,6 +106,90 @@ describe('members feature migration integration', () => {
         message: 'Invalid page parameter.',
       });
     });
+
+    test('matches search case-insensitively across name, email, course, year, and positions and escapes regex characters', async () => {
+      const viewer = await createUser({ isActive: false });
+      await createUser({
+        name: 'Grace Hopper',
+        email: 'grace.compiler@example.com',
+        course: 'Software Engineering',
+        year: 'Year 4',
+        positions: ['project lead'],
+      });
+      await createUser({
+        name: 'Alan (C++) Turing',
+        email: 'alan.math@example.com',
+        course: 'Computer Science',
+        year: 'Year 1',
+        positions: ['researcher'],
+      });
+      const agent = await createAuthenticatedAgent(viewer);
+
+      const byName = await agent.get('/api/user/users?search=HOPPER').expect(200);
+      expect(byName.body.data.map((u) => u.name)).toEqual(['Grace Hopper']);
+
+      const byEmail = await agent.get('/api/user/users?search=COMPILER@EXAMPLE').expect(200);
+      expect(byEmail.body.data.map((u) => u.name)).toEqual(['Grace Hopper']);
+
+      const byCourse = await agent.get('/api/user/users?search=software').expect(200);
+      expect(byCourse.body.data.map((u) => u.name)).toEqual(['Grace Hopper']);
+
+      const byYear = await agent.get('/api/user/users?search=year%204').expect(200);
+      expect(byYear.body.data.map((u) => u.name)).toEqual(['Grace Hopper']);
+
+      const byPositions = await agent.get('/api/user/users?search=RESEARCHER').expect(200);
+      expect(byPositions.body.data.map((u) => u.name)).toEqual(['Alan (C++) Turing']);
+
+      const byEscapedRegex = await agent.get('/api/user/users?search=(C%2B%2B)').expect(200);
+      expect(byEscapedRegex.body.data.map((u) => u.name)).toEqual(['Alan (C++) Turing']);
+      expect(byEscapedRegex.body.meta).toEqual({ page: 1, limit: 20, total: 1 });
+    });
+
+    test('applies allowlisted global sorting before pagination across page boundaries', async () => {
+      const viewer = await createUser({ isActive: false });
+      await createUser({ name: 'Charlie', email: 'c@example.com', course: 'Robotics', year: 'Year 3', positions: ['member'] });
+      await createUser({ name: 'Alice', email: 'z@example.com', course: 'AI', year: 'Year 1', positions: ['lead'] });
+      await createUser({ name: 'Bob', email: 'a@example.com', course: 'Cybersecurity', year: 'Year 2', positions: ['admin'] });
+      const agent = await createAuthenticatedAgent(viewer);
+
+      const nameDescPage1 = await agent.get('/api/user/users?sort=name-desc&page=1&limit=2').expect(200);
+      const nameDescPage2 = await agent.get('/api/user/users?sort=name-desc&page=2&limit=2').expect(200);
+      expect(nameDescPage1.body.data.map((u) => u.name)).toEqual(['Charlie', 'Bob']);
+      expect(nameDescPage2.body.data.map((u) => u.name)).toEqual(['Alice']);
+      expect(nameDescPage1.body.meta).toEqual({ page: 1, limit: 2, total: 3 });
+      expect(nameDescPage2.body.meta).toEqual({ page: 2, limit: 2, total: 3 });
+
+      const byRole = await agent.get('/api/user/users?sort=role').expect(200);
+      expect(byRole.body.data.map((u) => u.name)).toEqual(['Bob', 'Alice', 'Charlie']);
+
+      const byYearDesc = await agent.get('/api/user/users?sort=year-desc').expect(200);
+      expect(byYearDesc.body.data.map((u) => u.name)).toEqual(['Charlie', 'Bob', 'Alice']);
+
+      const byEmailAsc = await agent.get('/api/user/users?sort=email-asc').expect(200);
+      expect(byEmailAsc.body.data.map((u) => u.name)).toEqual(['Bob', 'Charlie', 'Alice']);
+
+      const byCourseAsc = await agent.get('/api/user/users?sort=course-asc').expect(200);
+      expect(byCourseAsc.body.data.map((u) => u.name)).toEqual(['Alice', 'Bob', 'Charlie']);
+    });
+
+    test.each([
+      '/api/user/users?sort=googleId',
+      '/api/user/users?sort=constructor',
+      '/api/user/users?sort=',
+      '/api/user/users?sort=-name',
+      '/api/user/users?limit=101',
+      '/api/user/users?role=',
+      '/api/user/users?year=',
+      '/api/user/users?page[]=1',
+    ])('rejects malformed or unallowlisted query %s with 400 VALIDATION_ERROR', async (url) => {
+      const viewer = await createUser({ isActive: false });
+      const agent = await createAuthenticatedAgent(viewer);
+
+      const response = await agent.get(url).expect(400);
+
+      expect(response.body.success).toBe(false);
+      expect(response.body.error.code).toBe('VALIDATION_ERROR');
+    });
   });
 
   describe('profile update routes', () => {
