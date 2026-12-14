@@ -11,6 +11,8 @@ const TASK_INPUT_FIELDS = new Set([
   "task_id",
   ...TASK_EDITABLE_FIELDS,
   "createdBy",
+  "assigneeDisplay",
+  "createdByDisplay",
   "_id",
 ]);
 
@@ -109,7 +111,7 @@ const validateCreateProject = (req) => {
     sanitizedData: {
       title: title.trim(),
       ...(description !== undefined ? { description } : {}),
-      ...(lead !== undefined ? { lead: lead || null } : {}),
+      ...(lead !== undefined ? { lead: lead ? lead.toLowerCase() : null } : {}),
       ...(members !== undefined ? { members: normalizedMembers } : {}),
     },
   };
@@ -171,7 +173,9 @@ const validateUpdateProjectSetup = (req) => {
       ...(body.description !== undefined
         ? { description: body.description }
         : {}),
-      ...(body.lead !== undefined ? { lead: body.lead || null } : {}),
+      ...(body.lead !== undefined
+        ? { lead: body.lead ? body.lead.toLowerCase() : null }
+        : {}),
       ...(body.members !== undefined
         ? { members: validateProjectMembers(body.members) }
         : {}),
