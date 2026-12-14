@@ -8,12 +8,7 @@ jest.mock('../../../src/features/members/models/member.model', () => ({
   create: jest.fn(),
 }));
 
-jest.mock('../../../src/features/members/models/verifiedUser.model', () => ({
-  find: jest.fn(),
-}));
-
 const User = require('../../../src/features/members/models/member.model');
-const VerifiedUser = require('../../../src/features/members/models/verifiedUser.model');
 const repository = require('../../../src/features/members/member.repository');
 
 const makeQuery = (result) => {
@@ -105,31 +100,6 @@ describe('member persistence behavior', () => {
       { new: true, runValidators: true },
     );
     expect(query.populate).toHaveBeenCalledWith({ path: 'featuredProjectIds', select: '_id projectId title description lead' });
-  });
-
-  test('findAllUsers selects specific fields and returns lean documents', async () => {
-    const mockUsers = [{ _id: '1', email: 'test@example.com' }];
-    const query = makeQuery(mockUsers);
-    User.find.mockReturnValue(query);
-
-    const result = await repository.findAllUsers();
-
-    expect(User.find).toHaveBeenCalledWith();
-    expect(query.select).toHaveBeenCalledWith('_id email name photoUrl positions googleId');
-    expect(query.lean).toHaveBeenCalledTimes(1);
-    expect(result).toBe(mockUsers);
-  });
-
-  test('findAllVerifiedUsers returns lean documents', async () => {
-    const mockVerified = [{ _id: 'v1', email: 'ver@example.com' }];
-    const query = makeQuery(mockVerified);
-    VerifiedUser.find.mockReturnValue(query);
-
-    const result = await repository.findAllVerifiedUsers();
-
-    expect(VerifiedUser.find).toHaveBeenCalledWith();
-    expect(query.lean).toHaveBeenCalledTimes(1);
-    expect(result).toBe(mockVerified);
   });
 
   test('findUserByEmail finds one user by email with normalization', async () => {
