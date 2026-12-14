@@ -6,23 +6,58 @@ const { isValidPhotoUrl, normalizeSocialUrl } = require('./member.profile.helper
 
 const MAX_DIRECTORY_OFFSET = 1000000;
 
+const DEFAULT_DIRECTORY_SORT = 'name-asc';
+
+const DIRECTORY_SORT_OPTIONS = Object.freeze({
+  'name-asc': Object.freeze({ name: 1, _id: 1 }),
+  'name-desc': Object.freeze({ name: -1, _id: 1 }),
+  'email-asc': Object.freeze({ email: 1, name: 1, _id: 1 }),
+  'email-desc': Object.freeze({ email: -1, name: 1, _id: 1 }),
+  role: Object.freeze({ 'positions.0': 1, name: 1, _id: 1 }),
+  'role-asc': Object.freeze({ 'positions.0': 1, name: 1, _id: 1 }),
+  'role-desc': Object.freeze({ 'positions.0': -1, name: 1, _id: 1 }),
+  'year-asc': Object.freeze({ year: 1, name: 1, _id: 1 }),
+  'year-desc': Object.freeze({ year: -1, name: 1, _id: 1 }),
+  'course-asc': Object.freeze({ course: 1, name: 1, _id: 1 }),
+  'course-desc': Object.freeze({ course: -1, name: 1, _id: 1 }),
+  'createdAt-asc': Object.freeze({ createdAt: 1, _id: 1 }),
+  'createdAt-desc': Object.freeze({ createdAt: -1, _id: 1 }),
+  'updatedAt-asc': Object.freeze({ updatedAt: 1, _id: 1 }),
+  'updatedAt-desc': Object.freeze({ updatedAt: -1, _id: 1 }),
+});
+
+const parsePositiveIntQuery = (raw, message) => {
+  if (raw === undefined) return undefined;
+  if (typeof raw !== 'string' || !raw.trim()) invalid(message);
+  const parsed = Number(raw);
+  if (!Number.isInteger(parsed) || parsed < 1) invalid(message);
+  return parsed;
+};
+
 const validateGetUsers = (req) => {
-  const { search, role, year } = req.query;
-  const page = req.query.page === undefined ? undefined : Number(req.query.page);
-  const limit = req.query.limit === undefined ? undefined : Number(req.query.limit);
+  const { search, role, year, sort } = req.query;
+  const page = parsePositiveIntQuery(req.query.page, 'Invalid page parameter.');
+  const limit = parsePositiveIntQuery(req.query.limit, 'Invalid limit parameter.');
   if (search !== undefined && (typeof search !== 'string' || search.trim().length > 100)) 
     invalid('Invalid search parameter.');
   if (role !== undefined && (typeof role !== 'string' || !role.trim() || role.length > 80)) 
     invalid('Invalid role parameter.');
   if (year !== undefined && (typeof year !== 'string' || !year.trim() || year.length > 40)) 
     invalid('Invalid year parameter.');
-  if (page !== undefined && (!Number.isInteger(page) || page < 1)) 
-    invalid('Invalid page parameter.');
-  if (limit !== undefined && (!Number.isInteger(limit) || limit < 1 || limit > 100)) 
+  let normalizedSort;
+  if (sort !== undefined) {
+    if (typeof sort !== 'string') invalid('Invalid sort parameter.');
+    const trimmedSort = sort.trim();
+    if (!Object.prototype.hasOwnProperty.call(DIRECTORY_SORT_OPTIONS, trimmedSort)) {
+      invalid('Invalid sort parameter.');
+    }
+    normalizedSort = trimmedSort;
+  }
+  if (limit !== undefined && limit > 100) 
     invalid('Invalid limit parameter.');
   if (((page ?? 1) - 1) * (limit ?? 20) > MAX_DIRECTORY_OFFSET) 
     invalid('Requested page exceeds the maximum directory offset.');
-  return { search, role, year, page, limit };
+  return { search, role, year, sort: normalizedSort, page, limit };
 };
 
 const validateUpdateProfile = (req) => {
@@ -87,4 +122,9 @@ const validateUpdateProfile = (req) => {
   return { sanitizedData: updates };
 };
 
-module.exports = { validateGetUsers, validateUpdateProfile };
+module.exports = {
+  DEFAULT_DIRECTORY_SORT,
+  DIRECTORY_SORT_OPTIONS,
+  validateGetUsers,
+  validateUpdateProfile,
+};
