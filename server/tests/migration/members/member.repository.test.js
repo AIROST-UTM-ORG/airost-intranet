@@ -174,13 +174,56 @@ describe('member persistence behavior', () => {
     expect(result).toEqual({ _id: 'u2', ...doc });
   });
 
-  test('propagates persistence errors on findUserByEmail, addPositionToUser, and createUser', async () => {
+  test('upsertVerifiedUser performs an atomic normalized upsert on User collection', async () => {
+    User.updateOne.mockResolvedValue({ acknowledged: true, upsertedCount: 1, matchedCount: 0 });
+
+    const result = await repository.upsertVerifiedUser({
+      name: '  Dave Miller  ',
+      email: '  DAVE@AIROST.COM  ',
+      position: '  Admin  ',
+    });
+
+    expect(User.updateOne).toHaveBeenCalledWith(
+      { email: 'dave@airost.com' },
+      {
+        $setOnInsert: { name: 'Dave Miller', email: 'dave@airost.com' },
+        $addToSet: { positions: 'admin' },
+      },
+      { upsert: true, runValidators: true }
+    );
+    expect(result).toEqual({ acknowledged: true, upsertedCount: 1, matchedCount: 0 });
+  });
+
+  test('upsertVerifiedUser retries $addToSet when a concurrent insert triggers E11000', async () => {
+    const dupError = Object.assign(new Error('E11000 duplicate key'), { code: 11000 });
+    User.updateOne
+      .mockRejectedValueOnce(dupError)
+      .mockResolvedValueOnce({ acknowledged: true, upsertedCount: 0, matchedCount: 1, modifiedCount: 1 });
+
+    const result = await repository.upsertVerifiedUser({
+      name: 'Dave',
+      email: 'dave@airost.com',
+      position: 'admin',
+    });
+
+    expect(User.updateOne).toHaveBeenCalledTimes(2);
+    expect(User.updateOne).toHaveBeenNthCalledWith(
+      2,
+      { email: 'dave@airost.com' },
+      { $addToSet: { positions: 'admin' } }
+    );
+    expect(result).toEqual({ acknowledged: true, upsertedCount: 0, matchedCount: 1, modifiedCount: 1 });
+  });
+
+  test('propagates persistence errors on findUserByEmail, addPositionToUser, createUser, and upsertVerifiedUser', async () => {
     const error = new Error('Database disconnected');
     User.findOne.mockRejectedValue(error);
     await expect(repository.findUserByEmail('err@example.com')).rejects.toThrow('Database disconnected');
 
     User.updateOne.mockRejectedValue(error);
     await expect(repository.addPositionToUser('u1', 'lead')).rejects.toThrow('Database disconnected');
+    await expect(repository.upsertVerifiedUser({ name: 'Fail', email: 'fail@example.com', position: 'member' }))
+      .rejects.toThrow('Database disconnected');
 
     User.create.mockRejectedValue(error);
     await expect(repository.createUser({ name: 'Fail' })).rejects.toThrow('Database disconnected');

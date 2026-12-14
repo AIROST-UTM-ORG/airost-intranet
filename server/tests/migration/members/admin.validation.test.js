@@ -106,25 +106,26 @@ describe('admin request validation', () => {
       [{ body: { name: 'Alice', email: 'alice@example.com', position: '' } }, 'empty position'],
       [{ body: { name: 'Alice', email: 'alice@example.com', position: '   ' } }, 'spaces-only position'],
       [{ body: { name: 'Alice', email: 'alice@example.com', position: '\t\n\r  ' } }, 'whitespace-only position with tabs/newlines'],
-      [{ body: { name: 'Alice', email: 'alice@example.com', position: 'p'.repeat(81) } }, 'position > 80 chars'],
-      [{ body: { name: 'Alice', email: 'alice@example.com', position: '   ' + 'p'.repeat(81) + '   ' } }, 'position > 80 chars trimmed'],
-    ])('rejects invalid position: %s (%s)', (req) => {
+      [{ body: { name: 'Alice', email: 'alice@example.com', position: 'lead' } }, 'project role not assignable'],
+      [{ body: { name: 'Alice', email: 'alice@example.com', position: 'superadmin' } }, 'unknown position'],
+      [{ body: { name: 'Alice', email: 'alice@example.com', position: 'p'.repeat(81) } }, 'arbitrary long position'],
+    ])('rejects invalid or unassignable position: %s (%s)', (req) => {
       expect(() => validateCreateVerifiedUser(req)).toThrow(
         expect.objectContaining({
           name: 'AppError',
           status: 400,
           code: 'VALIDATION_ERROR',
-          message: 'Position must be a non-empty string under 80 characters.',
+          message: 'Position must be one of: admin, member.',
         })
       );
     });
 
-    test('sanitizes and returns valid payload with trimming and email lowercasing', () => {
+    test('sanitizes and returns valid payload with trimming, email lowercasing, and position normalization', () => {
       const req = {
         body: {
           name: '  \tAlice Cooper \n ',
           email: '  Alice.Cooper@AIROST.ORG.MY  \n',
-          position: '  \tProject Lead  ',
+          position: '  \tAdmin  ',
         },
       };
 
@@ -133,48 +134,45 @@ describe('admin request validation', () => {
         sanitizedData: {
           name: 'Alice Cooper',
           email: 'alice.cooper@airost.org.my',
-          position: 'Project Lead',
+          position: 'admin',
         },
       });
     });
 
-    test('accepts exact boundary lengths (name: 1 char and 100 chars, position: 1 char and 80 chars)', () => {
-      // Minimum boundaries (1 char each)
+    test('accepts exact name boundary lengths (1 char and 100 chars) with valid platform roles', () => {
       const minReq = {
         body: {
           name: 'A',
           email: 'min@example.com',
-          position: 'P',
+          position: 'member',
         },
       };
       const minResult = validateCreateVerifiedUser(minReq);
       expect(minResult.sanitizedData.name).toBe('A');
-      expect(minResult.sanitizedData.position).toBe('P');
+      expect(minResult.sanitizedData.position).toBe('member');
 
-      // Maximum boundaries (100 and 80 chars)
       const maxReq = {
         body: {
           name: 'n'.repeat(100),
           email: 'boundary@example.com',
-          position: 'p'.repeat(80),
+          position: 'ADMIN',
         },
       };
 
       const maxResult = validateCreateVerifiedUser(maxReq);
       expect(maxResult.sanitizedData.name).toHaveLength(100);
-      expect(maxResult.sanitizedData.position).toHaveLength(80);
+      expect(maxResult.sanitizedData.position).toBe('admin');
 
-      // Boundaries with surrounding whitespace that trim to exactly 100 and 80
       const paddedReq = {
         body: {
           name: '   ' + 'n'.repeat(100) + '   ',
           email: 'padded@example.com',
-          position: '   ' + 'p'.repeat(80) + '   ',
+          position: '   MeMbEr   ',
         },
       };
       const paddedResult = validateCreateVerifiedUser(paddedReq);
       expect(paddedResult.sanitizedData.name).toHaveLength(100);
-      expect(paddedResult.sanitizedData.position).toHaveLength(80);
+      expect(paddedResult.sanitizedData.position).toBe('member');
     });
   });
 });
