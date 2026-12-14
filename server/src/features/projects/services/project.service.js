@@ -157,11 +157,14 @@ const updateProjectSetup = async (projectId, data) => {
           membershipInput = {
             members: existing
               .filter(
-                ({ userId, role }) =>
-                  role !== PROJECT_ROLES.LEAD &&
-                  String(userId) !== String(data.lead),
+                ({ userId }) =>
+                  String(userId) !== String(data.lead || "").toLowerCase(),
               )
-              .map(({ userId, role }) => ({ userId: String(userId), role })),
+              .map(({ userId, role }) => ({
+                userId: String(userId),
+                role:
+                  role === PROJECT_ROLES.LEAD ? PROJECT_ROLES.MEMBER : role,
+              })),
             lead: data.lead,
           };
         }

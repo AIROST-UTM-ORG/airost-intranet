@@ -76,7 +76,7 @@ Project people are not stored on this collection. They are stored in `PROJECT_ME
 | `advisor` | Advisor of the project |
 | `member` | Project member |
 
-The active Mongoose model still reads the historical `lead` string for compatibility. New project setup writes store leads only as `PROJECT_MEMBER` records; callers must send User IDs, never display names.
+The active Mongoose model still reads the historical `lead` string for compatibility. New project setup writes store leads in `PROJECT_MEMBER` and sync `Project.lead` with the lead user's email; callers must send User IDs, never display names.
 
 ### 2.3 PROJECT_MEMBER
 

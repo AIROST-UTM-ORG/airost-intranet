@@ -120,7 +120,7 @@ const findAssignedTask = async (
     session || null,
   );
   const identities = new Set([
-    String(userId),
+    String(userId).toLowerCase(),
     ...userIdentityValues.map(String).map((value) => value.toLowerCase()),
   ]);
   return board?.tasks.some(
