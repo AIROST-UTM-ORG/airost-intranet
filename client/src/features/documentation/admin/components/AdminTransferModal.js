@@ -34,10 +34,10 @@ const AdminTransferModal = ({
       closeOnEsc={!isReassigning}
       closeOnBackdrop={!isReassigning}
       footer={
-        <div className="flex justify-end gap-3 w-full">
+        <div className="flex flex-wrap justify-end gap-3 w-full">
           <button
             type="button"
-            className="btn btn-sm btn-ghost"
+            className="btn btn-sm btn-ghost min-h-[44px] sm:min-h-0"
             onClick={onClose}
             disabled={isReassigning}
             data-testid="reassign-cancel-btn"
@@ -46,7 +46,7 @@ const AdminTransferModal = ({
           </button>
           <button
             type="button"
-            className="btn btn-sm btn-primary"
+            className="btn btn-sm btn-primary min-h-[44px] sm:min-h-0"
             onClick={onConfirmReassign}
             disabled={!selectedUserId || selectedUserId === spaceToReassign.owner?._id || isReassigning}
             data-testid="reassign-confirm-btn"
@@ -102,7 +102,7 @@ const AdminTransferModal = ({
           return (
             <label
               key={member._id}
-              className={`flex items-center gap-3 p-2 rounded cursor-pointer transition-colors ${
+              className={`flex items-center gap-3 p-2 min-h-[44px] min-w-0 rounded cursor-pointer transition-colors ${
                 isSelected ? "bg-primary/10" : "hover:bg-gray-50"
               } ${isCurrent ? "opacity-60" : ""}`}
               data-testid={`member-option-${member._id}`}
@@ -110,7 +110,7 @@ const AdminTransferModal = ({
               <input
                 type="radio"
                 name="reassign-target-user"
-                className="radio radio-sm radio-primary"
+                className="radio radio-sm radio-primary flex-shrink-0"
                 checked={isSelected}
                 onChange={() => setSelectedUserId(member._id)}
                 disabled={isReassigning}
