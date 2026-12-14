@@ -1,22 +1,21 @@
 import React, { useState } from "react";
 import { FiPlus} from "react-icons/fi";
 import { motion } from "framer-motion";
-import usePBMUpdate from "../hooks/usePBMRefresh";
 import useFetchUsers from "../../members/hooks/useFetchUsers";
 import Datepicker from "react-tailwindcss-datepicker"; 
 import { useForm } from "react-hook-form";
-import usePBMCreate from "../hooks/usePBMCreate";
 import {v4 as uuidv4} from 'uuid'
+import { message } from "antd";
 
-const AddCard = ({ column, setCards, addNewCard, user }) => {
+const AddCard = ({ column, cards, setCards, addNewCard }) => {
     const [adding, setAdding] = useState(false);
+    const [messageApi, contextHolder] = message.useMessage();
     const[task_id,setTaskId]=useState(uuidv4())
     const [dueDate, setDueDate] = useState({
         startDate: null,
         endDate: null,
     });
     const users = useFetchUsers();
-    const createCard = usePBMCreate({projectId: user.projectId, cards: []});
     const {
         register,
         handleSubmit,
@@ -45,8 +44,9 @@ const AddCard = ({ column, setCards, addNewCard, user }) => {
                 task_id: task_id,
             };
             
-            setCards((pv) => [...pv, newCard]);
-            addNewCard()
+            const nextCards = [...cards, newCard];
+            setCards(nextCards);
+            await addNewCard(nextCards);
             setDueDate({
                 startDate: null,
                 endDate: null,
@@ -57,11 +57,18 @@ const AddCard = ({ column, setCards, addNewCard, user }) => {
         }
         catch(err){
             console.error("Error adding card: ", err);
+            setCards((currentCards) => currentCards.filter((card) => card.task_id !== task_id));
+            messageApi.error(
+                err.response?.data?.error?.message ||
+                    err.response?.data?.message ||
+                    "Error occur, please try again."
+            );
         }
       }
     
     return (
         <>
+        {contextHolder}
         {adding ? (
             <motion.form layout onSubmit={handleSubmit(onSubmit)}>
             <div className="w-full rounded border border-violet-400 bg-violet-400/20 p-3 
@@ -111,6 +118,7 @@ const AddCard = ({ column, setCards, addNewCard, user }) => {
                     </select>
                 <div className="mt-1.5 flex items-center justify-end gap-1.5 col-span-3">
                     <button
+                    type="button"
                     onClick={() => setAdding(false)}
                     className="px-3 py-1.5 text-xs text-neutral-400 transition-colors hover:text-neutral-50"
                     >

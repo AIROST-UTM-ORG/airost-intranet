@@ -1,18 +1,15 @@
-import { BsPersonCircle } from "react-icons/bs";
 import { IoMdCreate } from "react-icons/io";
-import moment from "moment/moment";
 import consts from "../../../consts/consts";
 import { useState, useEffect } from "react";
 import CardTitle from "./cardDetails/CardTitle";
 import CardDescription from "./cardDetails/CardDescription";
-import { useSelector } from "react-redux";
 import CardDueDate from "./cardDetails/CardDueDate";
 import CardPriority from "./cardDetails/CardPriority";
 import CardAsignee from "./cardDetails/CardAsignee";
 import ActivityTimeline from "./ActivityTimeline";
 
 
-const CardDetailsModal = ({card}) => {
+const CardDetailsModal = ({card, onTaskUpdate}) => {
     const [activeTab, setActiveTab] = useState('details');
     const [activityKey, setActivityKey] = useState(0); // Key to force re-mount
     const priorityConsts = consts.priorityConsts;
@@ -60,13 +57,13 @@ const CardDetailsModal = ({card}) => {
             {/* Tab Content */}
             {activeTab === 'details' ? (
                 <div className="flex flex-col gap-1">
-                    <CardTitle value={card.title} id={card._id}/> 
-                    <CardDescription value={card.description} id={card._id}/>
+                    <CardTitle value={card.title} id={card._id} onTaskUpdate={onTaskUpdate}/>
+                    <CardDescription value={card.description} id={card._id} onTaskUpdate={onTaskUpdate}/>
                     <div className="flex flex-row gap-1">
-                        <CardDueDate value={card.dueDate} id={card._id}/>
-                        <CardPriority value={card.priority} id={card._id}/>
+                        <CardDueDate value={card.dueDate} id={card._id} onTaskUpdate={onTaskUpdate}/>
+                        <CardPriority value={card.priority} id={card._id} onTaskUpdate={onTaskUpdate}/>
                     </div>
-                    <CardAsignee value={card.assignee} displayValue={card.assigneeDisplay} id={card._id}/>
+                    <CardAsignee value={card.assignee} displayValue={card.assigneeDisplay} onTaskUpdate={onTaskUpdate}/>
                     {/*Assignee*/}
                     <p className="text-xs text-neutral-400 flex flex-row gap-1 items-center"><IoMdCreate/>{card.createdByDisplay || card.createdBy}</p>
                     {/*Created By (No need to eidt)*/}

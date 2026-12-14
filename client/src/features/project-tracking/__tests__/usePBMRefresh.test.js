@@ -86,6 +86,35 @@ describe('usePBMRefresh', () => {
     );
   });
 
+  test('omits server-generated display fields from refreshed tasks', async () => {
+    apiClient.put.mockResolvedValueOnce({ data: { success: true } });
+
+    const updatedCards = [{
+      task_id: 'task-1',
+      title: 'Move task',
+      column: 'todo',
+      assigneeDisplay: 'Alex Member',
+      createdByDisplay: 'Sam Creator',
+    }];
+    const { result } = renderHook(
+      () => usePBMRefresh({ projectId: '42', cards: [] }),
+      { wrapper: createWrapper() }
+    );
+
+    await act(async () => {
+      await result.current.mutateAsync(updatedCards);
+    });
+
+    expect(apiClient.put).toHaveBeenCalledWith('/projects/tracking', {
+      projectId: '42',
+      tasks: [{
+        task_id: 'task-1',
+        title: 'Move task',
+        column: 'todo',
+      }],
+    });
+  });
+
   test('falls back to initial cards when mutate is called without arguments', async () => {
     apiClient.put.mockResolvedValueOnce({ data: { success: true } });
 

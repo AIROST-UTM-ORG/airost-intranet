@@ -5,10 +5,12 @@ const usePBMRefresh = ({projectId, cards}) => {
     const queryClient = useQueryClient();
     const updateProjectBoard = async (updatedCards) => {
     try{
-        console.log("Sending pending update data to backend");
+        const tasks = (updatedCards ?? cards).map(
+            ({ assigneeDisplay, createdByDisplay, ...task }) => task,
+        );
         const response=await apiClient.put('/projects/tracking',{
             projectId:projectId,
-            tasks: updatedCards ?? cards,
+            tasks,
         });
         return response;
     }catch(err){
