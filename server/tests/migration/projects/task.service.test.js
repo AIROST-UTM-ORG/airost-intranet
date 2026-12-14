@@ -1,9 +1,16 @@
-jest.mock('../../../src/features/projects/project.repository', () => ({
+jest.mock('../../../src/features/projects/repository/project.repository', () => ({
   findBoard: jest.fn(),
   createBoard: jest.fn(),
   saveBoard: jest.fn(),
   updateBoardTasks: jest.fn(),
+  findProjectByProjectId: jest.fn(),
+  findUsersByIds: jest.fn(),
+  bumpProjectVersion: jest.fn(),
   updateTask: jest.fn(),
+}));
+
+jest.mock('../../../src/features/projects/repository/projectMember.repository', () => ({
+  findMemberships: jest.fn(),
 }));
 
 jest.mock('../../../src/features/projects/services/history.service', () => ({
@@ -14,6 +21,7 @@ jest.mock('../../../src/features/projects/services/history.service', () => ({
     if (oldValue == null && newValue == null) return true;
     if (oldValue == null || newValue == null) return false;
     if (field === 'dueDate') return new Date(oldValue).toISOString() === new Date(newValue).toISOString();
+    if (field === 'assignee') return String(oldValue) === String(newValue);
     return typeof oldValue === 'string' && typeof newValue === 'string'
       ? oldValue.trim() === newValue.trim()
       : oldValue === newValue;
@@ -21,13 +29,17 @@ jest.mock('../../../src/features/projects/services/history.service', () => ({
 }));
 
 const mongoose = require('mongoose');
-const repository = require('../../../src/features/projects/project.repository');
+const repository = require('../../../src/features/projects/repository/project.repository');
+const memberRepository = require('../../../src/features/projects/repository/projectMember.repository');
 const history = require('../../../src/features/projects/services/history.service');
+const projectBoardService = require('../../../src/features/projects/services/projectBoard.service');
 const taskService = require('../../../src/features/projects/services/task.service');
 
 describe('projects task service authorization and history', () => {
   beforeEach(() => {
     jest.resetAllMocks();
+    repository.findUsersByIds.mockResolvedValue([]);
+    memberRepository.findMemberships.mockResolvedValue([]);
     jest.spyOn(mongoose, 'startSession').mockResolvedValue({
       withTransaction: jest.fn((callback) => callback()),
       endSession: jest.fn(),
@@ -38,7 +50,7 @@ describe('projects task service authorization and history', () => {
     const board = { tasks: [] };
     repository.findBoard.mockResolvedValue(board);
 
-    await expect(taskService.refreshProjectBoard({
+    await expect(projectBoardService.refreshProjectBoard({
       projectId: 2,
       tasks: [{ task_id: 'duplicate' }, { task_id: 'duplicate' }],
     }, { email: 'admin@example.com', positions: ['admin'] })).rejects.toMatchObject({
@@ -48,54 +60,56 @@ describe('projects task service authorization and history', () => {
   });
 
   test('checks ownership before removing a task and records deletion for its owner', async () => {
-    const protectedTask = { task_id: 'protected', title: 'Keep', createdBy: 'owner@example.com' };
+    const ownerId = '64a000000000000000000001';
+    const protectedTask = { task_id: 'protected', title: 'Keep', createdBy: ownerId };
     repository.findBoard.mockResolvedValue({ tasks: [protectedTask] });
     repository.updateBoardTasks.mockResolvedValue({ projectId: 3, tasks: [] });
 
-    await expect(taskService.refreshProjectBoard({ projectId: 3, tasks: [] }, { email: 'other@example.com' }))
+    await expect(projectBoardService.refreshProjectBoard({ projectId: 3, tasks: [] }, { _id: '64a000000000000000000002' }))
       .rejects.toMatchObject({ code: 'FORBIDDEN' });
     expect(repository.updateBoardTasks).not.toHaveBeenCalled();
 
-    await taskService.refreshProjectBoard({ projectId: 3, tasks: [] }, { email: 'owner@example.com' });
+    await projectBoardService.refreshProjectBoard({ projectId: 3, tasks: [] }, { _id: ownerId });
     expect(repository.updateBoardTasks).toHaveBeenCalledWith(3, [], 0, expect.any(Object));
-    expect(history.trackTaskDeletion).toHaveBeenCalledWith(protectedTask, 3, 'owner@example.com', expect.any(Object));
+    expect(history.trackTaskDeletion).toHaveBeenCalledWith(protectedTask, 3, ownerId, expect.any(Object));
   });
 
   test('assigns new task ownership from the session user instead of request data', async () => {
     repository.findBoard.mockResolvedValue(null);
     repository.createBoard.mockImplementation(async (board) => board);
 
-    const result = await taskService.createOrUpdateProjectBoard({
+    const result = await projectBoardService.createOrUpdateProjectBoard({
       projectId: 4,
       tasks: [{ task_id: 'new-task', title: 'New', createdBy: 'forged@example.com' }],
-    }, { email: 'authenticated@example.com' });
+    }, { _id: '64a000000000000000000003' });
 
     expect(result.board.tasks[0]).toEqual(expect.objectContaining({
       task_id: 'new-task',
       title: 'New',
-      createdBy: 'authenticated@example.com',
+      createdBy: new mongoose.Types.ObjectId('64a000000000000000000003'),
     }));
     expect(history.trackTaskCreation).toHaveBeenCalledWith(
-      expect.objectContaining({ createdBy: 'authenticated@example.com' }),
+      expect.objectContaining({ createdBy: new mongoose.Types.ObjectId('64a000000000000000000003') }),
       4,
-      'authenticated@example.com',
+      '64a000000000000000000003',
       expect.any(Object),
     );
   });
 
   test('does not let POST tracking replace a protected task using a forged creator', async () => {
-    const protectedTask = { task_id: 'protected', title: 'Original', createdBy: 'owner@example.com' };
+    const protectedTask = { task_id: 'protected', title: 'Original', createdBy: '64a000000000000000000004' };
     repository.findBoard.mockResolvedValue({ tasks: [protectedTask], save: jest.fn() });
 
-    await expect(taskService.createOrUpdateProjectBoard({
+    await expect(projectBoardService.createOrUpdateProjectBoard({
       projectId: 9,
       tasks: [{ task_id: 'protected', title: 'Replaced', createdBy: 'attacker@example.com' }],
-    }, { email: 'attacker@example.com' })).rejects.toMatchObject({ code: 'FORBIDDEN' });
+    }, { _id: '64a000000000000000000005' })).rejects.toMatchObject({ code: 'FORBIDDEN' });
     expect(repository.saveBoard).not.toHaveBeenCalled();
   });
 
   test('preserves persisted owner and whitelists update fields', async () => {
-    const oldTask = { _id: 'subdoc-id', task_id: 'owned', title: 'Old', createdBy: 'owner@example.com' };
+    const ownerId = '64a000000000000000000006';
+    const oldTask = { _id: 'subdoc-id', task_id: 'owned', title: 'Old', createdBy: ownerId };
     repository.findBoard.mockResolvedValue({ tasks: [oldTask], __v: 2 });
     repository.updateBoardTasks.mockResolvedValue({ projectId: 5 });
 
@@ -107,19 +121,19 @@ describe('projects task service authorization and history', () => {
         createdBy: 'forged@example.com',
         isAdmin: true,
       },
-    }, { email: 'owner@example.com' });
+    }, { _id: ownerId });
 
     expect(repository.updateBoardTasks).toHaveBeenCalledWith(5, [expect.objectContaining({
       task_id: 'owned',
       title: 'Updated',
-      createdBy: 'owner@example.com',
+      createdBy: ownerId,
       _id: 'subdoc-id',
     })], 2, expect.any(Object));
     expect(history.trackTaskChanges).toHaveBeenCalledWith(
       oldTask,
-      expect.objectContaining({ title: 'Updated', createdBy: 'owner@example.com' }),
+      expect.objectContaining({ title: 'Updated', createdBy: ownerId }),
       5,
-      'owner@example.com',
+      ownerId,
       expect.any(Object),
     );
   });

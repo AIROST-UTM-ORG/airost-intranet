@@ -9,6 +9,7 @@ import { useSelector } from "react-redux";
 import { setDate } from "app/store";
 import { set } from "react-hook-form";
 import usePBMUpdate from "../hooks/usePBMUpdate";
+import useFetchUsers from "../../members/hooks/useFetchUsers";
 
 const Card = ({ handleDragStart, card, projectId }) => {
     const id=card._id
@@ -30,16 +31,21 @@ const Card = ({ handleDragStart, card, projectId }) => {
         task_id:card.task_id,
     })
     const projectBoardMutation=usePBMUpdate({projectId:projectId,cards:updatedTasks})
+    const users = useFetchUsers();
+    const assigneeDisplay = !assignee || assignee === 'no_assignee'
+        ? 'Unassigned'
+        : users.data?.find((user) => user._id === assignee)?.name || (assignee === card.assignee ? card.assigneeDisplay : '') || assignee;
 
     useEffect(() => {
         const { title, description, date, priority, assignee } = sharedValue || {};
+        const nextAssignee = Object.prototype.hasOwnProperty.call(sharedValue || {}, 'assignee') ? assignee : card.assignee;
 
         if (title) {
             setTitle(title);
             setDescription(description || card.description);
             setDate(date || card.dueDate);
             setPriority(priority || card.priority);
-            setAssignee(assignee || card.assignee);
+            setAssignee(nextAssignee);
             //console.log("From Card.js useEffect title", title);
             //console.log("ProjectId from Card.js: ", projectId);
         } else if (date) {
@@ -47,14 +53,14 @@ const Card = ({ handleDragStart, card, projectId }) => {
             setDescription(description||card.description);
             setDate(date);
             setPriority(priority||card.priority);
-            setAssignee(assignee || card.assignee);
+            setAssignee(nextAssignee);
             //console.log("From Card.js useEffect date", date);
         } else if (priority) {
             setTitle(title||card.title);
             setDescription(description||card.description);
             setDate(dueDate||card.dueDate);
             setPriority(priority);
-            setAssignee(assignee || card.assignee);
+            setAssignee(nextAssignee);
             //console.log("From Card.js useEffect priority", priority);
         } else if (assignee) {
             setTitle(title||card.title);
@@ -68,7 +74,7 @@ const Card = ({ handleDragStart, card, projectId }) => {
             setDescription(description||card.description);
             setDate(dueDate||card.dueDate);
             setPriority(priority||card.priority);
-            setAssignee(assignee || card.assignee);
+            setAssignee(nextAssignee);
             //console.log("From Card.js useEffect else section");
         }
     }, [sharedValue]);
@@ -89,7 +95,7 @@ const Card = ({ handleDragStart, card, projectId }) => {
           setUpdatedTasks(prev => ({
             ...prev,
             title: title || card.title,
-            assignee: assignee || card.assignee,
+            assignee: Object.prototype.hasOwnProperty.call(sharedValue, 'assignee') ? assignee : card.assignee,
             description: description || card.description,
             priority: priority || card.priority,
             dueDate: date || card.dueDate,
@@ -147,7 +153,7 @@ const Card = ({ handleDragStart, card, projectId }) => {
                     {priorityConsts[priority]?.text}
                 </p>
             </div>
-            <p className="text-xs text-neutral-400 flex flex-row gap-1 items-center"><BsPersonCircle/>{assignee}</p>
+            <p className="text-xs text-neutral-400 flex flex-row gap-1 items-center"><BsPersonCircle/>{assigneeDisplay}</p>
         </motion.div>
         <CardDetailsModal card={card}/> {/*Pass object to Card Details Modal*/}
         </>
