@@ -808,4 +808,153 @@ describe("Documentation Feature - All 14 Screens", () => {
       expect(screen.queryByTestId("edit-space-error-banner")).not.toBeInTheDocument();
     });
   });
+
+  // -------------------------------------------------------------------------
+  // Responsive Layout & Edge Cases (Issue #157)
+  // -------------------------------------------------------------------------
+  describe("Responsive Layout & Edge Cases", () => {
+    afterEach(() => {
+      setUseMock(true);
+    });
+
+    test("SpaceCard and DocumentCard wrap long titles/descriptions cleanly and keep action triggers accessible", async () => {
+      setUseMock(false);
+      const longSpaceTitle =
+        "SuperLongDocumentationSpaceTitleForMobileViewportWrappingVerificationWithoutOverflow";
+      const longSpaceDesc =
+        "A very long description explaining the architecture, onboarding, and release procedures for narrow mobile viewports.";
+      const longDocTitle =
+        "ExtremelyLongDocumentTitleThatShouldWrapCleanlyOn360pxMobileScreensWithoutCollidingWithActions";
+
+      apiClient.get.mockImplementation((url) => {
+        if (url === "/airost/doc/spaces") {
+          return Promise.resolve({
+            data: [
+              {
+                _id: "space-long-1",
+                title: longSpaceTitle,
+                description: longSpaceDesc,
+                activeDocumentCount: 1,
+                canManage: true,
+                canUpdate: true,
+              },
+            ],
+          });
+        }
+        if (url === "/airost/doc/spaces/space-long-1") {
+          return Promise.resolve({
+            data: {
+              _id: "space-long-1",
+              title: longSpaceTitle,
+              description: longSpaceDesc,
+              activeDocumentCount: 1,
+              canManage: true,
+              canUpdate: true,
+              areaCounts: { development: 1 },
+            },
+          });
+        }
+        if (url === "/airost/doc/spaces/space-long-1/documents") {
+          return Promise.resolve({
+            data: [
+              {
+                _id: "doc-long-1",
+                title: longDocTitle,
+                provider: "google_docs",
+                url: "https://docs.google.com/document/d/long-doc",
+                area: "development",
+                archived: false,
+              },
+            ],
+          });
+        }
+        return Promise.resolve({ data: [] });
+      });
+
+      render(
+        <MemoryRouter initialEntries={["/doc"]}>
+          <Documentation />
+        </MemoryRouter>
+      );
+
+      const spaceCard = await screen.findByTestId("space-card-space-long-1");
+      const spaceHeading = within(spaceCard).getByText(longSpaceTitle);
+      const spaceDescEl = within(spaceCard).getByText(longSpaceDesc);
+      expect(spaceHeading).toHaveClass("break-words");
+      expect(spaceDescEl).toHaveClass("break-words");
+      expect(spaceHeading.closest(".min-w-0")).not.toBeNull();
+      expect(screen.getByTestId("space-menu-trigger-space-long-1")).toBeEnabled();
+
+      const openSpaceBtn = screen.getByTestId("open-space-btn-space-long-1");
+      expect(openSpaceBtn).toBeEnabled();
+      fireEvent.click(openSpaceBtn);
+
+      const docCard = await screen.findByTestId("document-card-doc-long-1");
+      const docHeading = within(docCard).getByText(longDocTitle);
+      expect(docHeading).toHaveClass("break-words");
+      expect(docHeading.closest(".min-w-0")).not.toBeNull();
+      expect(screen.getByTestId("open-document-btn-doc-long-1")).toHaveAttribute(
+        "href",
+        "https://docs.google.com/document/d/long-doc"
+      );
+      expect(screen.getByTestId("doc-menu-trigger-doc-long-1")).toBeEnabled();
+    });
+
+    test("AreaTabs renders all 6 area tabs inside a horizontally scrollable min-w-0 container and supports selection", async () => {
+      await renderDocumentation();
+
+      const openBtn = await screen.findByTestId("open-space-btn-65f29d20c571c48201a00001");
+      fireEvent.click(openBtn);
+
+      const areaKeys = [
+        "general",
+        "requirements",
+        "design",
+        "development",
+        "testing",
+        "deployment",
+      ];
+
+      const firstTab = await screen.findByTestId(`area-tab-${areaKeys[0]}`);
+      const scrollContainer = firstTab.parentElement;
+      expect(scrollContainer).toHaveClass("overflow-x-auto");
+      expect(scrollContainer).toHaveClass("min-w-0");
+
+      areaKeys.forEach((key) => {
+        expect(screen.getByTestId(`area-tab-${key}`)).toBeInTheDocument();
+      });
+
+      fireEvent.click(screen.getByTestId("area-tab-testing"));
+      expect(screen.getByTestId("current-area-title")).toHaveTextContent("Testing");
+    });
+
+    test("MemberPicker renders selected pills with min-w-0/truncate and keeps search usable with multiple selections", async () => {
+      await renderDocumentation();
+
+      fireEvent.click(await screen.findByTestId("add-space-btn"));
+      expect(await screen.findByTestId("space-form-screen")).toBeInTheDocument();
+
+      fireEvent.click(screen.getByTestId("update-radio-selected"));
+      const trigger = screen.getByTestId("member-picker-trigger");
+      expect(trigger).toHaveClass("min-w-0");
+
+      fireEvent.click(trigger);
+      const dropdown = await screen.findByTestId("member-picker-dropdown");
+      expect(dropdown).toBeInTheDocument();
+
+      fireEvent.click(await screen.findByTestId("member-checkbox-Jess"));
+      fireEvent.click(screen.getByTestId("member-checkbox-Chang Xi"));
+
+      const jessRemoveBtn = within(trigger).getByTestId("remove-member-Jess");
+      const jessPill = jessRemoveBtn.parentElement;
+      expect(jessPill).toHaveClass("min-w-0");
+      expect(within(jessPill).getByText("Jess")).toHaveClass("truncate");
+      expect(within(trigger).getByTestId("remove-member-Chang Xi")).toBeInTheDocument();
+
+      const searchInput = screen.getByTestId("member-picker-search");
+      fireEvent.change(searchInput, { target: { value: "Wesley" } });
+      expect(screen.getByTestId("member-checkbox-Wesley")).toBeInTheDocument();
+      expect(screen.queryByTestId("member-checkbox-Jess")).not.toBeInTheDocument();
+    });
+  });
 });

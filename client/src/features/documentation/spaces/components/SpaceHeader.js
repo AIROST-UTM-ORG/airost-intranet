@@ -30,13 +30,13 @@ const SpaceHeader = ({
       </button>
 
       {/* Space Header */}
-      <div className="flex items-start justify-between mb-[24px]">
+      <div className="flex flex-col md:flex-row md:items-start justify-between gap-4 mb-[24px]">
         {/* Left Stack */}
-        <div className="flex-1 pr-[24px]">
-          <h1 className="doc-page-title truncate" data-testid="space-detail-title">
+        <div className="flex-1 min-w-0 md:pr-[24px]">
+          <h1 className="doc-page-title break-words md:truncate" data-testid="space-detail-title">
             {space.title}
           </h1>
-          <div className="font-varela text-[14px] flex items-center gap-[6px] mt-[10px] mb-[12px]">
+          <div className="font-varela text-[14px] flex flex-wrap items-center gap-x-[6px] gap-y-[2px] mt-[10px] mb-[12px]">
             {isProjectLinked ? (
               <>
                 <span className="text-[#171717]">Project: {space.projectId.title}</span>
@@ -61,13 +61,13 @@ const SpaceHeader = ({
         </div>
 
         {/* Right Action Stack */}
-        <div className="flex flex-col items-end flex-shrink-0">
+        <div className="flex flex-row items-center justify-between w-full md:w-auto md:flex-col md:items-end gap-2 md:gap-0 flex-shrink-0">
           {/* Top: + Add Document button (Screen 8; HIDDEN in Read-only Screen 11) */}
           {canUpdate && (
             <button
               type="button"
               onClick={() => onAddDocument(activeArea)}
-              className="doc-btn-primary h-[44px] px-[20px] gap-[8px] mb-[12px]"
+              className="doc-btn-primary min-h-[44px] h-[44px] px-[20px] gap-[8px] md:mb-[12px]"
               data-testid="add-document-btn"
             >
               <FiPlus className="w-[16px] h-[16px]" strokeWidth={2.5} />

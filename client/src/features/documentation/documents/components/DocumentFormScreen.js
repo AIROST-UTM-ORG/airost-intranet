@@ -125,7 +125,7 @@ const DocumentFormScreen = ({
       {/* Form Container Card */}
       <form
         onSubmit={handleSubmit}
-        className="doc-form-card w-full p-[28px] md:p-[32px]"
+        className="doc-form-card w-full p-[16px] sm:p-[28px] md:p-[32px]"
         data-testid="document-form"
       >
         {serverError && (
@@ -140,7 +140,7 @@ const DocumentFormScreen = ({
         {/* Field 1 — Title */}
         <div className="flex flex-col mb-[20px]">
           <label className="font-varela text-[14px] text-[#171717] mb-[8px]">
-            Title <span className="text-[#171717]">*</span>
+            Title <span className="text-red-500">*</span>
           </label>
           <input
             type="text"
@@ -166,7 +166,7 @@ const DocumentFormScreen = ({
           /* Screen 12: Field 2 — Link */
           <div className="flex flex-col mb-[20px]">
             <label className="font-varela text-[14px] text-[#171717] mb-[8px]">
-              Link <span className="text-[#171717]">*</span>
+              Link <span className="text-red-500">*</span>
             </label>
             <input
               type="text"
@@ -194,7 +194,7 @@ const DocumentFormScreen = ({
           /* Screen 13: Field 2 — Saved Link Summary & Field 3 — Replace Link */
           <div className="mb-[20px]">
             <label className="font-varela text-[14px] text-[#171717] mb-[8px] block">
-              Link <span className="text-[#171717]">*</span>
+              Link <span className="text-red-500">*</span>
             </label>
             {/* Saved Link Read-only Box */}
             <DocumentLinkPreview provider={initialDocument?.provider} />
@@ -236,12 +236,12 @@ const DocumentFormScreen = ({
         <InfoBanner className="mb-[24px]" />
 
         {/* Footer Actions */}
-        <div className="flex items-center justify-end gap-[12px]">
+        <div className="flex flex-col-reverse sm:flex-row sm:items-center sm:justify-end gap-[12px]">
           <button
             type="button"
             onClick={onCancel}
             disabled={submitting}
-            className="doc-btn-secondary w-[84px] h-[42px] text-[14px]"
+            className="doc-btn-secondary w-full sm:w-[84px] min-h-[44px] sm:min-h-0 sm:h-[42px] text-[14px]"
             data-testid="cancel-doc-btn"
           >
             Cancel
@@ -249,7 +249,7 @@ const DocumentFormScreen = ({
           <button
             type="submit"
             disabled={submitting}
-            className="doc-btn-primary h-[42px] px-[24px] min-w-[132px] text-[14px]"
+            className="doc-btn-primary w-full sm:w-auto min-h-[44px] sm:min-h-0 sm:h-[42px] px-[24px] sm:min-w-[132px] text-[14px]"
             data-testid="submit-doc-btn"
           >
             <span className="font-varela text-[14px] capitalize">

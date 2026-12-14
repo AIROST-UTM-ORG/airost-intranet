@@ -28,10 +28,10 @@ const AreaSelectDropdown = ({ area, onSelectArea }) => {
       </label>
       <div
         onClick={() => setIsOpen(!isOpen)}
-        className="doc-input h-[46px] px-[16px] flex items-center justify-between cursor-pointer bg-white"
+        className="doc-input h-[46px] px-[16px] flex items-center justify-between gap-2 min-w-0 cursor-pointer bg-white"
         data-testid="area-select-trigger"
       >
-        <span className="font-varela text-[15px] text-[#171717]">
+        <span className="font-varela text-[15px] text-[#171717] truncate">
           {AREA_LABELS[area] || "Select Area"}
         </span>
         <FiChevronDown
@@ -45,7 +45,7 @@ const AreaSelectDropdown = ({ area, onSelectArea }) => {
       {/* Open Dropdown Menu */}
       {isOpen && (
         <div
-          className="absolute left-0 right-0 top-[calc(100%+6px)] bg-white border border-[#DEDEDE] rounded-[6px] p-[6px] shadow-[0px_4px_16px_rgba(0,0,0,0.15)] z-50 doc-popover-menu"
+          className="absolute left-0 right-0 top-[calc(100%+6px)] bg-white border border-[#DEDEDE] rounded-[6px] p-[6px] shadow-[0px_4px_16px_rgba(0,0,0,0.15)] z-20 doc-popover-menu"
           data-testid="area-select-menu"
         >
           {VALID_AREAS.map((areaKey) => {

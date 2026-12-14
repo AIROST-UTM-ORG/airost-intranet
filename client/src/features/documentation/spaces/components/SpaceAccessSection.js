@@ -21,7 +21,7 @@ const SpaceAccessSection = ({
   setErrors,
 }) => {
   return (
-    <div className="grid grid-cols-1 md:grid-cols-2 gap-[48px] mb-[24px]">
+    <div className="grid grid-cols-1 md:grid-cols-2 gap-[24px] md:gap-[48px] mb-[24px]">
       {/* Left Column: Access */}
       <div className="flex flex-col">
         <h3 className="font-varela text-[18px] text-[#171717] font-normal mb-[6px]">Access</h3>
@@ -76,7 +76,7 @@ const SpaceAccessSection = ({
 
           {/* Member Picker when accessType === "selected" */}
           {accessType === "selected" && (
-            <div className="mt-[4px] pl-[26px]">
+            <div className="mt-[4px] pl-0 sm:pl-[26px]">
               <MemberPicker
                 members={members}
                 selectedIds={accessMembers}
@@ -147,7 +147,7 @@ const SpaceAccessSection = ({
 
           {/* Member Picker when updateType === "selected" */}
           {updateType === "selected" && (
-            <div className="mt-[4px] pl-[26px]">
+            <div className="mt-[4px] pl-0 sm:pl-[26px]">
               <MemberPicker
                 members={members}
                 selectedIds={updateMembers}
