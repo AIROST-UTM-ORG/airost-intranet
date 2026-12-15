@@ -241,4 +241,138 @@ describe('documentation feature migration integration', () => {
     expect(await DocumentationSpace.countDocuments()).toBe(0);
     expect(await Document.countDocuments()).toBe(0);
   });
+
+  test('returns canonical envelopes for archive, restore, permanent delete, and admin oversight endpoints', async () => {
+    const admin = await createUser('Lifecycle Admin', { position: 'admin' });
+    const newOwner = await createUser('New Space Owner');
+    const adminAgent = await createAuthenticatedAgent(admin);
+
+    const spaceRes = await createSpace(adminAgent).expect(201);
+    const spaceId = spaceRes.body.data._id;
+
+    const docRes = await adminAgent
+      .post(`/api/airost/doc/spaces/${spaceId}/documents`)
+      .send({
+        title: 'Runbook',
+        url: 'https://docs.google.com/document/d/runbook/edit',
+        area: 'deployment',
+      })
+      .expect(201);
+    const docId = docRes.body.data._id;
+
+    // Archive (soft delete)
+    const archiveRes = await adminAgent
+      .delete(`/api/airost/doc/documents/${docId}`)
+      .expect(200);
+    expect(archiveRes.body.success).toBe(true);
+    expect(archiveRes.body.data).toMatchObject({
+      document: expect.objectContaining({ _id: docId, archived: true }),
+    });
+
+    // Restore via PATCH { archived: false }
+    const restoreRes = await adminAgent
+      .patch(`/api/airost/doc/documents/${docId}`)
+      .send({ archived: false })
+      .expect(200);
+    expect(restoreRes.body.success).toBe(true);
+    expect(restoreRes.body.data).toMatchObject({
+      _id: docId,
+      archived: false,
+    });
+
+    // Admin list spaces & reassign owner
+    const adminListRes = await adminAgent
+      .get('/api/airost/doc/admin/spaces')
+      .query({ page: 1, limit: 10 })
+      .expect(200);
+    expect(adminListRes.body.success).toBe(true);
+    expect(adminListRes.body.data).toMatchObject({
+      page: 1,
+      limit: 10,
+      total: 1,
+      spaces: [expect.objectContaining({ _id: spaceId })],
+    });
+
+    const reassignRes = await adminAgent
+      .patch(`/api/airost/doc/admin/spaces/${spaceId}/owner`)
+      .send({ userId: newOwner.id })
+      .expect(200);
+    expect(reassignRes.body.success).toBe(true);
+    expect(reassignRes.body.data.space).toMatchObject({
+      _id: spaceId,
+      createdBy: newOwner.id,
+    });
+
+    // Permanent delete document
+    const permDeleteRes = await adminAgent
+      .delete(`/api/airost/doc/documents/${docId}/permanent`)
+      .expect(200);
+    expect(permDeleteRes.body.success).toBe(true);
+    expect(permDeleteRes.body.data).toMatchObject({
+      deletedDocumentId: docId,
+    });
+
+    // Delete space
+    const deleteSpaceRes = await adminAgent
+      .delete(`/api/airost/doc/spaces/${spaceId}`)
+      .expect(200);
+    expect(deleteSpaceRes.body.success).toBe(true);
+    expect(deleteSpaceRes.body.data).toMatchObject({
+      deletedSpaceId: spaceId,
+    });
+  });
+
+  test('preserveLegacyResponse guards against double-wrapping canonical envelopes and passes through 204', async () => {
+    const {
+      preserveLegacyResponse,
+    } = require('../../../src/features/documentation/controllers/controllerResponse');
+
+    const createMockRes = () => {
+      const res = {
+        statusCode: 200,
+        status: jest.fn(function (code) {
+          this.statusCode = code;
+          return this;
+        }),
+        json: jest.fn((body) => body),
+        end: jest.fn(() => 'ended'),
+      };
+      return res;
+    };
+
+    const req = { baseUrl: '/api/airost/doc' };
+
+    // Already-canonical success envelope must not be double-wrapped
+    const successRes = createMockRes();
+    const canonicalSuccess = { success: true, data: { id: '1' }, meta: { total: 1 } };
+    await preserveLegacyResponse((_req, res) => res.status(200).json(canonicalSuccess))(
+      req,
+      successRes,
+      jest.fn()
+    );
+    expect(successRes.json).toHaveBeenCalledWith(canonicalSuccess);
+
+    // Already-canonical error envelope must not be double-wrapped
+    const errorRes = createMockRes();
+    const canonicalError = {
+      success: false,
+      error: { code: 'FORBIDDEN', message: 'Access denied' },
+    };
+    await preserveLegacyResponse((_req, res) => res.status(403).json(canonicalError))(
+      req,
+      errorRes,
+      jest.fn()
+    );
+    expect(errorRes.json).toHaveBeenCalledWith(canonicalError);
+
+    // HTTP 204 must pass through without wrapping
+    const noContentRes = createMockRes();
+    await preserveLegacyResponse((_req, res) => res.status(204).json({ ignored: true }))(
+      req,
+      noContentRes,
+      jest.fn()
+    );
+    expect(noContentRes.end).toHaveBeenCalledTimes(1);
+    expect(noContentRes.json).not.toHaveBeenCalled();
+  });
 });
