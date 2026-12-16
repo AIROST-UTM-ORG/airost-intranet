@@ -113,7 +113,7 @@ const ProjectDetails = () => {
           users={usersQuery}
           isSaving={updateMutation.isPending}
           onClose={closeEditor}
-          onSubmit={(payload) => updateMutation.mutate({ ...payload, title: payload.title.trim() })}
+          onSubmit={(payload) => updateMutation.mutate(payload)}
           submitError={updateMutation.isError ? errorMessage(updateMutation.error) : ""}
           memberSectionLabel="Project members"
           showLeadLabel

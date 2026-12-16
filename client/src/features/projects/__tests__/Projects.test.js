@@ -104,7 +104,7 @@ describe("Projects create modal", () => {
 
     const projectName = screen.getByDisplayValue("Existing project");
     await userEvent.clear(projectName);
-    await userEvent.type(projectName, "Updated project");
+    await userEvent.type(projectName, " Updated project ");
     await userEvent.click(screen.getByRole("button", { name: "Save changes" }));
 
     await waitFor(() => expect(apiClient.put).toHaveBeenCalledWith("/projects/7/setup", {

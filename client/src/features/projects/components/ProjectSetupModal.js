@@ -84,7 +84,7 @@ const ProjectSetupModal = ({
       <form
         action="POST"
         noValidate
-        onSubmit={handleSubmit((data) => onSubmit({ ...data, members: selectedMembers }))}
+        onSubmit={handleSubmit((data) => onSubmit({ ...data, title: data.title.trim(), members: selectedMembers }))}
         className="mt-5"
       >
         <div className="flex flex-col gap-3">
