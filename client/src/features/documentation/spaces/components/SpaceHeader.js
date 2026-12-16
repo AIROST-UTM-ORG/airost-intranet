@@ -71,7 +71,7 @@ const SpaceHeader = ({
               data-testid="add-document-btn"
             >
               <FiPlus className="w-[16px] h-[16px]" strokeWidth={2.5} />
-              <span className="font-varela text-[14px] capitalize">+ Add Document</span>
+              <span className="font-varela text-[14px] capitalize">Add Document</span>
             </button>
           )}
 
