@@ -1,4 +1,4 @@
-import { useRef, useState } from "react";
+import { useCallback, useRef, useState } from "react";
 import { useForm } from "react-hook-form";
 import Modal from "../../../shared/components/Dialog/Modal";
 import CloseConfirmationModal from "../../../components/CloseConfirmationModal";
@@ -30,9 +30,13 @@ const ProjectSetupModal = ({
   }
   const [selectedMembers, setSelectedMembers] = useState(() => initialMembersRef.current);
   const [showDiscardConfirmation, setShowDiscardConfirmation] = useState(false);
+  const [taskAssignmentsUnavailable, setTaskAssignmentsUnavailable] = useState(Boolean(project));
   const availableUsers = Array.isArray(users.data) ? users.data : users.data?.data || [];
   const projectLeadId = watch("lead");
   const leadField = register("lead", { required: "Select a project lead." });
+  const updateTaskAssignmentsAvailability = useCallback((unavailable) => {
+    setTaskAssignmentsUnavailable(unavailable);
+  }, []);
   const sortMembers = (members) => [...members].sort((a, b) => a.userId.localeCompare(b.userId));
   const membersAreDirty = JSON.stringify(sortMembers(selectedMembers))
     !== JSON.stringify(sortMembers(initialMembersRef.current));
@@ -121,6 +125,7 @@ const ProjectSetupModal = ({
             setSelectedMembers={setSelectedMembers}
             projectLeadId={projectLeadId}
             memberSectionLabel={memberSectionLabel}
+            onTaskAssignmentsUnavailableChange={updateTaskAssignmentsAvailability}
           />
           {submitError && (
             <div className="rounded-lg border border-red-200 bg-red-50 p-3 text-sm text-red-800" role="alert">
@@ -128,7 +133,7 @@ const ProjectSetupModal = ({
             </div>
           )}
           <div>
-            <button className="btn btn-neutral text-sm" type="submit" disabled={isSaving || users.isLoading || users.isError}>
+            <button className="btn btn-neutral text-sm" type="submit" disabled={isSaving || users.isLoading || users.isError || taskAssignmentsUnavailable}>
               {isSaving ? (project ? "Saving..." : "Creating...") : (project ? "Save changes" : "Submit")}
             </button>
           </div>
