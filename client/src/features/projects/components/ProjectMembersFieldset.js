@@ -9,6 +9,7 @@ const ProjectMembersFieldset = ({
   projectLeadId,
   memberSectionLabel,
   onTaskAssignmentsUnavailableChange,
+  onTaskCountsChange,
 }) => {
   const [newMemberId, setNewMemberId] = useState("");
   const [newMemberRole, setNewMemberRole] = useState("member");
@@ -28,6 +29,9 @@ const ProjectMembersFieldset = ({
     taskBoardQuery.isFetching, 
     taskBoardQuery.isLoading]
   );
+  useEffect(() => {
+    onTaskCountsChange(taskCountByMember);
+  }, [onTaskCountsChange, taskCountByMember]);
 
   const addProjectMember = () => {
     if (!newMemberId || selectedMembers.some(({ userId }) => userId === newMemberId)) return;
@@ -104,6 +108,8 @@ const ProjectMembersFieldset = ({
               className="btn btn-ghost btn-sm"
               type="button"
               aria-label={`Remove ${memberName}`}
+              title={taskCount ? `Reassign or unassign this member's ${taskCount} task${taskCount === 1 ? "" : "s"} first` : undefined}
+              disabled={taskCount > 0}
               onClick={() => setSelectedMembers((current) => current.filter((entry) => entry.userId !== member.userId))}
             >Remove</button>
           </div>
