@@ -75,7 +75,7 @@ describe("ProjectDetails setup editor", () => {
     renderDetails([" Admin "]);
 
     await userEvent.click(await screen.findByRole("button", { name: "Edit project" }));
-    const name = screen.getByLabelText("Project name");
+    const name = screen.getByLabelText("Project Title");
     await userEvent.clear(name);
     await userEvent.type(name, "Updated Alpha");
     await userEvent.click(screen.getByRole("button", { name: "Save changes" }));

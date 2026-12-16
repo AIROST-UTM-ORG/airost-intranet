@@ -1,6 +1,7 @@
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { useForm } from "react-hook-form";
 import Modal from "../../../shared/components/Dialog/Modal";
+import CloseConfirmModal from "../../../components/CloseConfirmModal";
 import ProjectMembersFieldset from "./ProjectMembersFieldset";
 
 const ProjectSetupModal = ({
@@ -14,21 +15,43 @@ const ProjectSetupModal = ({
   showLeadLabel = false,
 }) => {
   const leadMembership = project?.members?.find((member) => member.role === "lead");
-  const { register, handleSubmit, watch, formState: { errors } } = useForm({
+  const { register, handleSubmit, reset, watch, formState: { errors, isDirty } } = useForm({
     defaultValues: {
       title: project?.title || "",
       description: project?.description || "",
       lead: String(project?.leadId || leadMembership?.userId || ""),
     },
   });
-  const [selectedMembers, setSelectedMembers] = useState(() =>
-    (project?.members || [])
+  const initialMembersRef = useRef(null);
+  if (initialMembersRef.current === null) {
+    initialMembersRef.current = (project?.members || [])
       .filter((member) => member.role !== "lead")
-      .map(({ userId, role }) => ({ userId: String(userId), role })),
-  );
+      .map(({ userId, role }) => ({ userId: String(userId), role }));
+  }
+  const [selectedMembers, setSelectedMembers] = useState(() => initialMembersRef.current);
+  const [showDiscardConfirmation, setShowDiscardConfirmation] = useState(false);
   const availableUsers = Array.isArray(users.data) ? users.data : users.data?.data || [];
   const projectLeadId = watch("lead");
   const leadField = register("lead", { required: "Select a project lead." });
+  const sortMembers = (members) => [...members].sort((a, b) => a.userId.localeCompare(b.userId));
+  const membersAreDirty = JSON.stringify(sortMembers(selectedMembers))
+    !== JSON.stringify(sortMembers(initialMembersRef.current));
+
+  const requestClose = () => {
+    if (isSaving) return;
+    if (isDirty || membersAreDirty) {
+      setShowDiscardConfirmation(true);
+      return;
+    }
+    onClose();
+  };
+
+  const discardChanges = () => {
+    reset();
+    setSelectedMembers(initialMembersRef.current);
+    setShowDiscardConfirmation(false);
+    onClose();
+  };
 
   const changeProjectLead = (event, onChange) => {
     const nextLead = event.target.value;
@@ -37,9 +60,10 @@ const ProjectSetupModal = ({
   };
 
   return (
+    <>
     <Modal
       isOpen
-      onClose={() => !isSaving && onClose()}
+      onClose={requestClose}
       closeOnBackdrop={!isSaving}
       closeOnEsc={!isSaving}
       title={project ? "Edit project setup" : "Add New Project"}
@@ -111,6 +135,12 @@ const ProjectSetupModal = ({
         </div>
       </form>
     </Modal>
+    <CloseConfirmModal
+      isOpen={showDiscardConfirmation}
+      onKeepEditing={() => setShowDiscardConfirmation(false)}
+      onDiscard={discardChanges}
+    />
+    </>
   );
 };
 
