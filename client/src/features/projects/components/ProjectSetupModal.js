@@ -1,7 +1,7 @@
 import { useRef, useState } from "react";
 import { useForm } from "react-hook-form";
 import Modal from "../../../shared/components/Dialog/Modal";
-import CloseConfirmModal from "../../../components/CloseConfirmModal";
+import CloseConfirmationModal from "../../../components/CloseConfirmationModal";
 import ProjectMembersFieldset from "./ProjectMembersFieldset";
 
 const ProjectSetupModal = ({
@@ -135,7 +135,7 @@ const ProjectSetupModal = ({
         </div>
       </form>
     </Modal>
-    <CloseConfirmModal
+    <CloseConfirmationModal
       isOpen={showDiscardConfirmation}
       onKeepEditing={() => setShowDiscardConfirmation(false)}
       onDiscard={discardChanges}
