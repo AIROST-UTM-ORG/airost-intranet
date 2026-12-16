@@ -35,8 +35,8 @@ function Projects() {
 
   const saveProjectMutation = useMutation({
         mutationFn: saveProject,
-        onSuccess: () => {
-          queryClient.invalidateQueries(['projects']);
+        onSuccess: async () => {
+          await queryClient.invalidateQueries({ queryKey: ['projects'] });
           messageApi.success(editingProject ? "Project setup updated successfully." : "Project created successfully.");
           handleCloseModal();
         },
