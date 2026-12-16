@@ -10,15 +10,8 @@ const ProjectSetupModal = ({
   onClose,
   onSubmit,
   submitError,
-  titleLabel = "Project Title",
-  titleRequiredMessage = "Project title is required.",
-  titleMaxLength,
   memberSectionLabel = "Select project members",
   showLeadLabel = false,
-  showCancelButton = false,
-  submitButtonClassName = "btn btn-neutral text-sm",
-  size = "md",
-  userErrorMessage = "The member list is temporarily unavailable. Try again.",
 }) => {
   const leadMembership = project?.members?.find((member) => member.role === "lead");
   const { register, handleSubmit, watch, formState: { errors } } = useForm({
@@ -50,7 +43,7 @@ const ProjectSetupModal = ({
       closeOnBackdrop={!isSaving}
       closeOnEsc={!isSaving}
       title={project ? "Edit project setup" : "Add New Project"}
-      size={size}
+      size="md"
     >
       <form
         action="POST"
@@ -60,25 +53,19 @@ const ProjectSetupModal = ({
       >
         <div className="flex flex-col gap-3">
           <label className="flex flex-col gap-1.5">
-            <span className="text-sm font-semibold text-base-content">{titleLabel}</span>
+            <span className="text-sm font-semibold text-base-content">Project Title</span>
             <input
               {...register("title", {
-                required: titleRequiredMessage,
-                validate: (value) => value.trim().length > 0 || `${titleLabel.toLowerCase()} cannot be blank.`,
-                ...(titleMaxLength ? {
-                  maxLength: {
-                    value: titleMaxLength,
-                    message: `${titleLabel} must be ${titleMaxLength} characters or fewer.`,
-                  },
-                } : {}),
+                required: "Project title is required.",
+                validate: (value) => value.trim().length > 0 || "project title cannot be blank.",
               })}
               type="text"
               className="input input-bordered h-12 w-full text-base"
               placeholder="Airost Intranet"
-              maxLength={titleMaxLength}
               aria-invalid={Boolean(errors.title)}
               aria-describedby={errors.title ? "project-title-error" : undefined}
               required
+              maxLength={120}
             />
           </label>
           {errors.title && <p id="project-title-error" className="text-sm text-red-600" role="alert">{errors.title.message}</p>}
@@ -110,18 +97,14 @@ const ProjectSetupModal = ({
             setSelectedMembers={setSelectedMembers}
             projectLeadId={projectLeadId}
             memberSectionLabel={memberSectionLabel}
-            userErrorMessage={userErrorMessage}
           />
           {submitError && (
             <div className="rounded-lg border border-red-200 bg-red-50 p-3 text-sm text-red-800" role="alert">
               {submitError}
             </div>
           )}
-          <div className={showCancelButton ? "modal-action" : "contents"}>
-            {showCancelButton && (
-              <button type="button" className="btn btn-ghost" onClick={onClose} disabled={isSaving}>Cancel</button>
-            )}
-            <button className={submitButtonClassName} type="submit" disabled={isSaving || users.isLoading || users.isError}>
+          <div>
+            <button className="btn btn-neutral text-sm" type="submit" disabled={isSaving || users.isLoading || users.isError}>
               {isSaving ? (project ? "Saving..." : "Creating...") : (project ? "Save changes" : "Submit")}
             </button>
           </div>

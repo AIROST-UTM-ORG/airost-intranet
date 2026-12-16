@@ -8,7 +8,6 @@ const ProjectMembersFieldset = ({
   setSelectedMembers,
   projectLeadId,
   memberSectionLabel,
-  userErrorMessage,
 }) => {
   const [newMemberId, setNewMemberId] = useState("");
   const [newMemberRole, setNewMemberRole] = useState("member");
@@ -54,7 +53,7 @@ const ProjectMembersFieldset = ({
           </span>
           <div className="min-w-0 flex-1">
             <p className="text-sm font-semibold">Unable to load project members</p>
-            <p className="mt-0.5 text-xs text-red-700">{userErrorMessage}</p>
+            <p className="mt-0.5 text-xs text-red-700">The member list is temporarily unavailable. Try again later.</p>
           </div>
         </div>
       )}
