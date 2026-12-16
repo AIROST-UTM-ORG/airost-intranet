@@ -61,6 +61,21 @@ describe("Projects create modal", () => {
     expect(await screen.findByText("Project created successfully.")).toBeInTheDocument();
   });
 
+  test("confirms before discarding unsaved project creation changes", async () => {
+    renderProjects();
+    await userEvent.click(await screen.findByRole("button", { name: "Add New Project" }));
+    await userEvent.type(screen.getByPlaceholderText("Airost Intranet"), "Draft project");
+    await userEvent.click(screen.getByRole("button", { name: "Close" }));
+
+    expect(await screen.findByRole("heading", { name: "Discard unsaved changes?" })).toBeInTheDocument();
+    await userEvent.click(screen.getByRole("button", { name: "Keep editing" }));
+    expect(screen.getByDisplayValue("Draft project")).toBeInTheDocument();
+
+    await userEvent.click(screen.getByRole("button", { name: "Close" }));
+    await userEvent.click(screen.getByRole("button", { name: "Discard changes" }));
+    expect(screen.queryByRole("heading", { name: "Add New Project" })).not.toBeInTheDocument();
+  });
+
   test("opens the edit setup modal on the Projects page and saves project changes", async () => {
     const project = {
       projectId: 7,
@@ -99,6 +114,35 @@ describe("Projects create modal", () => {
     }));
     expect(await screen.findByText("Project setup updated successfully.")).toBeInTheDocument();
     expect(await screen.findByRole("heading", { name: "Projects" })).toBeInTheDocument();
+  });
+
+  test("confirms before discarding member changes in project editing", async () => {
+    const project = {
+      projectId: 7,
+      title: "Existing project",
+      description: "Existing description",
+      leadId,
+      members: [
+        { userId: leadId, role: "lead" },
+        { userId: memberId, role: "member" },
+      ],
+    };
+    apiClient.get.mockImplementation((path) => Promise.resolve({
+      data: path === "/projects" ? [project] : [
+        { _id: leadId, name: "Project Lead" },
+        { _id: memberId, name: "Project Member" },
+      ],
+    }));
+    renderProjects();
+
+    await userEvent.click(await screen.findByRole("button", { name: "Edit" }));
+    await userEvent.selectOptions(screen.getByRole("combobox", { name: "Role for Project Member" }), "advisor");
+    await userEvent.click(screen.getByRole("button", { name: "Close" }));
+
+    expect(await screen.findByRole("heading", { name: "Discard unsaved changes?" })).toBeInTheDocument();
+    await userEvent.click(screen.getByRole("button", { name: "Discard changes" }));
+    expect(screen.queryByRole("heading", { name: "Edit project setup" })).not.toBeInTheDocument();
+    expect(apiClient.put).not.toHaveBeenCalled();
   });
 
   test("shows the task count for selected members assigned to project tasks", async () => {
