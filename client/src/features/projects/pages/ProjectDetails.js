@@ -115,15 +115,8 @@ const ProjectDetails = () => {
           onClose={closeEditor}
           onSubmit={(payload) => updateMutation.mutate({ ...payload, title: payload.title.trim() })}
           submitError={updateMutation.isError ? errorMessage(updateMutation.error) : ""}
-          titleLabel="Project name"
-          titleRequiredMessage="Project name is required."
-          titleMaxLength={120}
           memberSectionLabel="Project members"
           showLeadLabel
-          showCancelButton
-          submitButtonClassName="btn btn-primary"
-          size="lg"
-          userErrorMessage={`Could not load members: ${errorMessage(usersQuery.error)}`}
         />
       )}
     </main>
