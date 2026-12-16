@@ -76,6 +76,7 @@ describe("ProjectDetails setup editor", () => {
 
     await userEvent.click(await screen.findByRole("button", { name: "Edit project" }));
     const name = screen.getByLabelText("Project Title");
+    await waitFor(() => expect(screen.getByRole("button", { name: "Save changes" })).toBeEnabled());
     await userEvent.clear(name);
     await userEvent.type(name, "Updated Alpha");
     await userEvent.click(screen.getByRole("button", { name: "Save changes" }));
@@ -94,6 +95,7 @@ describe("ProjectDetails setup editor", () => {
     renderDetails(["admin"]);
 
     await userEvent.click(await screen.findByRole("button", { name: "Edit project" }));
+    await waitFor(() => expect(screen.getByRole("button", { name: "Save changes" })).toBeEnabled());
     await userEvent.selectOptions(screen.getByRole("combobox", { name: "Project lead" }), memberId);
     await userEvent.click(screen.getByRole("button", { name: "Save changes" }));
 
@@ -112,26 +114,19 @@ describe("ProjectDetails setup editor", () => {
     expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
   });
 
-  test("shows assigned-member removal errors inside the setup modal", async () => {
-    apiClient.put.mockRejectedValueOnce({
-      response: {
-        data: {
-          error: {
-            message: "Reassign or unassign this member’s tasks before removing them from the project.",
-          },
-        },
-      },
-    });
+  test("prevents removing members with assigned tasks in the setup modal", async () => {
+    apiClient.get.mockImplementation((path) => Promise.resolve({
+      data: path === "/projects"
+        ? [activeProject]
+        : path === "/projects/tracking/1"
+          ? { tasks: [{ task_id: "task-1", assignee: advisorId }] }
+          : users,
+    }));
     renderDetails(["admin"]);
 
     await userEvent.click(await screen.findByRole("button", { name: "Edit project" }));
-    await userEvent.click(screen.getByRole("button", { name: "Remove Advisor Name" }));
-    await userEvent.click(screen.getByRole("button", { name: "Save changes" }));
-
-    const error = await screen.findByRole("alert");
-    expect(error).toHaveTextContent("Reassign or unassign this member’s tasks before removing them from the project.");
-    expect(error.closest("dialog")).toBeInTheDocument();
-    expect(screen.getByRole("dialog")).toBeInTheDocument();
+    expect(await screen.findByRole("button", { name: "Remove Advisor Name" })).toBeDisabled();
+    expect(apiClient.put).not.toHaveBeenCalled();
   });
 
   test("Back to Projects returns to the projects list", async () => {
