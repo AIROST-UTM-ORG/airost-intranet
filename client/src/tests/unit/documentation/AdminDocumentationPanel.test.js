@@ -147,9 +147,11 @@ describe("Admin Console - Documentation Oversight Panel", () => {
     await waitFor(() => {
       expect(listSpy).toHaveBeenCalledWith(expect.objectContaining({ page: 2 }));
     });
-    expect(await screen.findByTestId("pagination-info")).toHaveTextContent(
-      "Showing 26 to 50 of 55 spaces"
-    );
+    await waitFor(() => {
+      expect(screen.getByTestId("pagination-info")).toHaveTextContent(
+        "Showing 26 to 50 of 55 spaces"
+      );
+    });
     expect(prevBtn).not.toBeDisabled();
 
     // Go to previous page

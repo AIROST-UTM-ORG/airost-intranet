@@ -211,7 +211,7 @@ describe("Projects create modal", () => {
     expect(apiClient.put).not.toHaveBeenCalled();
   });
 
-  test("shows assigned-member removal errors in the edit modal as well as a toast", async () => {
+  test("prevents removing members with assigned tasks", async () => {
     const project = {
       projectId: 7,
       title: "Existing project",
@@ -221,7 +221,6 @@ describe("Projects create modal", () => {
         { userId: memberId, role: "member" },
       ],
     };
-    const errorMessage = "Reassign or unassign this member’s tasks before removing them from the project.";
     apiClient.get.mockImplementation((path) => {
       if (path === "/projects") return Promise.resolve({ data: [project] });
       if (path === "/projects/tracking/7") {
@@ -232,18 +231,15 @@ describe("Projects create modal", () => {
         { _id: memberId, name: "Project Member" },
       ] });
     });
-    apiClient.put.mockRejectedValueOnce({
-      response: { data: { error: { message: errorMessage } } },
-    });
     renderProjects();
 
     await userEvent.click(await screen.findByRole("button", { name: "Edit" }));
-    await userEvent.click(await screen.findByRole("button", { name: "Remove Project Member" }));
-    await userEvent.click(screen.getByRole("button", { name: "Save changes" }));
-
-    const dialog = screen.getByRole("dialog");
-    expect(await within(dialog).findByRole("alert")).toHaveTextContent(errorMessage);
-    await waitFor(() => expect(screen.getAllByText(errorMessage)).toHaveLength(2));
+    expect(await screen.findByRole("button", { name: "Remove Project Member" })).toBeDisabled();
+    expect(screen.getByRole("button", { name: "Remove Project Member" })).toHaveAttribute(
+      "title",
+      "Reassign or unassign this member's 1 task first",
+    );
+    expect(apiClient.put).not.toHaveBeenCalled();
   });
 
   test("shows an error message when project creation fails", async () => {
