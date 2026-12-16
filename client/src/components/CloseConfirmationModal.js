@@ -1,7 +1,7 @@
 import Modal from "../shared/components/Dialog/Modal";
 import { IoWarningOutline } from "react-icons/io5";
 
-const CloseConfirmModal = ({ isOpen, onKeepEditing, onDiscard }) => {
+const CloseConfirmationModal = ({ isOpen, onKeepEditing, onDiscard }) => {
   return (
     <Modal
       isOpen={isOpen}
@@ -33,4 +33,4 @@ const CloseConfirmModal = ({ isOpen, onKeepEditing, onDiscard }) => {
   );
 };
 
-export default CloseConfirmModal;
+export default CloseConfirmationModal;
