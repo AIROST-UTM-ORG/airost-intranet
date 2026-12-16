@@ -96,6 +96,7 @@ describe("Projects create modal", () => {
     renderProjects();
 
     await userEvent.click(await screen.findByRole("button", { name: "Edit" }));
+    await waitFor(() => expect(screen.getByRole("button", { name: "Save changes" })).toBeEnabled());
     expect(screen.getByRole("heading", { name: "Edit project setup" })).toBeInTheDocument();
     expect(screen.getByRole("heading", { name: "Projects" })).toBeInTheDocument();
     expect(screen.getByDisplayValue("Existing project")).toBeInTheDocument();
@@ -180,6 +181,34 @@ describe("Projects create modal", () => {
 
     expect(await screen.findByRole("status", { name: "Assigned to 2 tasks" })).toHaveTextContent("2 tasks");
     expect(screen.getByRole("combobox", { name: "Role for Project Member" })).toHaveValue("member");
+  });
+
+  test("disables saving while task assignments are unavailable", async () => {
+    const project = {
+      projectId: 7,
+      title: "Existing project",
+      leadId,
+      members: [
+        { userId: leadId, role: "lead" },
+        { userId: memberId, role: "member" },
+      ],
+    };
+    apiClient.get.mockImplementation((path) => {
+      if (path === "/projects") return Promise.resolve({ data: [project] });
+      if (path === "/projects/tracking/7") return Promise.reject(new Error("Task service unavailable"));
+      return Promise.resolve({ data: [
+        { _id: leadId, name: "Project Lead" },
+        { _id: memberId, name: "Project Member" },
+      ] });
+    });
+    renderProjects();
+
+    await userEvent.click(await screen.findByRole("button", { name: "Edit" }));
+    await screen.findByRole("alert");
+    await userEvent.click(screen.getByRole("button", { name: "Remove Project Member" }));
+
+    expect(screen.getByRole("button", { name: "Save changes" })).toBeDisabled();
+    expect(apiClient.put).not.toHaveBeenCalled();
   });
 
   test("shows assigned-member removal errors in the edit modal as well as a toast", async () => {

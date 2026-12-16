@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import useProjectTaskAssignments from "../hooks/useProjectTaskAssignments";
 
 const ProjectMembersFieldset = ({
@@ -8,6 +8,7 @@ const ProjectMembersFieldset = ({
   setSelectedMembers,
   projectLeadId,
   memberSectionLabel,
+  onTaskAssignmentsUnavailableChange,
 }) => {
   const [newMemberId, setNewMemberId] = useState("");
   const [newMemberRole, setNewMemberRole] = useState("member");
@@ -16,6 +17,17 @@ const ProjectMembersFieldset = ({
     users,
     selectedMembers,
   });
+  useEffect(() => {
+    onTaskAssignmentsUnavailableChange(
+      Boolean(project && (taskBoardQuery.isLoading || taskBoardQuery.isFetching || taskBoardQuery.isError))
+    );
+  }, [
+    onTaskAssignmentsUnavailableChange, 
+    project, 
+    taskBoardQuery.isError, 
+    taskBoardQuery.isFetching, 
+    taskBoardQuery.isLoading]
+  );
 
   const addProjectMember = () => {
     if (!newMemberId || selectedMembers.some(({ userId }) => userId === newMemberId)) return;
