@@ -196,11 +196,11 @@ describe("AdminPage - Users Tab & Mobile Responsive Layout", () => {
       expect(container.querySelectorAll("img")).toHaveLength(0);
 
       const aliceFallback = within(container).getByRole("img", { name: "Alice Admin avatar" });
-      expect(aliceFallback.querySelector("svg")).toBeInTheDocument();
+      expect(aliceFallback.tagName.toLowerCase()).toBe("svg");
       expect(aliceFallback).toHaveClass("w-10", "h-10", "rounded-full");
 
       const bobFallback = within(container).getByRole("img", { name: "Bob Pending avatar" });
-      expect(bobFallback.querySelector("svg")).toBeInTheDocument();
+      expect(bobFallback.tagName.toLowerCase()).toBe("svg");
       expect(bobFallback).toHaveClass("w-10", "h-10", "rounded-full");
     });
   });
@@ -227,8 +227,7 @@ describe("AdminPage - Users Tab & Mobile Responsive Layout", () => {
 
     [mobileList, desktopTable].forEach((container) => {
       const aliceFallback = within(container).getByRole("img", { name: "Alice Admin avatar" });
-      expect(aliceFallback.tagName).not.toBe("IMG");
-      expect(aliceFallback.querySelector("svg")).toBeInTheDocument();
+      expect(aliceFallback.tagName.toLowerCase()).toBe("svg");
       expect(aliceFallback).toHaveClass("w-10", "h-10", "rounded-full");
 
       // Bob still renders his img
@@ -264,10 +263,10 @@ describe("AdminPage - Users Tab & Mobile Responsive Layout", () => {
 
     [mobileList, desktopTable].forEach((container) => {
       const zoeFallback = within(container).getByRole("img", { name: "zoe@airost.org avatar" });
-      expect(zoeFallback.querySelector("svg")).toBeInTheDocument();
+      expect(zoeFallback.tagName.toLowerCase()).toBe("svg");
 
       const userFallback = within(container).getByRole("img", { name: "User avatar" });
-      expect(userFallback.querySelector("svg")).toBeInTheDocument();
+      expect(userFallback.tagName.toLowerCase()).toBe("svg");
     });
   });
 
