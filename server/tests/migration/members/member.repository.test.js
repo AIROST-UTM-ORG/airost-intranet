@@ -215,6 +215,21 @@ describe('member persistence behavior', () => {
     expect(result).toEqual({ acknowledged: true, upsertedCount: 0, matchedCount: 1, modifiedCount: 1 });
   });
 
+  test('upsertVerifiedUser rethrows E11000 when the retry update matches no user', async () => {
+    const dupError = Object.assign(new Error('E11000 duplicate key'), { code: 11000 });
+    User.updateOne
+      .mockRejectedValueOnce(dupError)
+      .mockResolvedValueOnce({ acknowledged: true, upsertedCount: 0, matchedCount: 0, modifiedCount: 0 });
+
+    await expect(repository.upsertVerifiedUser({
+      name: 'Dave',
+      email: 'dave@airost.com',
+      position: 'admin',
+    })).rejects.toBe(dupError);
+
+    expect(User.updateOne).toHaveBeenCalledTimes(2);
+  });
+
   test('propagates persistence errors on findUserByEmail, addPositionToUser, createUser, and upsertVerifiedUser', async () => {
     const error = new Error('Database disconnected');
     User.findOne.mockRejectedValue(error);

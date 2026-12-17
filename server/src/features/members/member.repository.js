@@ -64,7 +64,11 @@ const upsertVerifiedUser = async ({ name, email, position }) => {
     return await User.updateOne(filter, update, { upsert: true, runValidators: true });
   } catch (error) {
     if (error?.code === 11000) {
-      return User.updateOne(filter, { $addToSet: { positions: normalizedPosition } });
+      const retryResult = await User.updateOne(filter, { $addToSet: { positions: normalizedPosition } });
+      if (retryResult.matchedCount === 0) {
+        throw error;
+      }
+      return retryResult;
     }
     throw error;
   }
