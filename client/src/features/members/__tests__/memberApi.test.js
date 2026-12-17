@@ -55,6 +55,28 @@ describe('memberApi', () => {
 
       expect(result).toEqual([]);
     });
+
+    test('throws when canonical envelope has success: false', async () => {
+      apiClient.get.mockResolvedValueOnce({
+        data: {
+          success: false,
+          error: { message: 'Failed to load users' },
+        },
+      });
+
+      await expect(fetchUsers()).rejects.toThrow('Failed to load users');
+    });
+
+    test('throws default message when canonical envelope has success: false without error message', async () => {
+      apiClient.get.mockResolvedValueOnce({
+        data: {
+          success: false,
+          data: null,
+        },
+      });
+
+      await expect(fetchUsers()).rejects.toThrow('API request was unsuccessful');
+    });
   });
 
   describe('createVerifiedUser', () => {
@@ -83,6 +105,17 @@ describe('memberApi', () => {
 
       expect(apiClient.post).toHaveBeenCalledWith('/admin/users/verified', payload);
       expect(result).toEqual({ createStatus: 'success' });
+    });
+
+    test('throws when canonical envelope has success: false', async () => {
+      apiClient.post.mockResolvedValueOnce({
+        data: {
+          success: false,
+          error: { message: 'User already exists' },
+        },
+      });
+
+      await expect(createVerifiedUser(payload)).rejects.toThrow('User already exists');
     });
   });
 });

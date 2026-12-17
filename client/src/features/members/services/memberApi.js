@@ -2,9 +2,24 @@ import apiClient from '../../../shared/api/client';
 
 const unwrapEnvelope = (response) => {
   const payload = response?.data;
-  if (payload && typeof payload === 'object' && !Array.isArray(payload) && 'data' in payload) {
+
+  // Canonical API response: { success: true, data: ... }
+  if (
+    payload &&
+    typeof payload === 'object' &&
+    !Array.isArray(payload) &&
+    'success' in payload
+  ) {
+    if (payload.success !== true) {
+      throw new Error(
+        payload.error?.message || 'API request was unsuccessful'
+      );
+    }
+
     return payload.data;
   }
+
+  // Legacy API response
   return payload;
 };
 
