@@ -285,22 +285,22 @@ describe('Member Admin feature migration integration', () => {
       expect(res4.status).toBe(400);
       expect(res4.body.error.code).toBe('VALIDATION_ERROR');
 
-      // Position exceeding 80 chars
+      // Unassignable position
       const res5 = await agent
         .post('/api/admin/users/verified')
-        .send({ name: 'Dave', email: 'dave@airost.com', position: 'p'.repeat(81) });
+        .send({ name: 'Dave', email: 'dave@airost.com', position: 'developer' });
       expect(res5.status).toBe(400);
       expect(res5.body.error.code).toBe('VALIDATION_ERROR');
     });
 
-    test('accepts max length boundaries (name: 100, position: 80)', async () => {
+    test('accepts max name length boundary (100 chars) with valid platform role', async () => {
       const admin = await createUser({ positions: ['admin'] });
       const agent = await createAuthenticatedAgent(admin);
 
       const boundaryPayload = {
         name: 'n'.repeat(100),
         email: 'boundary.user@airost.com',
-        position: 'p'.repeat(80),
+        position: 'ADMIN',
       };
 
       const res = await agent.post('/api/admin/users/verified').send(boundaryPayload);
@@ -309,7 +309,7 @@ describe('Member Admin feature migration integration', () => {
 
       const created = await User.findOne({ email: 'boundary.user@airost.com' });
       expect(created.name).toHaveLength(100);
-      expect(created.positions[0]).toHaveLength(80);
+      expect(created.positions).toEqual(['admin']);
     });
 
     test('canonical endpoint creates a new user and returns 201 with envelope', async () => {
@@ -319,7 +319,7 @@ describe('Member Admin feature migration integration', () => {
       const payload = {
         name: 'New Member',
         email: 'newmember@airost.com',
-        position: 'developer',
+        position: 'member',
       };
 
       const res = await agent.post('/api/admin/users/verified').send(payload);
@@ -332,7 +332,7 @@ describe('Member Admin feature migration integration', () => {
       const created = await User.findOne({ email: 'newmember@airost.com' });
       expect(created).not.toBeNull();
       expect(created.name).toBe('New Member');
-      expect(created.positions).toEqual(['developer']);
+      expect(created.positions).toEqual(['member']);
       expect(created.googleId).toBeUndefined();
     });
 
@@ -343,7 +343,7 @@ describe('Member Admin feature migration integration', () => {
       const payload = {
         name: 'Legacy Member',
         email: 'legacymember@airost.com',
-        position: 'designer',
+        position: 'admin',
       };
 
       const res = await agent.post('/admin/users/verified').send(payload);
@@ -353,23 +353,23 @@ describe('Member Admin feature migration integration', () => {
       const created = await User.findOne({ email: 'legacymember@airost.com' });
       expect(created).not.toBeNull();
       expect(created.name).toBe('Legacy Member');
-      expect(created.positions).toEqual(['designer']);
+      expect(created.positions).toEqual(['admin']);
     });
 
     test('normalizes uppercase emails and trimmed strings and updates existing user (200)', async () => {
       const admin = await createUser({ positions: ['admin'] });
-      const existing = await createUser({
+      await createUser({
         name: 'Existing Member',
         email: 'existing@airost.com',
-        positions: ['developer'],
+        positions: ['member'],
       });
       const agent = await createAuthenticatedAgent(admin);
 
-      // Add 'lead' position via canonical endpoint with uppercase email and whitespace
+      // Add 'admin' position via canonical endpoint with uppercase email and whitespace
       const res1 = await agent.post('/api/admin/users/verified').send({
         name: '  Existing Member  ',
         email: '  EXISTING@AIROST.COM  ',
-        position: '  lead  ',
+        position: '  Admin  ',
       });
       expect(res1.status).toBe(200);
       expect(res1.body).toEqual({
@@ -378,20 +378,20 @@ describe('Member Admin feature migration integration', () => {
       });
 
       let updated = await User.findOne({ email: 'existing@airost.com' });
-      expect(updated.positions).toContain('developer');
-      expect(updated.positions).toContain('lead');
+      expect(updated.positions).toContain('member');
+      expect(updated.positions).toContain('admin');
 
-      // Add 'lead' again via legacy endpoint -> $addToSet prevents duplicate
+      // Add 'admin' again via legacy endpoint -> $addToSet prevents duplicate
       const res2 = await agent.post('/admin/users/verified').send({
         name: 'Existing Member',
         email: 'EXISTING@AIROST.COM',
-        position: 'lead',
+        position: 'admin',
       });
       expect(res2.status).toBe(200);
       expect(res2.body).toEqual({ createStatus: 'success' });
 
       updated = await User.findOne({ email: 'existing@airost.com' });
-      expect(updated.positions.filter((p) => p === 'lead')).toHaveLength(1);
+      expect(updated.positions.filter((p) => p === 'admin')).toHaveLength(1);
     });
   });
 });

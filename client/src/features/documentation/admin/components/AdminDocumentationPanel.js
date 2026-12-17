@@ -63,10 +63,10 @@ const AdminDocumentationPanel = () => {
   }
 
   return (
-    <div className="w-full font-varela p-5" data-testid="admin-documentation-panel">
+    <div className="w-full font-varela p-4 sm:p-5 min-w-0" data-testid="admin-documentation-panel">
       {/* Top Header & Search Controls */}
       <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 mb-6">
-        <div>
+        <div className="min-w-0">
           <h2 className="text-2xl font-bold text-gray-800" data-testid="admin-doc-heading">
             Documentation Spaces Oversight
           </h2>
@@ -79,7 +79,7 @@ const AdminDocumentationPanel = () => {
         <div className="relative w-full sm:w-80">
           <input
             type="text"
-            className="input input-bordered w-full pr-10 text-sm"
+            className="input input-bordered w-full pr-12 text-sm"
             placeholder="Search title, project, or owner..."
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
@@ -88,7 +88,7 @@ const AdminDocumentationPanel = () => {
           {searchQuery ? (
             <button
               type="button"
-              className="absolute right-3 top-1/2 -translate-y-1/2 text-gray-400 hover:text-gray-700"
+              className="absolute right-1 top-1/2 -translate-y-1/2 min-w-[44px] min-h-[44px] flex items-center justify-center text-gray-400 hover:text-gray-700"
               onClick={() => {
                 setSearchQuery("");
                 setDebouncedQuery("");
@@ -110,13 +110,13 @@ const AdminDocumentationPanel = () => {
       {/* Error State with Retry */}
       {error && !loading && (
         <div
-          className="alert alert-error mb-6 flex justify-between items-center"
+          className="alert alert-error mb-6 flex flex-wrap justify-between items-center gap-2"
           data-testid="spaces-fetch-error"
         >
-          <span>{error}</span>
+          <span className="min-w-0">{error}</span>
           <button
             type="button"
-            className="btn btn-sm btn-outline text-white"
+            className="btn btn-sm btn-outline text-white min-h-[44px] sm:min-h-0"
             onClick={loadSpaces}
             data-testid="retry-fetch-btn"
           >
@@ -150,22 +150,22 @@ const AdminDocumentationPanel = () => {
             <span className="font-semibold">{endRow}</span> of{" "}
             <span className="font-semibold">{total}</span> spaces
           </div>
-          <div className="join">
+          <div className="join flex-wrap justify-center">
             <button
               type="button"
-              className="join-item btn btn-sm"
+              className="join-item btn btn-sm min-h-[44px] sm:min-h-0"
               disabled={page <= 1}
               onClick={() => setPage((p) => Math.max(1, p - 1))}
               data-testid="pagination-prev"
             >
               « Previous
             </button>
-            <span className="join-item btn btn-sm btn-disabled bg-white text-gray-800">
+            <span className="join-item btn btn-sm btn-disabled bg-white text-gray-800 min-h-[44px] sm:min-h-0">
               Page {page} of {totalPages}
             </span>
             <button
               type="button"
-              className="join-item btn btn-sm"
+              className="join-item btn btn-sm min-h-[44px] sm:min-h-0"
               disabled={page >= totalPages}
               onClick={() => setPage((p) => Math.min(totalPages, p + 1))}
               data-testid="pagination-next"

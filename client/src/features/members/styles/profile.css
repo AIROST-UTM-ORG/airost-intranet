@@ -90,6 +90,12 @@
   .profile-back-directory {
     @apply col-start-1 m-0;
   }
+@media (max-width: 1140px) {
+  .profile-search-toolbar {
+    grid-template-columns: minmax(max-content, 1fr) minmax(0, 620px) minmax(0, 1fr);
+  }
+}
+
 @media (max-width: 760px) {
   .profile-page {
     @apply px-4 pb-6 pt-5;

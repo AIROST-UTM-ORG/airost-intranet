@@ -1,6 +1,6 @@
 const repository = require('./member.repository');
 const { formatUser, formatUsers } = require('./member.formatter');
-const { PLATFORM_ROLES } = require('../../shared/constants/roles');
+const isAdmin = require('../../shared/utils/isAdmin');
 const { escapeRegex } = require('../../shared/utils/validators');
 const AppError = require('../../shared/errors/AppError');
 const { FORBIDDEN, NOT_FOUND } = require('../../shared/constants/httpStatus');
@@ -27,12 +27,6 @@ const getUsers = async ({ search, role, year, page, limit } = {}) => {
     repository.countDirectoryUsers(filter),
   ]);
   return { data: formatUsers(users), meta: { page: currentPage, limit: pageSize, total } };
-};
-
-const isAdmin = (user) => {
-  const positions = user?.positions ?? user?.position;
-  const roles = Array.isArray(positions) ? positions : [positions];
-  return roles.some((role) => typeof role === 'string' && role.trim().toLowerCase() === PLATFORM_ROLES.ADMIN);
 };
 
 const updateProfile = async (id, updates, caller) => {
@@ -108,18 +102,17 @@ const getMergedUserList = async () => {
 
 const createVerifiedUser = async ({ name, email, position }) => {
   const normalizedEmail = typeof email === 'string' ? email.toLowerCase().trim() : email;
-  const existingUser = await repository.findUserByEmail(normalizedEmail);
+  const normalizedName = typeof name === 'string' ? name.trim() : name;
+  const normalizedPosition = typeof position === 'string' ? position.toLowerCase().trim() : position;
 
-  if (existingUser) {
-    const result = await repository.addPositionToUser(existingUser._id, position);
-    if (result && result.matchedCount === 0) {
-      throw new AppError(NOT_FOUND, 'NOT_FOUND', 'User not found during position update');
-    }
-    return { status: 200, data: { createStatus: 'success' } };
-  }
+  const result = await repository.upsertVerifiedUser({
+    name: normalizedName,
+    email: normalizedEmail,
+    position: normalizedPosition,
+  });
 
-  await repository.createUser({ name, email: normalizedEmail, positions: [position] });
-  return { status: 201, data: { createStatus: 'success' } };
+  const status = result?.upsertedCount > 0 ? 201 : 200;
+  return { status, data: { createStatus: 'success' } };
 };
 
 module.exports = { getUsers, updateProfile, isAdmin, getMergedUserList, createVerifiedUser };

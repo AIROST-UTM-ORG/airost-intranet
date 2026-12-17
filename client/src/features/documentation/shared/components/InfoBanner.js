@@ -11,7 +11,7 @@ import { FiInfo } from "react-icons/fi";
 const InfoBanner = ({ className = "" }) => {
   return (
     <div
-      className={`w-full h-[44px] min-h-[44px] bg-[#F5F5F5] rounded-[6px] px-[16px] flex items-center gap-[10px] ${className}`}
+      className={`w-full min-h-[44px] h-auto py-[10px] bg-[#F5F5F5] rounded-[6px] px-[16px] flex items-center gap-[10px] ${className}`}
       data-testid="info-banner"
     >
       <FiInfo
@@ -19,7 +19,7 @@ const InfoBanner = ({ className = "" }) => {
         strokeWidth={2}
         aria-hidden="true"
       />
-      <span className="font-varela text-[14px] text-[#686868] truncate">
+      <span className="font-varela text-[14px] text-[#686868] min-w-0 leading-[1.4]">
         Document access and editing permissions are managed by the linked service.
       </span>
     </div>

@@ -12,8 +12,8 @@ const SpaceListHeader = ({
   return (
     <>
       {/* Page Header */}
-      <div className="flex items-start justify-between mb-[28px]">
-        <div>
+      <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-4 mb-[28px]">
+        <div className="min-w-0">
           <h1 className="doc-page-title" data-testid="documentation-title">
             Documentation
           </h1>
@@ -24,7 +24,7 @@ const SpaceListHeader = ({
         <button
           type="button"
           onClick={onCreateSpace}
-          className="doc-btn-primary w-[106px] h-[46px] gap-[8px]"
+          className="doc-btn-primary w-full sm:w-[106px] h-[46px] gap-[8px] flex-shrink-0"
           data-testid="add-space-btn"
         >
           <FiPlus className="w-[17px] h-[17px]" strokeWidth={2.5} />
