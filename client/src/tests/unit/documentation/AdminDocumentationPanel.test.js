@@ -437,4 +437,36 @@ describe("Admin Console - Documentation Oversight Panel", () => {
     expect(await screen.findByTestId("admin-delete-space-modal")).toBeInTheDocument();
     expect(screen.getByTestId("delete-modal-title")).toHaveTextContent("Delete Engineering Handbook?");
   });
+
+  // ---------------------------------------------------------------------------
+  // 9. Responsive Layout (Issue #189)
+  // ---------------------------------------------------------------------------
+  test("stats render compact 2-column mobile grid and responsive card/table views without min-h-[280px]", async () => {
+    renderWithAuth(<AdminDocumentationPanel />, adminUser);
+
+    const statsGrid = await screen.findByTestId("admin-doc-stats");
+    expect(statsGrid).toHaveClass("grid-cols-2", "lg:grid-cols-4", "gap-2.5", "sm:gap-4");
+    expect(statsGrid).not.toHaveClass("grid-cols-1");
+
+    const statCardIds = [
+      "stat-card-total-spaces",
+      "stat-card-active-docs",
+      "stat-card-archived-docs",
+      "stat-card-storage-breakdown",
+    ];
+    statCardIds.forEach((cardId) => {
+      const card = within(statsGrid).getByTestId(cardId);
+      expect(card).toBeInTheDocument();
+      expect(card).toHaveClass("grid", "p-3", "sm:p-4", "gap-x-2", "sm:gap-x-3");
+    });
+
+    const mobileList = screen.getByTestId("admin-spaces-mobile-list");
+    expect(mobileList).toHaveClass("md:hidden");
+    expect(mobileList).not.toHaveClass("min-h-[280px]");
+
+    const desktopTable = screen.getByTestId("admin-spaces-table");
+    const desktopWrapper = desktopTable.parentElement;
+    expect(desktopWrapper).toHaveClass("hidden", "md:block");
+    expect(desktopWrapper).not.toHaveClass("min-h-[280px]");
+  });
 });
