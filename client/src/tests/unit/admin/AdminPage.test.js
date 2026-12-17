@@ -292,6 +292,41 @@ describe("AdminPage - Users Tab & Mobile Responsive Layout", () => {
     expect(positionSelect.value).toBe("member");
   });
 
+  test("renders users and approves member with canonical { success, data } envelopes", async () => {
+    const updatedUsers = [
+      sampleUsers[0],
+      { ...sampleUsers[1], verified: true },
+    ];
+
+    apiClient.get
+      .mockResolvedValueOnce({
+        data: { success: true, data: sampleUsers, meta: { total: 2 } },
+      })
+      .mockResolvedValueOnce({
+        data: { success: true, data: updatedUsers, meta: { total: 2 } },
+      });
+
+    apiClient.post.mockResolvedValueOnce({
+      data: { success: true, data: { createStatus: "success" } },
+    });
+
+    renderAdmin();
+
+    const mobileList = screen.getByTestId("users-mobile-list");
+    expect(await within(mobileList).findByText("Bob Pending")).toBeInTheDocument();
+
+    fireEvent.click(within(mobileList).getByRole("button", { name: "Approve" }));
+
+    await waitFor(() => {
+      expect(apiClient.post).toHaveBeenCalledWith("/admin/users/verified", {
+        name: "Bob Pending",
+        email: "bob.pending@airost.org",
+        position: "member",
+      });
+      expect(apiClient.get).toHaveBeenCalledTimes(2);
+    });
+  });
+
   test("unwraps canonical /api/admin envelope on verified user creation", async () => {
     const newUser = {
       _id: "u4",
