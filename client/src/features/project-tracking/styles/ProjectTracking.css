@@ -242,6 +242,21 @@
   border-color: inherit !important;
 }
 
+/* Task date picker: the catch-all [class*="dark:"] rule above makes the calendar
+   inherit the dark modal background and white text, so it looks transparent.
+   Restore a solid white calendar with readable text (Issue #223). */
+.task-datepicker .bg-white[class*="dark:"] {
+  background-color: #ffffff !important;
+}
+
+.task-datepicker .border-gray-300[class*="dark:"] {
+  border-color: #d1d5db !important;
+}
+
+.task-datepicker [class*="dark:"] {
+  color: #111827 !important;
+}
+
 /* Override any remaining dark mode styles specifically in ProjectTracking */
 .project-tracking-white-theme * {
   color: inherit !important;
