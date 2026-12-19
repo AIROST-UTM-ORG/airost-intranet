@@ -99,10 +99,10 @@ To sign in or test administrative workflows locally, insert a verified user into
 
 ```bash
 docker compose exec mongodb mongosh airost_intranet --eval '
-db.verifiedusers.insertOne({
+db.users.insertOne({
   name: "Dev Admin",
   email: "admin@airost.org",
-  position: ["admin"]
+  positions: ["admin"]
 });
 '
 ```

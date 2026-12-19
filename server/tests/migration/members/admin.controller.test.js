@@ -1,12 +1,10 @@
 jest.mock('../../../src/features/members/member.service', () => ({
-  getMergedUserList: jest.fn(),
   createVerifiedUser: jest.fn(),
 }));
 
 const memberService = require('../../../src/features/members/member.service');
 const {
   isLegacyAdminRequest,
-  getUsers,
   createVerifiedUser,
 } = require('../../../src/features/members/admin.controller');
 
@@ -37,82 +35,6 @@ describe('admin controller unit tests', () => {
       expect(isLegacyAdminRequest({ baseUrl: '/api/admin' })).toBe(false);
       expect(isLegacyAdminRequest({ baseUrl: '/api/v1/admin' })).toBe(false);
       expect(isLegacyAdminRequest({ baseUrl: '/api/admin/users' })).toBe(false);
-    });
-  });
-
-  describe('getUsers', () => {
-    const mockUsers = [
-      {
-        _id: 'user-1',
-        email: 'alice@example.com',
-        name: 'Alice',
-        photo: 'https://example.com/alice.png',
-        position: ['admin'],
-        loggedIn: true,
-        verified: true,
-      },
-      {
-        _id: 'user-2',
-        email: 'bob@example.com',
-        name: 'Bob',
-        photo: '',
-        position: ['member'],
-        loggedIn: false,
-        verified: true,
-      },
-    ];
-
-    test('returns raw array with 200 on legacy admin request', async () => {
-      memberService.getMergedUserList.mockResolvedValue(mockUsers);
-      const req = { baseUrl: '/admin' };
-      const res = {
-        status: jest.fn().mockReturnThis(),
-        json: jest.fn(),
-      };
-      const next = jest.fn();
-
-      await getUsers(req, res, next);
-
-      expect(memberService.getMergedUserList).toHaveBeenCalledTimes(1);
-      expect(res.status).toHaveBeenCalledWith(200);
-      expect(res.json).toHaveBeenCalledWith(mockUsers);
-      expect(next).not.toHaveBeenCalled();
-    });
-
-    test('returns envelope with 200 on canonical api request', async () => {
-      memberService.getMergedUserList.mockResolvedValue(mockUsers);
-      const req = { baseUrl: '/api/admin' };
-      const res = {
-        status: jest.fn().mockReturnThis(),
-        json: jest.fn(),
-      };
-      const next = jest.fn();
-
-      await getUsers(req, res, next);
-
-      expect(memberService.getMergedUserList).toHaveBeenCalledTimes(1);
-      expect(res.status).toHaveBeenCalledWith(200);
-      expect(res.json).toHaveBeenCalledWith({
-        success: true,
-        data: mockUsers,
-      });
-      expect(next).not.toHaveBeenCalled();
-    });
-
-    test('forwards service errors to next()', async () => {
-      const error = new Error('Service failure');
-      memberService.getMergedUserList.mockRejectedValue(error);
-      const req = { baseUrl: '/api/admin' };
-      const res = {
-        status: jest.fn().mockReturnThis(),
-        json: jest.fn(),
-      };
-      const next = jest.fn();
-
-      await getUsers(req, res, next);
-
-      expect(next).toHaveBeenCalledWith(error);
-      expect(res.status).not.toHaveBeenCalled();
     });
   });
 

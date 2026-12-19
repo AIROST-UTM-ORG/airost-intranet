@@ -1,5 +1,4 @@
 const User = require('./models/member.model');
-const VerifiedUser = require('./models/verifiedUser.model');
 const projectProjection = { path: 'featuredProjectIds', select: '_id projectId title description lead' };
 
 const findDirectoryUsers = (filter, { skip, limit }) => User.find(filter)
@@ -31,10 +30,6 @@ const findByIdAndUpdate = (id, updates) => User.findByIdAndUpdate(
   { $set: buildProfileUpdate(updates) },
   { new: true, runValidators: true },
 ).populate(projectProjection);
-
-const findAllUsers = () => User.find().select('_id email name photoUrl positions googleId').lean();
-
-const findAllVerifiedUsers = () => VerifiedUser.find().lean();
 
 const findUserByEmail = (email) => User.findOne({
   email: typeof email === 'string' ? email.toLowerCase().trim() : email,
@@ -79,8 +74,6 @@ module.exports = {
   countDirectoryUsers,
   findById,
   findByIdAndUpdate,
-  findAllUsers,
-  findAllVerifiedUsers,
   findUserByEmail,
   addPositionToUser,
   createUser,
