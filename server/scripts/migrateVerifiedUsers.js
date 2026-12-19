@@ -117,10 +117,10 @@ const migrateVerifiedUsers = async (connection = mongoose.connection, { dryRun =
 const main = async () => {
   dotenv.config();
   const dryRun = process.argv.includes('--dry-run');
-  const uri = process.env.MONGO_URI;
+  const uri = process.env.MONGODB_URI || process.env.MONGO_URI;
 
   if (!uri) {
-    console.error('MONGO_URI environment variable is required.');
+    console.error('MONGODB_URI or MONGO_URI environment variable is required.');
     process.exit(1);
   }
 
