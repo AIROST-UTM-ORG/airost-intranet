@@ -374,5 +374,17 @@ describe('documentation feature migration integration', () => {
     );
     expect(noContentRes.end).toHaveBeenCalledTimes(1);
     expect(noContentRes.json).not.toHaveBeenCalled();
+
+    // Non-object body.error (e.g., number or boolean) safely falls back to "Request failed"
+    for (const malformedErrorValue of [123, true]) {
+      const malformedRes = createMockRes();
+      await preserveLegacyResponse((_req, res) =>
+        res.status(500).json({ error: malformedErrorValue })
+      )(req, malformedRes, jest.fn());
+      expect(malformedRes.json).toHaveBeenCalledWith({
+        success: false,
+        error: { code: 'INTERNAL_ERROR', message: 'Request failed' },
+      });
+    }
   });
 });

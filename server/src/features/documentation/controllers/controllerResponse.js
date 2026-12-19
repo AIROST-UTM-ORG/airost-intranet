@@ -1,21 +1,12 @@
-const { sendSuccess, sendError } = require("../../../shared/utils/apiResponse");
+const {
+  isPlainObject,
+  isCanonicalSuccessEnvelope,
+  isCanonicalErrorEnvelope,
+  sendSuccess,
+  sendError,
+} = require("../../../shared/utils/apiResponse");
 
 const isLegacyDocumentationRequest = (req) => ['/airost/doc', '/doc'].includes(req.baseUrl);
-
-const isPlainObject = (value) =>
-  Boolean(value && typeof value === "object" && !Array.isArray(value));
-
-const isCanonicalSuccessEnvelope = (body) =>
-  isPlainObject(body) &&
-  body.success === true &&
-  Object.prototype.hasOwnProperty.call(body, "data");
-
-const isCanonicalErrorEnvelope = (body) =>
-  isPlainObject(body) &&
-  body.success === false &&
-  isPlainObject(body.error) &&
-  typeof body.error.code === "string" &&
-  typeof body.error.message === "string";
 
 const preserveLegacyResponse = (handler) => async (req, res, next) => {
   const legacy = isLegacyDocumentationRequest(req);
@@ -41,7 +32,9 @@ const preserveLegacyResponse = (handler) => async (req, res, next) => {
             const message =
               typeof body.error === "string"
                 ? body.error
-                : body.error.message || "Request failed";
+                : isPlainObject(body.error) && typeof body.error.message === "string"
+                  ? body.error.message
+                  : "Request failed";
             const details = isPlainObject(body.error)
               ? body.error.details
               : undefined;
@@ -67,6 +60,7 @@ const preserveLegacyResponse = (handler) => async (req, res, next) => {
 
 module.exports = {
   isLegacyDocumentationRequest,
+  isPlainObject,
   isCanonicalSuccessEnvelope,
   isCanonicalErrorEnvelope,
   preserveLegacyResponse,
