@@ -5,5 +5,7 @@ export const TASK_STATUSES = [
   { key: "done", label: "Done", color: "done" },
 ];
 
+export const TASK_COLUMNS = ["backlog", "todo", "doing", "done"];
+
 export const OVERVIEW_QUERY_KEY = ["dashboard", "overview"];
 export const SPACES_QUERY_KEY = ["dashboard", "documentationSpaces"];

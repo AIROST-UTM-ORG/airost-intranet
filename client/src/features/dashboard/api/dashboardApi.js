@@ -1,6 +1,5 @@
 import { apiRequest } from "../../../shared/api";
-
-const TASK_COLUMNS = ["backlog", "todo", "doing", "done"];
+import { TASK_COLUMNS } from "../constants/dashboardConstants";
 
 const isValidOverview = (data) => Array.isArray(data?.projects) && data.projects.every((project) =>
   project &&
