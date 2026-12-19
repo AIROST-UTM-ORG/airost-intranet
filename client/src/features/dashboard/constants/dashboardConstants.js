@@ -6,6 +6,7 @@ export const TASK_STATUSES = [
 ];
 
 export const TASK_COLUMNS = ["backlog", "todo", "doing", "done"];
+export const MAX_RECENT_SPACES = 5;
 
 export const OVERVIEW_QUERY_KEY = ["dashboard", "overview"];
 export const SPACES_QUERY_KEY = ["dashboard", "documentationSpaces"];

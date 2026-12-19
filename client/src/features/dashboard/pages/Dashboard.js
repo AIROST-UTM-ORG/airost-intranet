@@ -8,7 +8,7 @@ import DashboardSection from "../components/DashboardSection";
 import DashboardState from "../components/DashboardState";
 import HeroMetric from "../components/HeroMetric";
 import TaskStatusChart from "../components/TaskStatusChart";
-import { OVERVIEW_QUERY_KEY, SPACES_QUERY_KEY, TASK_STATUSES } from "../constants/dashboardConstants";
+import { MAX_RECENT_SPACES, OVERVIEW_QUERY_KEY, SPACES_QUERY_KEY, TASK_STATUSES } from "../constants/dashboardConstants";
 import "../styles/dashboard.css";
 import { getProjectTaskCounts, getRoleLabel, getTotalTasks } from "../utils/projectUtils";
 
@@ -23,7 +23,8 @@ function Dashboard() {
   const projects = Array.isArray(overviewQuery.data?.projects) ? overviewQuery.data.projects : [];
   const spaces = Array.isArray(spacesQuery.data) ? spacesQuery.data : [];
   const sortedSpaces = [...spaces]
-    .sort((a, b) => new Date(b.updatedAt || b.createdAt || 0) - new Date(a.updatedAt || a.createdAt || 0));
+    .sort((a, b) => new Date(b.updatedAt || b.createdAt || 0) - new Date(a.updatedAt || a.createdAt || 0))
+    .slice(0, MAX_RECENT_SPACES);
 
   const allTaskCounts = TASK_STATUSES.reduce((result, { key }) => {
     result[key] = projects.reduce((total, project) => total + getProjectTaskCounts(project)[key], 0);
