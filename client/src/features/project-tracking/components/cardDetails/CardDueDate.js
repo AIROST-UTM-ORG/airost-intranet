@@ -15,21 +15,24 @@ export default function CardDueDate({ value, id, onTaskUpdate }) {
 
   if (isEditing) {
     return (
-      <Datepicker
-        asSingle
-        useRange={false}
-        value={dueDate}
-        id={id}
-        onChange={(nextDate) => {
-          setDueDate(nextDate);
-          onTaskUpdate("dueDate", nextDate.startDate);
-          setIsEditing(false);
-        }}
-        inputClassName="text-xs w-full bg-neutral-800 text-white focus:outline-none"
-        calendarContainerClassName="mt-2 z-50 shadow-lg rounded-lg border bg-white"
-        containerClassName="relative"
-        popoverDirection="down"
-      />
+      <div>
+        <Datepicker
+          asSingle
+          useRange={false}
+          value={dueDate}
+          id={id}
+          onChange={(nextDate) => {
+            setDueDate(nextDate);
+            onTaskUpdate("dueDate", nextDate.startDate);
+            setIsEditing(false);
+          }}
+          inputClassName="text-xs w-full bg-neutral-800 text-white focus:outline-none"
+          containerClassName="relative task-datepicker"
+          popoverDirection="down"
+        />
+        {/* Reserve room for the calendar so the modal grows (and scrolls) instead of clipping it */}
+        <div className="h-[480px]" aria-hidden="true" />
+      </div>
     );
   }
 

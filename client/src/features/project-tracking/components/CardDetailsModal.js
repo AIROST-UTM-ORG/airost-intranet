@@ -59,7 +59,7 @@ const CardDetailsModal = ({card, onTaskUpdate}) => {
                 <div className="flex flex-col gap-1">
                     <CardTitle value={card.title} id={card._id} onTaskUpdate={onTaskUpdate}/>
                     <CardDescription value={card.description} id={card._id} onTaskUpdate={onTaskUpdate}/>
-                    <div className="flex flex-row gap-1">
+                    <div className="flex flex-row items-start gap-1">
                         <CardDueDate value={card.dueDate} id={card._id} onTaskUpdate={onTaskUpdate}/>
                         <CardPriority value={card.priority} id={card._id} onTaskUpdate={onTaskUpdate}/>
                     </div>
