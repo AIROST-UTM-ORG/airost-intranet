@@ -15,7 +15,7 @@ export default function CardDueDate({ value, id, onTaskUpdate }) {
 
   if (isEditing) {
     return (
-      <>
+      <div>
         <Datepicker
           asSingle
           useRange={false}
@@ -31,8 +31,8 @@ export default function CardDueDate({ value, id, onTaskUpdate }) {
           popoverDirection="down"
         />
         {/* Reserve room for the calendar so the modal grows (and scrolls) instead of clipping it */}
-        <div className="h-[480px] w-0" aria-hidden="true" />
-      </>
+        <div className="h-[480px]" aria-hidden="true" />
+      </div>
     );
   }
 
