@@ -22,10 +22,8 @@ function Dashboard() {
 
   const projects = Array.isArray(overviewQuery.data?.projects) ? overviewQuery.data.projects : [];
   const spaces = Array.isArray(spacesQuery.data) ? spacesQuery.data : [];
-  const visibleProjects = projects.slice(0, 4);
-  const visibleSpaces = [...spaces]
-    .sort((a, b) => new Date(b.updatedAt || b.createdAt || 0) - new Date(a.updatedAt || a.createdAt || 0))
-    .slice(0, 3);
+  const sortedSpaces = [...spaces]
+    .sort((a, b) => new Date(b.updatedAt || b.createdAt || 0) - new Date(a.updatedAt || a.createdAt || 0));
 
   const allTaskCounts = TASK_STATUSES.reduce((result, { key }) => {
     result[key] = projects.reduce((total, project) => total + getProjectTaskCounts(project)[key], 0);
@@ -77,9 +75,9 @@ function Dashboard() {
             <DashboardState message="Loading your project activity…" />
           ) : overviewQuery.isError ? (
             <DashboardState message="Your project activity could not be loaded." isError onRetry={overviewQuery.refetch} />
-          ) : visibleProjects.length ? (
-            <div className="dashboard-project-list">
-              {visibleProjects.map((project) => {
+          ) : projects.length ? (
+            <div className="dashboard-project-list" role="region" aria-label="Project list" tabIndex={0}>
+              {projects.map((project) => {
                 const taskCounts = getProjectTaskCounts(project);
                 const totalTasks = getTotalTasks(taskCounts);
                 const completePercent = totalTasks ? Math.round((taskCounts.done / totalTasks) * 100) : 0;
@@ -161,9 +159,9 @@ function Dashboard() {
             <DashboardState message="Loading documentation spaces…" />
           ) : spacesQuery.isError ? (
             <DashboardState message="Documentation spaces could not be loaded." isError onRetry={spacesQuery.refetch} />
-          ) : visibleSpaces.length ? (
-            <div className="dashboard-doc-list">
-              {visibleSpaces.map((space) => (
+          ) : sortedSpaces.length ? (
+            <div className="dashboard-doc-list" role="region" aria-label="Documentation spaces list" tabIndex={0}>
+              {sortedSpaces.map((space) => (
                 <Link className="dashboard-doc-row" key={space._id} to={`/doc/spaces/${space._id}`}>
                   <span className="dashboard-doc-icon"><FiBookOpen aria-hidden="true" /></span>
                   <span className="dashboard-doc-copy">
