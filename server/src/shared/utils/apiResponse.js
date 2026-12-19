@@ -1,3 +1,18 @@
+const isPlainObject = (value) =>
+  Boolean(value && typeof value === 'object' && !Array.isArray(value));
+
+const isCanonicalSuccessEnvelope = (body) =>
+  isPlainObject(body) &&
+  body.success === true &&
+  Object.prototype.hasOwnProperty.call(body, 'data');
+
+const isCanonicalErrorEnvelope = (body) =>
+  isPlainObject(body) &&
+  body.success === false &&
+  isPlainObject(body.error) &&
+  typeof body.error.code === 'string' &&
+  typeof body.error.message === 'string';
+
 /**
  * Builds consistent success and error JSON responses for API handlers.
  */
@@ -14,4 +29,10 @@ const sendError = (res, status, code, message, details) => {
   return res.status(status).json({ success: false, error });
 };
 
-module.exports = { sendSuccess, sendError };
+module.exports = {
+  isPlainObject,
+  isCanonicalSuccessEnvelope,
+  isCanonicalErrorEnvelope,
+  sendSuccess,
+  sendError,
+};

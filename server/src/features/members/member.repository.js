@@ -60,6 +60,36 @@ const addPositionToUser = (id, position) => User.updateOne({ _id: id }, { $addTo
 
 const createUser = (doc) => User.create(doc);
 
+const upsertVerifiedUser = async ({ name, email, position }) => {
+  const normalizedEmail = typeof email === 'string' ? email.toLowerCase().trim() : email;
+  const normalizedName = typeof name === 'string' ? name.trim() : name;
+  const normalizedPosition = typeof position === 'string' ? position.toLowerCase().trim() : position;
+
+  const filter = { email: normalizedEmail };
+  const update = {
+    $setOnInsert: {
+      name: normalizedName,
+      email: normalizedEmail,
+    },
+    $addToSet: {
+      positions: normalizedPosition,
+    },
+  };
+
+  try {
+    return await User.updateOne(filter, update, { upsert: true, runValidators: true });
+  } catch (error) {
+    if (error?.code === 11000) {
+      const retryResult = await User.updateOne(filter, { $addToSet: { positions: normalizedPosition } });
+      if (retryResult.matchedCount === 0) {
+        throw error;
+      }
+      return retryResult;
+    }
+    throw error;
+  }
+};
+
 module.exports = {
   findDirectoryUsers,
   countDirectoryUsers,
@@ -72,4 +102,5 @@ module.exports = {
   findUserByEmail,
   addPositionToUser,
   createUser,
+  upsertVerifiedUser,
 };

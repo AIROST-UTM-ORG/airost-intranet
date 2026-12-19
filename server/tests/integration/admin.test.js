@@ -215,6 +215,37 @@ describe('POST /admin/users/verified', () => {
       .send({ name: 'n'.repeat(101), email: 'dave@airost.com', position: 'member' });
     expect(res3.status).toBe(400);
     expect(res3.body.error.code).toBe('VALIDATION_ERROR');
+
+    // Unassignable position
+    const res4 = await request(app)
+      .post('/admin/users/verified')
+      .set('Cookie', cookie)
+      .send({ name: 'Dave', email: 'dave@airost.com', position: 'superadmin' });
+    expect(res4.status).toBe(400);
+    expect(res4.body.error.code).toBe('VALIDATION_ERROR');
+  });
+
+  test('handles concurrent requests for the same email atomically without duplicate users', async () => {
+    const cookie = await authenticatedAdminCookie();
+
+    const [res1, res2] = await Promise.all([
+      request(app)
+        .post('/admin/users/verified')
+        .set('Cookie', cookie)
+        .send({ name: 'Concurrent User', email: 'CONCURRENT@AIROST.COM', position: 'member' }),
+      request(app)
+        .post('/admin/users/verified')
+        .set('Cookie', cookie)
+        .send({ name: 'Concurrent User', email: 'concurrent@airost.com', position: 'admin' }),
+    ]);
+
+    expect([res1.status, res2.status].sort()).toEqual([200, 201]);
+    expect(res1.body.createStatus).toBe('success');
+    expect(res2.body.createStatus).toBe('success');
+
+    const docs = await User.find({ email: 'concurrent@airost.com' });
+    expect(docs).toHaveLength(1);
+    expect(docs[0].positions.sort()).toEqual(['admin', 'member']);
   });
 
   test('creates a placeholder User for a verified member with normalized email and trims', async () => {

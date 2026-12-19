@@ -7,6 +7,7 @@ jest.mock('../../../src/features/members/member.repository', () => ({
   findUserByEmail: jest.fn(),
   addPositionToUser: jest.fn(),
   createUser: jest.fn(),
+  upsertVerifiedUser: jest.fn(),
 }));
 
 const repository = require('../../../src/features/members/member.repository');
@@ -328,10 +329,8 @@ describe('member service behavior', () => {
   });
 
   describe('createVerifiedUser', () => {
-    test('updates existing user by adding position when user exists (200)', async () => {
-      const existing = { _id: 'existing-id', email: 'exist@example.com' };
-      repository.findUserByEmail.mockResolvedValue(existing);
-      repository.addPositionToUser.mockResolvedValue({ modifiedCount: 1 });
+    test('returns 200 when atomic upsert updates an existing user', async () => {
+      repository.upsertVerifiedUser.mockResolvedValue({ upsertedCount: 0, matchedCount: 1, modifiedCount: 1 });
 
       const result = await service.createVerifiedUser({
         name: 'Existing',
@@ -339,43 +338,33 @@ describe('member service behavior', () => {
         position: 'admin',
       });
 
-      expect(repository.findUserByEmail).toHaveBeenCalledWith('exist@example.com');
-      expect(repository.addPositionToUser).toHaveBeenCalledWith('existing-id', 'admin');
-      expect(result).toEqual({ status: 200, data: { createStatus: 'success' } });
-      expect(repository.createUser).not.toHaveBeenCalled();
-    });
-
-    test('throws NOT_FOUND AppError when addPositionToUser does not match any document', async () => {
-      const existing = { _id: 'existing-id', email: 'exist@example.com' };
-      repository.findUserByEmail.mockResolvedValue(existing);
-      repository.addPositionToUser.mockResolvedValue({ matchedCount: 0, modifiedCount: 0 });
-
-      await expect(service.createVerifiedUser({
+      expect(repository.upsertVerifiedUser).toHaveBeenCalledWith({
         name: 'Existing',
         email: 'exist@example.com',
         position: 'admin',
-      })).rejects.toThrow('User not found during position update');
+      });
+      expect(result).toEqual({ status: 200, data: { createStatus: 'success' } });
     });
 
-    test('normalizes email with trimming and lowercasing before looking up existing user', async () => {
-      const existing = { _id: 'existing-id', email: 'exist@example.com' };
-      repository.findUserByEmail.mockResolvedValue(existing);
-      repository.addPositionToUser.mockResolvedValue({ modifiedCount: 1 });
+    test('normalizes email, name, and position before calling upsertVerifiedUser', async () => {
+      repository.upsertVerifiedUser.mockResolvedValue({ upsertedCount: 0, matchedCount: 1, modifiedCount: 1 });
 
       const result = await service.createVerifiedUser({
-        name: 'Existing',
+        name: '  Existing  ',
         email: '  EXIST@EXAMPLE.COM  ',
-        position: 'lead',
+        position: '  Admin  ',
       });
 
-      expect(repository.findUserByEmail).toHaveBeenCalledWith('exist@example.com');
-      expect(repository.addPositionToUser).toHaveBeenCalledWith('existing-id', 'lead');
+      expect(repository.upsertVerifiedUser).toHaveBeenCalledWith({
+        name: 'Existing',
+        email: 'exist@example.com',
+        position: 'admin',
+      });
       expect(result).toEqual({ status: 200, data: { createStatus: 'success' } });
     });
 
-    test('creates new user when user does not exist (201)', async () => {
-      repository.findUserByEmail.mockResolvedValue(null);
-      repository.createUser.mockResolvedValue({ _id: 'new-id' });
+    test('returns 201 when atomic upsert creates a new placeholder user', async () => {
+      repository.upsertVerifiedUser.mockResolvedValue({ upsertedCount: 1, matchedCount: 0 });
 
       const result = await service.createVerifiedUser({
         name: 'New Person',
@@ -383,19 +372,17 @@ describe('member service behavior', () => {
         position: 'member',
       });
 
-      expect(repository.findUserByEmail).toHaveBeenCalledWith('new@example.com');
-      expect(repository.createUser).toHaveBeenCalledWith({
+      expect(repository.upsertVerifiedUser).toHaveBeenCalledWith({
         name: 'New Person',
         email: 'new@example.com',
-        positions: ['member'],
+        position: 'member',
       });
       expect(result).toEqual({ status: 201, data: { createStatus: 'success' } });
-      expect(repository.addPositionToUser).not.toHaveBeenCalled();
     });
 
     test('propagates repository failures during createVerifiedUser', async () => {
       const error = new Error('Database write failed');
-      repository.findUserByEmail.mockRejectedValue(error);
+      repository.upsertVerifiedUser.mockRejectedValue(error);
 
       await expect(service.createVerifiedUser({
         name: 'New Person',
