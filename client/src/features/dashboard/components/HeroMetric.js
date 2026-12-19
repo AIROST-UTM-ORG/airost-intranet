@@ -1,6 +1,3 @@
-import { FiArrowRight } from "react-icons/fi";
-import { Link } from "react-router-dom";
-
 function HeroMetric({ label, value }) {
   return (
     <div className="dashboard-hero-metric">

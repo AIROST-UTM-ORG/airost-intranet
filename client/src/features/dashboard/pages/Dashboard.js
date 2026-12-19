@@ -45,7 +45,7 @@ function Dashboard() {
           <h1 id="dashboard-title">Welcome back, {user?.name || "Airost member"}</h1>
           <p>Your projects and team activity, in one place.</p>
         </div>
-        <nav className="dashboard-hero-metrics" aria-label="Workspace shortcuts">
+        <div className="dashboard-hero-metrics">
           <HeroMetric
             label="My projects"
             value={overviewQuery.isLoading ? "—" : projects.length}
@@ -58,7 +58,7 @@ function Dashboard() {
             label="Completed"
             value={overviewQuery.isLoading ? "—" : allTaskCounts.done}
           />
-        </nav>
+        </div>
       </section>
 
       <div className="dashboard-content-grid">
