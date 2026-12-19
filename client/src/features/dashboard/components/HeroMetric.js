@@ -1,11 +1,11 @@
 import { FiArrowRight } from "react-icons/fi";
 import { Link } from "react-router-dom";
 
-function HeroMetric({ label, value, to }) {
+function HeroMetric({ label, value }) {
   return (
-    <Link className="dashboard-hero-metric" to={to}>
-      <strong>{value}</strong><span>{label}</span><FiArrowRight aria-hidden="true" />
-    </Link>
+    <div className="dashboard-hero-metric">
+      <strong>{value}</strong><span>{label}</span>
+    </div>
   );
 }
 

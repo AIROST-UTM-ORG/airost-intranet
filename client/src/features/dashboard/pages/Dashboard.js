@@ -48,17 +48,14 @@ function Dashboard() {
           <HeroMetric
             label="My projects"
             value={overviewQuery.isLoading ? "—" : projects.length}
-            to="/projects/tracking"
           />
           <HeroMetric
             label="Open tasks"
             value={overviewQuery.isLoading ? "—" : openTaskCount}
-            to="/projects/tracking"
           />
           <HeroMetric
             label="Completed"
             value={overviewQuery.isLoading ? "—" : allTaskCounts.done}
-            to="/projects/tracking"
           />
         </nav>
       </section>
