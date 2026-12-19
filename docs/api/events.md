@@ -25,7 +25,9 @@ Core rules for v1:
 | `highlight` | `Boolean` | Default `false` | Marks an event as Featured in Club Event Gallery |
 | `startAt` | `Date` | Required | Event start timestamp (UTC) |
 | `endAt` | `Date` | Required, strictly `> startAt` | Event end timestamp (UTC) |
-| `venue` | `String` | Required, trimmed, 1 to 200 chars | Event location (e.g., `"SOI, UTM Makerspace"`) |
+| `locationType` | `String` | Required, enum: `in_person`, `online`, `hybrid`, default `in_person` | Delivery mode for the event |
+| `venue` | `String` | Required if `locationType` is `in_person` or `hybrid`; optional (nullable) for `online`; trimmed, 1 to 200 chars | Physical location (e.g., `"P19 Cairo Lab"`, `"KTC Makerspace"`) |
+| `meetingUrl` | `String` | Required if `locationType` is `online` or `hybrid`; optional (nullable) for `in_person`; trimmed, max 2048 chars, `https:` URL | Online meeting link (e.g., Google Meet, Zoom, Discord) |
 | `imageUrl` | `String[]` | Default `[]`, valid `https:` URLs | Optional gallery image URLs |
 | `capacity` | `Number` | Optional (nullable), integer `>= 1` | Maximum attendees; `null` means unlimited |
 | `status` | `String` | Required, enum: `draft`, `published`, `cancelled`, `completed`, default `published` | Lifecycle status |
@@ -35,6 +37,12 @@ Core rules for v1:
 | `updatedBy` | `ObjectId` | Required, ref `User` | Admin who last updated the event |
 | `createdAt` | `Date` | Auto timestamp | Creation timestamp |
 | `updatedAt` | `Date` | Auto timestamp | Last modification timestamp |
+
+#### Location rules (`in_person`, `online`, `hybrid`)
+- `in_person`: `venue` is required; `meetingUrl` is cleared to `null`.
+- `online`: `meetingUrl` is required and must parse as an `https:` URL; `venue` is optional (defaults to `"Online"` in UI display if `null`).
+- `hybrid`: both `venue` and `meetingUrl` (`https:`) are required.
+- `meetingUrl` is returned only to authenticated club members (all `/api/events` routes require authentication). Note: `locationType` and `meetingUrl` extend `docs/architecture/database_schema.md` section 2.4 to support online and hybrid club events.
 
 ### 2.2 `EVENT_ATTENDANCE` collection
 
@@ -82,8 +90,8 @@ Mounted at `/api/events`. Responses use `server/src/shared/utils/apiResponse.js`
 | :--- | :--- | :--- | :--- | :--- |
 | `GET` | `/api/events` | Member+ | `200` | List events. Query params: `scope` (`upcoming` \| `past` \| `all`), `from`, `to`, `category`, `status` (admin only for `draft`), `highlight`, `page`, `limit`. Includes `attendeeCount` and `currentUserStatus`. |
 | `GET` | `/api/events/:id` | Member+ | `200` | Get single event with `attendeeCount`, `remainingSpots`, and `currentUserStatus`. |
-| `POST` | `/api/events` | Admin | `201` | Create event. Validates required fields, `endAt > startAt`, `category`, and `capacity >= 1`. Pushes to Google Calendar if enabled. |
-| `PATCH` | `/api/events/:id` | Admin | `200` | Update event fields or `status`. Re-validates `endAt > startAt` against merged dates. Returns `409 CAPACITY_CONFLICT` if new `capacity` is below active `registered` count. |
+| `POST` | `/api/events` | Admin | `201` | Create event. Validates required fields, `endAt > startAt`, `category`, `locationType` (`venue` / `meetingUrl` rules), and `capacity >= 1`. Pushes to Google Calendar if enabled. |
+| `PATCH` | `/api/events/:id` | Admin | `200` | Update event fields or `status`. Re-validates `endAt > startAt` and `locationType` location requirements against merged fields. Returns `409 CAPACITY_CONFLICT` if new `capacity` is below active `registered` count. |
 | `DELETE` | `/api/events/:id` | Admin | `200` | Hard-delete event, cascade-delete its `EVENT_ATTENDANCE` records, and remove linked Google Calendar event if present. |
 
 ### Registration and attendance
@@ -100,7 +108,7 @@ Mounted at `/api/events`. Responses use `server/src/shared/utils/apiResponse.js`
 
 | Status | Code | Trigger |
 | :--- | :--- | :--- |
-| `400` | `VALIDATION_ERROR` | Missing field, invalid enum, `endAt <= startAt`, invalid `capacity`, non-HTTPS `imageUrl`, or unknown fields |
+| `400` | `VALIDATION_ERROR` | Missing field, invalid enum, `endAt <= startAt`, missing `venue`/`meetingUrl` for `locationType`, non-HTTPS `meetingUrl` or `imageUrl`, invalid `capacity`, or unknown fields |
 | `400` | `INVALID_ID` | Malformed MongoDB `ObjectId` |
 | `400` | `EVENT_CLOSED` | Registration attempted on a `draft`, `cancelled`, `completed`, or ended event |
 | `401` | `UNAUTHENTICATED` | No active session |

@@ -15,5 +15,6 @@ The current Events module proxies directly to Google Calendar, which has no fiel
 ## Consequences
 
 - `EVENT` stores `googleCalendarEventId` and `googleCalendarSyncStatus` (`synced`, `pending`, `failed`, `disabled`).
+- On push to Google Calendar, `location` maps to `venue` for `in_person` and `hybrid` events (with `meetingUrl` appended to `description` for `hybrid`), and maps to `meetingUrl` for `online` events.
 - Calendar push on create, edit, and delete runs as a best-effort side effect. Google API failures or missing local credentials mark `googleCalendarSyncStatus: 'failed'` instead of blocking intranet writes.
 - When Phase 2 pull sync is added, it will use a scheduled `syncToken` poll job (keeping Cloud Run stateless), link records via `extendedProperties.private.intranetEventId`, limit pulled fields to `title`, `description`, `venue`, `startAt`, and `endAt`, and convert Google-side deletions to `status = 'cancelled'` rather than hard-deleting registrations.
