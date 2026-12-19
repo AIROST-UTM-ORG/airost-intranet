@@ -1,5 +1,5 @@
 import React from "react";
-import { FiMoreHorizontal, FiEdit2, FiUsers } from "react-icons/fi";
+import { FiMoreHorizontal, FiEdit2 } from "react-icons/fi";
 
 /**
  * Individual SpaceCard for Screen 1 and Screen 4.
@@ -11,7 +11,6 @@ const SpaceCard = ({
   onToggleMenu,
   onOpenSpace,
   onEditSpace,
-  onManagePermissions,
 }) => {
   const isProjectLinked = Boolean(space.projectId && space.projectId.title);
 
@@ -70,7 +69,7 @@ const SpaceCard = ({
             {isMenuOpen && (
               <div
                 ref={menuRef}
-                className="doc-popover-menu absolute right-0 top-[46px] sm:top-[30px] w-[190px] max-w-[calc(100vw-48px)] py-[8px]"
+                className="doc-popover-menu absolute right-0 top-[46px] sm:top-[30px] min-w-[190px] w-max max-w-[calc(100vw-48px)] py-[8px]"
                 data-testid={`space-menu-${space._id}`}
               >
                 <button
@@ -79,17 +78,8 @@ const SpaceCard = ({
                   className="doc-menu-item"
                   data-testid="edit-space-menu-item"
                 >
-                  <FiEdit2 className="w-[16px] h-[16px] text-[#171717]" strokeWidth={2} />
-                  <span>Edit space</span>
-                </button>
-                <button
-                  type="button"
-                  onClick={() => onManagePermissions(space)}
-                  className="doc-menu-item"
-                  data-testid="manage-permissions-menu-item"
-                >
-                  <FiUsers className="w-[16px] h-[16px] text-[#171717]" strokeWidth={2} />
-                  <span>Manage permissions</span>
+                  <FiEdit2 className="w-[16px] h-[16px] shrink-0 text-[#171717]" strokeWidth={2} />
+                  <span>Edit space & permissions</span>
                 </button>
               </div>
             )}

@@ -71,7 +71,7 @@ const DocumentationPage = ({ initialView = null, initialSpaceId = null }) => {
         </div>
       )}
       {viewMode === ViewModes.SPACES_LIST && (
-        <SpaceListScreen spaces={spaces} loading={loading} error={error} onOpenSpace={handleOpenSpace} onCreateSpace={handleStartCreateSpace} onEditSpace={(space) => handleStartEditSpace(space, ViewModes.SPACES_LIST)} onManagePermissions={(space) => handleStartEditSpace(space, ViewModes.SPACES_LIST)} onRetry={loadInitialData} />
+        <SpaceListScreen spaces={spaces} loading={loading} error={error} onOpenSpace={handleOpenSpace} onCreateSpace={handleStartCreateSpace} onEditSpace={(space) => handleStartEditSpace(space, ViewModes.SPACES_LIST)} onRetry={loadInitialData} />
       )}
       {viewMode === ViewModes.CREATE_SPACE && (
         <SpaceFormScreen initialSpace={preselectedProjectId ? { projectId: preselectedProjectId } : null} projects={projects} members={members} projectsError={projectsError} membersError={membersError} onRetryAux={loadAuxData} onSubmit={handleCreateSpaceSubmit} onCancel={() => { setViewMode(ViewModes.SPACES_LIST); navigateSafe("/doc"); }} submitting={submitting} serverError={serverError} />

@@ -16,7 +16,6 @@ const SpaceListScreen = ({
   onOpenSpace,
   onCreateSpace,
   onEditSpace,
-  onManagePermissions,
   onRetry,
 }) => {
   const {
@@ -128,7 +127,6 @@ const SpaceListScreen = ({
                   }
                   onOpenSpace={onOpenSpace}
                   onEditSpace={onEditSpace}
-                  onManagePermissions={onManagePermissions}
                 />
               ))}
             </div>
