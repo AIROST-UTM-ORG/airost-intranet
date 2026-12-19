@@ -1,5 +1,6 @@
 const repository = require('./member.repository');
 const { formatUser, formatUsers } = require('./member.formatter');
+const { DEFAULT_DIRECTORY_SORT, DIRECTORY_SORT_OPTIONS } = require('./member.validation');
 const isAdmin = require('../../shared/utils/isAdmin');
 const { escapeRegex } = require('../../shared/utils/validators');
 const AppError = require('../../shared/errors/AppError');
@@ -9,7 +10,13 @@ const buildFilter = ({ search, role, year }) => {
   const filter = { isActive: true };
   if (search?.trim()) {
     const term = new RegExp(escapeRegex(search.trim()), 'i');
-    filter.$or = [{ name: term }, { email: term }, { course: term }, { description: term }];
+    filter.$or = [
+      { name: term },
+      { email: term },
+      { course: term },
+      { year: term },
+      { positions: term },
+    ];
   }
   if (role !== undefined) 
     filter.positions = role.trim();
@@ -18,12 +25,23 @@ const buildFilter = ({ search, role, year }) => {
   return filter;
 };
 
-const getUsers = async ({ search, role, year, page, limit } = {}) => {
+const resolveSort = (sort) => (
+  typeof sort === 'string' && Object.prototype.hasOwnProperty.call(DIRECTORY_SORT_OPTIONS, sort)
+    ? DIRECTORY_SORT_OPTIONS[sort]
+    : DIRECTORY_SORT_OPTIONS[DEFAULT_DIRECTORY_SORT]
+);
+
+const getUsers = async ({ search, role, year, sort, page, limit } = {}) => {
   const filter = buildFilter({ search, role, year });
   const currentPage = page ?? 1;
   const pageSize = limit ?? 20;
+  const sortSpec = resolveSort(sort);
   const [users, total] = await Promise.all([
-    repository.findDirectoryUsers(filter, { skip: (currentPage - 1) * pageSize, limit: pageSize }),
+    repository.findDirectoryUsers(filter, {
+      skip: (currentPage - 1) * pageSize,
+      limit: pageSize,
+      sort: sortSpec,
+    }),
     repository.countDirectoryUsers(filter),
   ]);
   return { data: formatUsers(users), meta: { page: currentPage, limit: pageSize, total } };
