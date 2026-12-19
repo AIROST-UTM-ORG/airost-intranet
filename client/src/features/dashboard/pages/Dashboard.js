@@ -10,23 +10,7 @@ import HeroMetric from "../components/HeroMetric";
 import TaskStatusChart from "../components/TaskStatusChart";
 import { OVERVIEW_QUERY_KEY, SPACES_QUERY_KEY, TASK_STATUSES } from "../constants/dashboardConstants";
 import "../styles/dashboard.css";
-
-const getRoleLabel = (positions) => {
-  const roles = (Array.isArray(positions) ? positions : [positions])
-    .filter((position) => typeof position === "string" && position.trim());
-
-  if (!roles.length) return "Airost member";
-
-  return roles
-    .map((role) => role.replace(/[_-]/g, " ").replace(/\b\w/g, (letter) => letter.toUpperCase()))
-    .join(" · ");
-};
-
-const getProjectTaskCounts = (project) => Object.fromEntries(
-  TASK_STATUSES.map(({ key }) => [key, Number(project.taskCounts?.[key]) || 0])
-);
-
-const getTotalTasks = (counts) => TASK_STATUSES.reduce((total, { key }) => total + counts[key], 0);
+import { getProjectTaskCounts, getRoleLabel, getTotalTasks } from "../utils/projectUtils";
 
 function Dashboard() {
   const { user } = useAuth();
