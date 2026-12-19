@@ -8,7 +8,8 @@ const getTaskCountsByProjectId = (boards) => {
   const taskCountsByProjectId = new Map();
 
   for (const board of boards) {
-    const taskCounts = createEmptyTaskCounts();
+    const taskCounts = taskCountsByProjectId.get(board.projectId) ||
+      createEmptyTaskCounts();
     for (const task of board.tasks || []) {
       if (Object.prototype.hasOwnProperty.call(taskCounts, task.column)) {
         taskCounts[task.column] += 1;
