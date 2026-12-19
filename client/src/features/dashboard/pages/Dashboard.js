@@ -14,7 +14,10 @@ import { getProjectTaskCounts, getRoleLabel, getTotalTasks } from "../utils/proj
 
 function Dashboard() {
   const { user } = useAuth();
-  const overviewQuery = useQuery({ queryKey: OVERVIEW_QUERY_KEY, queryFn: getDashboardOverview });
+  const overviewQuery = useQuery({
+    queryKey: OVERVIEW_QUERY_KEY,
+    queryFn: ({ signal }) => getDashboardOverview({ signal }),
+  });
   const spacesQuery = useQuery({ queryKey: SPACES_QUERY_KEY, queryFn: () => listSpaces() });
 
   const projects = Array.isArray(overviewQuery.data?.projects) ? overviewQuery.data.projects : [];
