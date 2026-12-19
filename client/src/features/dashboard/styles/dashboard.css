@@ -102,7 +102,7 @@
 
 .dashboard-project-list,
 .dashboard-doc-list {
-  @apply divide-y divide-[#edf1f2];
+  @apply max-h-96 overflow-y-auto divide-y divide-[#edf1f2] pr-2;
 }
 
 .dashboard-project-row,
