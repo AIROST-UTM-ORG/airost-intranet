@@ -3,13 +3,18 @@ import { TASK_COLUMNS } from "../constants/dashboardConstants";
 
 const isValidOverview = (data) => Array.isArray(data?.projects) && data.projects.every((project) =>
   project &&
-  Number.isInteger(Number(project.projectId)) &&
-  Number(project.projectId) > 0 &&
+  typeof project.projectId === "number" &&
+  Number.isInteger(project.projectId) &&
+  project.projectId > 0 &&
   typeof project.title === "string" &&
   project.title.trim().length > 0 &&
   ["lead", "advisor", "member"].includes(project.role) &&
   project.taskCounts &&
-  TASK_COLUMNS.every((column) => Number.isFinite(Number(project.taskCounts[column])) && Number(project.taskCounts[column]) >= 0)
+  TASK_COLUMNS.every((column) =>
+    typeof project.taskCounts[column] === "number" &&
+    Number.isFinite(project.taskCounts[column]) &&
+    project.taskCounts[column] >= 0
+  )
 );
 
 export const getDashboardOverview = async ({ signal } = {}) => {
