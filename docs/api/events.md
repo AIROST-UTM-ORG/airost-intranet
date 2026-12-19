@@ -98,8 +98,8 @@ Mounted at `/api/events`. Responses use `server/src/shared/utils/apiResponse.js`
 
 | Method | Path | Auth | Status | Description |
 | :--- | :--- | :--- | :--- | :--- |
-| `POST` | `/api/events/:id/register` | Member+ | `201` / `200` | Register current user (`req.user._id`). Re-activates a `cancelled` record if present. Rejects with `409 EVENT_FULL` at capacity, `409 ALREADY_REGISTERED` if active, or `400 EVENT_CLOSED` if event is `draft`, `cancelled`, `completed`, or past `endAt`. |
-| `DELETE` | `/api/events/:id/register` | Member+ | `200` | Sets current user's attendance record to `status = 'cancelled'`. |
+| `POST` | `/api/events/:id/register` | Member+ | `201` / `200` | Register current user (`req.user._id`). Re-activates a `cancelled` record if present. Syncs active `registered` member emails to the linked Google Calendar event's `attendees` list (best-effort). Rejects with `409 EVENT_FULL` at capacity, `409 ALREADY_REGISTERED` if active, or `400 EVENT_CLOSED` if event is `draft`, `cancelled`, `completed`, or past `endAt`. |
+| `DELETE` | `/api/events/:id/register` | Member+ | `200` | Sets current user's attendance record to `status = 'cancelled'` and removes their email from the linked Google Calendar event's `attendees` list (best-effort). |
 | `GET` | `/api/events/:id/attendees` | Admin | `200` | Lists attendees populated with `name`, `email`, `photoUrl`, `status`, and `registeredAt`. |
 | `PATCH` | `/api/events/:id/attendees/:userId` | Admin | `200` | Updates a member's attendance status (`registered`, `attended`, `cancelled`, `no_show`). |
 | `GET` | `/api/events/me/stats` | Member+ | `200` | Returns `{ attendedCount, upcomingRegisteredCount }` for the current user. |
