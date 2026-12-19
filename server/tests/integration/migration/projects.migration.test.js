@@ -310,6 +310,31 @@ describe('projects feature migration integration', () => {
       expect(response.body.data[0].taskCounts).toEqual({ backlog: 1, todo: 1, inProgress: 1, done: 1, total: 4 });
     });
 
+    test('serves the dashboard overview contract for the authenticated member', async () => {
+      const member = await createUser('Dashboard Overview Member');
+      const project = await createProject();
+      await ProjectMember.create({ projectId: project._id, userId: member._id, role: 'member' });
+      await ProjectBoard.create({
+        projectId: project.projectId,
+        tasks: [{ task_id: 'dashboard-task', column: 'doing' }],
+      });
+
+      const agent = await createAuthenticatedAgent(member);
+      const response = await agent.get('/api/dashboard/overview').expect(200);
+
+      expect(response.body).toMatchObject({
+        success: true,
+        data: {
+          projects: [{
+            projectId: project.projectId,
+            title: project.title,
+            role: 'member',
+            taskCounts: { backlog: 0, todo: 0, doing: 1, done: 0 },
+          }],
+        },
+      });
+    });
+
     test('rejects a non-member assignee on the board refresh write path', async () => {
       const owner = await createUser('Task API Owner');
       const notMember = await createUser('Not A Project Member');

@@ -4,17 +4,12 @@ import { Link } from "react-router-dom";
 import { listSpaces } from "../../documentation/spaces/api/spaceApi";
 import useAuth from "../../../hooks/useAuth";
 import { getDashboardOverview } from "../api/dashboardApi";
+import DashboardSection from "../components/DashboardSection";
+import DashboardState from "../components/DashboardState";
+import HeroMetric from "../components/HeroMetric";
+import TaskStatusChart from "../components/TaskStatusChart";
+import { OVERVIEW_QUERY_KEY, SPACES_QUERY_KEY, TASK_STATUSES } from "../constants/dashboardConstants";
 import "../styles/dashboard.css";
-
-const OVERVIEW_QUERY_KEY = ["dashboard", "overview"];
-const SPACES_QUERY_KEY = ["dashboard", "documentationSpaces"];
-
-const TASK_STATUSES = [
-  { key: "backlog", label: "Backlog", color: "backlog" },
-  { key: "todo", label: "To do", color: "todo" },
-  { key: "doing", label: "In progress", color: "doing" },
-  { key: "done", label: "Done", color: "done" },
-];
 
 const getRoleLabel = (positions) => {
   const roles = (Array.isArray(positions) ? positions : [positions])
@@ -32,91 +27,6 @@ const getProjectTaskCounts = (project) => Object.fromEntries(
 );
 
 const getTotalTasks = (counts) => TASK_STATUSES.reduce((total, { key }) => total + counts[key], 0);
-
-const DashboardSection = ({ title, description, to, linkLabel, children, className = "", badge, linkDisabled = false }) => (
-  <section className={`dashboard-panel ${className}`} aria-label={title}>
-    <div className="dashboard-panel-heading">
-      <div>
-        <h2>{title}{badge && <span className="dashboard-panel-badge">{badge}</span>}</h2>
-        <p>{description}</p>
-      </div>
-      {linkDisabled ? (
-        <button className="dashboard-panel-link" type="button" disabled>
-          {linkLabel}
-        </button>
-      ) : (
-        <Link className="dashboard-panel-link" to={to}>
-          {linkLabel} <FiArrowRight aria-hidden="true" />
-        </Link>
-      )}
-    </div>
-    {children}
-  </section>
-);
-
-const DashboardState = ({ message, isError = false, onRetry }) => (
-  <div className="dashboard-state" role={isError ? "alert" : "status"}>
-    <p>{message}</p>
-    {isError && (
-      <button className="dashboard-retry" type="button" onClick={onRetry}>
-        Try again
-      </button>
-    )}
-  </div>
-);
-
-const HeroMetric = ({ label, value, to }) => (
-  <Link className="dashboard-hero-metric" to={to}>
-    <strong>{value}</strong>
-    <span>{label}</span>
-    <FiArrowRight aria-hidden="true" />
-  </Link>
-);
-
-const TaskStatusChart = ({ projects }) => {
-  const totals = TASK_STATUSES.reduce((result, { key }) => {
-    result[key] = projects.reduce((total, project) => total + getProjectTaskCounts(project)[key], 0);
-    return result;
-  }, {});
-  const maxTasks = Math.max(...TASK_STATUSES.map(({ key }) => totals[key]), 1);
-  const totalTasks = getTotalTasks(totals);
-
-  if (!projects.length) return <DashboardState message="No project task activity to chart yet." />;
-
-  return (
-    <figure className="dashboard-chart" aria-label={`Task status chart, ${totalTasks} tasks across ${projects.length} projects`}>
-      <div className="dashboard-chart-total">
-        <strong>{totalTasks}</strong>
-        <span>tasks across your projects</span>
-      </div>
-      <div className="dashboard-chart-rows">
-        {TASK_STATUSES.map(({ key, label, color }) => {
-          const count = totals[key];
-          const width = count ? Math.max((count / maxTasks) * 100, 4) : 0;
-          return (
-            <div className="dashboard-chart-row" key={key}>
-              <div className="dashboard-chart-label">
-                <span>{label}</span>
-                <strong>{count}</strong>
-              </div>
-              <div
-                className="dashboard-chart-track"
-                role="img"
-                aria-label={`${label}: ${count} ${count === 1 ? "task" : "tasks"}`}
-              >
-                <span
-                  className={`dashboard-chart-bar dashboard-chart-bar--${color}`}
-                  style={{ width: `${width}%` }}
-                />
-              </div>
-            </div>
-          );
-        })}
-      </div>
-      <figcaption className="dashboard-chart-note">Bars compare task counts by board column.</figcaption>
-    </figure>
-  );
-};
 
 function Dashboard() {
   const { user } = useAuth();
