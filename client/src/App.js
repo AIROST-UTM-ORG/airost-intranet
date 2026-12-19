@@ -1,6 +1,6 @@
 import "./App.css";
 import { Routes, Route, Navigate } from "react-router-dom";
-import Dashboard from "./pages/Dashboard/Dashboard.js";
+import Dashboard from "./features/dashboard/pages/Dashboard.js";
 import Projects from "./features/projects/pages/Projects";
 import ProjectDetails from "./features/projects/pages/ProjectDetails";
 import Login from "./pages/Login/Login";
