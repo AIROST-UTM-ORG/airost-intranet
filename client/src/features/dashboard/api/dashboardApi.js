@@ -1,4 +1,4 @@
-import apiClient from "../../../shared/api/client";
+import { apiRequest } from "../../../shared/api";
 
 const TASK_COLUMNS = ["backlog", "todo", "doing", "done"];
 
@@ -13,9 +13,12 @@ const isValidOverview = (data) => Array.isArray(data?.projects) && data.projects
   TASK_COLUMNS.every((column) => Number.isFinite(Number(project.taskCounts[column])) && Number(project.taskCounts[column]) >= 0)
 );
 
-export const getDashboardOverview = async () => {
-  const response = await apiClient.get("/dashboard/overview");
-  const payload = response.data?.data ?? response.data;
+export const getDashboardOverview = async ({ signal } = {}) => {
+  const { data: payload } = await apiRequest({
+    method: "GET",
+    url: "/dashboard/overview",
+    signal,
+  });
   // Accept both the current { projects } response and the legacy bare array.
   const overview = Array.isArray(payload) ? { projects: payload } : payload;
 
