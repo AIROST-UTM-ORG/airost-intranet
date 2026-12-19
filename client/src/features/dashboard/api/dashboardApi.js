@@ -15,7 +15,9 @@ const isValidOverview = (data) => Array.isArray(data?.projects) && data.projects
 
 export const getDashboardOverview = async () => {
   const response = await apiClient.get("/dashboard/overview");
-  const overview = response.data?.data ?? response.data;
+  const payload = response.data?.data ?? response.data;
+  // Accept both the current { projects } response and the legacy bare array.
+  const overview = Array.isArray(payload) ? { projects: payload } : payload;
 
   if (!isValidOverview(overview)) {
     throw new Error("Dashboard overview response is invalid.");
