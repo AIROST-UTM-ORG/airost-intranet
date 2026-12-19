@@ -62,6 +62,7 @@ Every item also requires at least one module label representing the affected sub
 - `module:members` for member directory, profiles, search, and filtering.
 - `module:projects` for project tracking, Kanban boards, and project management.
 - `module:docs` for documentation spaces, external links, and space access rules.
+- `module:events` for club events, calendar, registration, and attendance.
 - `module:mobile` for responsive layouts, navigation drawers, and touch UX.
 - `module:infra` for Docker, CI/CD, Nginx reverse proxy, networking, and deployment tooling.
 - `module:refactor` for codebase reorganization and feature-oriented architecture.
