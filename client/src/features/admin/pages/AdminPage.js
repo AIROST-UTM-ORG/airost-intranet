@@ -2,6 +2,7 @@ import { useState, useEffect } from "react";
 import "../styles/Admin.css";
 import { FaCheck } from "react-icons/fa6";
 import { fetchUsers, createVerifiedUser } from "features/members/services";
+import UserAvatar from "features/members/components/UserAvatar";
 import useAuth from "../../../hooks/useAuth";
 import AdminDocumentationPanel from "features/documentation/admin";
 
@@ -193,10 +194,10 @@ const AdminPage = () => {
                 className="bg-white border border-gray-200 rounded-lg p-4 shadow-sm flex flex-col gap-3 min-w-0"
               >
                 <div className="flex items-start gap-3 min-w-0">
-                  <img
-                    src={user.photoUrl}
-                    alt="Profile"
-                    className="w-10 h-10 rounded-full object-cover flex-shrink-0"
+                  <UserAvatar
+                    photoUrl={user.photoUrl}
+                    name={user.name}
+                    email={user.email}
                   />
                   <div className="min-w-0 flex-1">
                     <div className="flex items-center justify-between gap-2">
@@ -248,7 +249,11 @@ const AdminPage = () => {
                   return (
                     <tr key={user._id || user.email || index}>
                       <td>
-                        <img src={user.photoUrl} alt="Profile" />
+                        <UserAvatar
+                          photoUrl={user.photoUrl}
+                          name={user.name}
+                          email={user.email}
+                        />
                       </td>
                       <td>{user.name}</td>
                       <td>{user.email}</td>
