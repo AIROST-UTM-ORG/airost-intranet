@@ -31,15 +31,12 @@ const ProjectSetupModal = ({
   const [selectedMembers, setSelectedMembers] = useState(() => initialMembersRef.current);
   const [showDiscardConfirmation, setShowDiscardConfirmation] = useState(false);
   const [taskAssignmentsUnavailable, setTaskAssignmentsUnavailable] = useState(Boolean(project));
-  const [taskCountByMember, setTaskCountByMember] = useState(new Map());
-  const [leadChangeError, setLeadChangeError] = useState("");
   const availableUsers = Array.isArray(users.data) ? users.data : users.data?.data || [];
   const projectLeadId = watch("lead");
   const leadField = register("lead", { required: "Select a project lead." });
   const updateTaskAssignmentsAvailability = useCallback((unavailable) => {
     setTaskAssignmentsUnavailable(unavailable);
   }, []);
-  const updateTaskCounts = useCallback((counts) => setTaskCountByMember(counts), []);
   const sortMembers = (members) => [...members].sort((a, b) => a.userId.localeCompare(b.userId));
   const membersAreDirty = JSON.stringify(sortMembers(selectedMembers))
     !== JSON.stringify(sortMembers(initialMembersRef.current));
@@ -62,11 +59,6 @@ const ProjectSetupModal = ({
 
   const changeProjectLead = (event, onChange) => {
     const nextLead = event.target.value;
-    if ((taskCountByMember.get(nextLead) || 0) > 0) {
-      setLeadChangeError("Reassign or unassign this member's tasks before making them the project lead.");
-      return;
-    }
-    setLeadChangeError("");
     onChange(event);
     setSelectedMembers((current) => current.filter(({ userId }) => userId !== nextLead));
   };
@@ -82,7 +74,6 @@ const ProjectSetupModal = ({
       size="md"
     >
       <form
-        action="POST"
         noValidate
         onSubmit={handleSubmit((data) => onSubmit({ ...data, title: data.title.trim(), members: selectedMembers }))}
         className="mt-5"
@@ -93,7 +84,7 @@ const ProjectSetupModal = ({
             <input
               {...register("title", {
                 required: "Project title is required.",
-                validate: (value) => value.trim().length > 0 || "project title cannot be blank.",
+                validate: (value) => value.trim().length > 0 || "Project title cannot be blank.",
               })}
               type="text"
               className="input input-bordered h-12 w-full text-base"
@@ -134,9 +125,7 @@ const ProjectSetupModal = ({
             projectLeadId={projectLeadId}
             memberSectionLabel={memberSectionLabel}
             onTaskAssignmentsUnavailableChange={updateTaskAssignmentsAvailability}
-            onTaskCountsChange={updateTaskCounts}
           />
-          {leadChangeError && <p className="text-sm text-red-700" role="alert">{leadChangeError}</p>}
           {submitError && (
             <div className="rounded-lg border border-red-200 bg-red-50 p-3 text-sm text-red-800" role="alert">
               {submitError}
