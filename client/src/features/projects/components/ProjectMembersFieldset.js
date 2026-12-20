@@ -9,7 +9,6 @@ const ProjectMembersFieldset = ({
   projectLeadId,
   memberSectionLabel,
   onTaskAssignmentsUnavailableChange,
-  onTaskCountsChange,
 }) => {
   const [newMemberId, setNewMemberId] = useState("");
   const [newMemberRole, setNewMemberRole] = useState("member");
@@ -29,10 +28,6 @@ const ProjectMembersFieldset = ({
     taskBoardQuery.isFetching, 
     taskBoardQuery.isLoading]
   );
-  useEffect(() => {
-    onTaskCountsChange(taskCountByMember);
-  }, [onTaskCountsChange, taskCountByMember]);
-
   const addProjectMember = () => {
     if (!newMemberId || selectedMembers.some(({ userId }) => userId === newMemberId)) return;
     setSelectedMembers((current) => [...current, { userId: newMemberId, role: newMemberRole }]);
