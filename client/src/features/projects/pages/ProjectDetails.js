@@ -112,7 +112,6 @@ const ProjectDetails = () => {
           onSubmit={(payload) => updateMutation.mutate(payload)}
           submitError={updateMutation.isError ? errorMessage(updateMutation.error) : ""}
           memberSectionLabel="Project members"
-          showLeadLabel
         />
       )}
     </main>

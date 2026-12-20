@@ -12,7 +12,6 @@ const ProjectSetupModal = ({
   onSubmit,
   submitError,
   memberSectionLabel = "Select project members",
-  showLeadLabel = false,
 }) => {
   const leadMembership = project?.members?.find((member) => member.role === "lead");
   const { register, handleSubmit, reset, watch, formState: { errors, isDirty } } = useForm({
@@ -100,8 +99,8 @@ const ProjectSetupModal = ({
             <span className="text-sm font-semibold text-base-content">Description</span>
             <textarea {...register("description")} rows={5} className="textarea textarea-bordered h-36 w-full resize-none text-base leading-relaxed" placeholder="Describe your project" />
           </label>
-          <label className={showLeadLabel ? "flex flex-col gap-1.5" : "contents"}>
-            {showLeadLabel && <span className="text-sm font-semibold text-base-content">Project lead</span>}
+          <label className="flex flex-col gap-1.5">
+            <span className="text-sm font-semibold text-base-content">Project lead</span>
             <select
               {...leadField}
               onChange={(event) => changeProjectLead(event, leadField.onChange)}
