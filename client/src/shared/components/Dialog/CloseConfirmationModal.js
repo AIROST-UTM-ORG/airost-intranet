@@ -1,5 +1,4 @@
-import Modal from "../shared/components/Dialog/Modal";
-import { IoWarningOutline } from "react-icons/io5";
+import Modal from "./Modal";
 
 const CloseConfirmationModal = ({ isOpen, onKeepEditing, onDiscard }) => {
   return (

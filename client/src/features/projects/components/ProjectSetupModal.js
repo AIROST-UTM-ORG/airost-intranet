@@ -1,7 +1,7 @@
 import { useCallback, useRef, useState } from "react";
 import { useForm } from "react-hook-form";
 import Modal from "../../../shared/components/Dialog/Modal";
-import CloseConfirmationModal from "../../../components/CloseConfirmationModal";
+import CloseConfirmationModal from "../../../shared/components/Dialog/CloseConfirmationModal";
 import ProjectMembersFieldset from "./ProjectMembersFieldset";
 
 const ProjectSetupModal = ({
