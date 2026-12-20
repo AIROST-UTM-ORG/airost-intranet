@@ -5,7 +5,7 @@ import ProjectSetupModal from "../components/ProjectSetupModal";
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import useFetchUsers from "../../members/hooks/useFetchUsers";
 import useGetProjects from '../hooks/useGetProjects';
-import { apiRequest } from '../../../shared/api/client';
+import { createProject, deleteProject, updateProjectSetup } from "../api/projectApi";
 
 function Projects() {
   const [isCreateModalOpen, setIsCreateModalOpen] = useState(false);
@@ -16,21 +16,11 @@ function Projects() {
 
   const users = useFetchUsers();
 
-  const saveProject = async ({ title, description, lead, members }) => {
-    const payload = {
-      title,
-      description: description || "",
-      lead,
-      members: members.filter((member) => member.userId !== lead),
-    };
+  const saveProject = (project) => {
     if (editingProject) {
-      return apiRequest({ method: 'PUT', url: `/projects/${editingProject.projectId}/setup`, data: payload });
+      return updateProjectSetup(editingProject.projectId, project);
     }
-    return apiRequest({ method: 'POST', url: '/projects', data: payload });
-  };
-
-  const deleteProject = async (projectId) => {
-      return apiRequest({ method: 'DELETE', url: `/projects/${projectId}` });
+    return createProject(project);
   };
 
   const saveProjectMutation = useMutation({
