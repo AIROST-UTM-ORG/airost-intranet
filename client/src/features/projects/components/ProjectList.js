@@ -46,7 +46,7 @@ const ProjectList = ({ projects, onDeleteProject, onEditProject }) => {
           {isAdmin && (
             <div className="absolute bottom-2.5 right-2.5 flex gap-2">
               <Link
-                className="btn btn-primary btn-sm text-xs"
+                className="btn btn-outline btn-primary btn-sm text-xs"
                 to={`/projects/${project.projectId ?? project.id}`}
               >
                 View
