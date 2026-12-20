@@ -100,7 +100,7 @@ const ProjectMembersFieldset = ({
               <option value="advisor">Advisor</option>
             </select>
             <button
-              className="btn btn-ghost btn-sm"
+              className="btn btn-ghost btn-sm disabled:cursor-not-allowed disabled:opacity-40"
               type="button"
               aria-label={`Remove ${memberName}`}
               title={taskCount ? `Reassign or unassign this member's ${taskCount} task${taskCount === 1 ? "" : "s"} first` : undefined}
