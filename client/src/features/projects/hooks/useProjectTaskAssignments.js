@@ -1,6 +1,6 @@
 import { useMemo } from "react";
 import { useQuery } from "@tanstack/react-query";
-import apiClient from "../../../shared/api/client";
+import { apiRequest } from "../../../shared/api/client";
 
 const normalizeIdentity = (value) => {
   const identity = value && typeof value === "object" ? value._id || value.id : value;
@@ -14,8 +14,8 @@ const useProjectTaskAssignments = ({ project, users, selectedMembers }) => {
   const taskBoardQuery = useQuery({
     queryKey: ["projectBoard", project?.projectId],
     queryFn: async () => {
-      const response = await apiClient.get(`/projects/tracking/${project.projectId}`);
-      return response.data.data ?? response.data;
+      const response = await apiRequest({ method: "GET", url: `/projects/tracking/${project.projectId}` });
+      return response.data;
     },
     enabled: project?.projectId != null,
   });

@@ -4,15 +4,22 @@ import { act, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { MemoryRouter } from "react-router-dom";
 import { AuthContext } from "../../../context/authContext";
-import apiClient from "../../../shared/api/client";
+import apiClient, { apiRequest } from "../../../shared/api/client";
 import Projects from "../pages/Projects";
 
-jest.mock("../../../shared/api/client", () => ({
-  get: jest.fn(),
-  post: jest.fn(),
-  put: jest.fn(),
-  delete: jest.fn(),
-}));
+jest.mock("../../../shared/api/client", () => {
+  const client = {
+    get: jest.fn(),
+    post: jest.fn(),
+    put: jest.fn(),
+    delete: jest.fn(),
+  };
+  return {
+    __esModule: true,
+    default: client,
+    apiRequest: jest.fn(),
+  };
+});
 
 const leadId = "64b000000000000000000001";
 const memberId = "64b000000000000000000002";
@@ -31,6 +38,16 @@ const renderProjects = () => {
 describe("Projects create modal", () => {
   beforeEach(() => {
     jest.clearAllMocks();
+    apiRequest.mockImplementation(({ method, url, data }) => {
+      const request = method === "GET" ? apiClient.get(url)
+        : method === "POST" ? apiClient.post(url, data)
+          : method === "PUT" ? apiClient.put(url, data)
+            : apiClient.delete(url);
+      return request.then((response) => ({ data: response.data?.data ?? response.data })).catch((error) => {
+        error.normalizedMessage = error.response?.data?.error?.message || error.message;
+        throw error;
+      });
+    });
     apiClient.get.mockImplementation((path) => Promise.resolve({
       data: path === "/projects" ? [] : [
         { _id: leadId, name: "Project Lead" },
@@ -234,6 +251,7 @@ describe("Projects create modal", () => {
     renderProjects();
 
     await userEvent.click(await screen.findByRole("button", { name: "Edit" }));
+    await screen.findByRole("status", { name: "Assigned to 1 task" });
     expect(await screen.findByRole("button", { name: "Remove Project Member" })).toBeDisabled();
     expect(screen.getByRole("button", { name: "Remove Project Member" })).toHaveAttribute(
       "title",

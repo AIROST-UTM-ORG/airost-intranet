@@ -5,7 +5,7 @@ import ProjectSetupModal from "../components/ProjectSetupModal";
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import useFetchUsers from "../../members/hooks/useFetchUsers";
 import useGetProjects from '../hooks/useGetProjects';
-import apiClient from '../../../shared/api/client';
+import { apiRequest } from '../../../shared/api/client';
 
 function Projects() {
   const [isCreateModalOpen, setIsCreateModalOpen] = useState(false);
@@ -24,13 +24,13 @@ function Projects() {
       members: members.filter((member) => member.userId !== lead),
     };
     if (editingProject) {
-      return apiClient.put(`/projects/${editingProject.projectId}/setup`, payload);
+      return apiRequest({ method: 'PUT', url: `/projects/${editingProject.projectId}/setup`, data: payload });
     }
-    return apiClient.post('/projects', payload);
+    return apiRequest({ method: 'POST', url: '/projects', data: payload });
   };
 
   const deleteProject = async (projectId) => {
-      return apiClient.delete(`/projects/${projectId}`);
+      return apiRequest({ method: 'DELETE', url: `/projects/${projectId}` });
   };
 
   const saveProjectMutation = useMutation({
@@ -97,8 +97,7 @@ function Projects() {
           onClose={handleCloseModal}
           onSubmit={(payload) => saveProjectMutation.mutate(payload)}
           submitError={saveProjectMutation.isError
-            ? saveProjectMutation.error?.response?.data?.error?.message
-              || saveProjectMutation.error?.message
+            ? saveProjectMutation.error?.normalizedMessage
               || "Failed to save project. Please try again."
             : ""}
         />

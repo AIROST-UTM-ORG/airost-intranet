@@ -4,17 +4,24 @@ import { render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { MemoryRouter, Route, Routes } from "react-router-dom";
 import { AuthContext } from "../../../context/authContext";
-import apiClient from "../../../shared/api/client";
+import apiClient, { apiRequest } from "../../../shared/api/client";
 import ProjectDetails from "../pages/ProjectDetails";
 
 jest.mock("features/documentation", () => ({
   ProjectDocumentationLink: () => <a href="/docs">Open handbook</a>,
 }));
 
-jest.mock("../../../shared/api/client", () => ({
-  get: jest.fn(),
-  put: jest.fn(),
-}));
+jest.mock("../../../shared/api/client", () => {
+  const client = {
+    get: jest.fn(),
+    put: jest.fn(),
+  };
+  return {
+    __esModule: true,
+    default: client,
+    apiRequest: jest.fn(),
+  };
+});
 
 const leadId = "64b000000000000000000001";
 const advisorId = "64b000000000000000000002";
@@ -57,6 +64,10 @@ const renderDetails = (positions) => {
 describe("ProjectDetails setup editor", () => {
   beforeEach(() => {
     jest.clearAllMocks();
+    apiRequest.mockImplementation(async ({ method, url, data }) => {
+      const response = method === "GET" ? await apiClient.get(url) : await apiClient.put(url, data);
+      return { data: response.data?.data ?? response.data };
+    });
     activeProject = project;
     apiClient.get.mockImplementation((path) => Promise.resolve({
       data: path === "/projects"
@@ -125,6 +136,7 @@ describe("ProjectDetails setup editor", () => {
     renderDetails(["admin"]);
 
     await userEvent.click(await screen.findByRole("button", { name: "Edit project" }));
+    await screen.findByRole("status", { name: "Assigned to 1 task" });
     expect(await screen.findByRole("button", { name: "Remove Advisor Name" })).toBeDisabled();
     expect(apiClient.put).not.toHaveBeenCalled();
   });
