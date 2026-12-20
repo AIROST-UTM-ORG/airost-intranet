@@ -76,7 +76,7 @@ const ProjectMembersFieldset = ({
         const taskCount = taskCountByMember.get(member.userId) || 0;
         const memberName = user?.name || member.userId;
         return (
-          <div className="flex items-center justify-between gap-2 border-t border-gray-200 py-2" key={member.userId}>
+          <div className="flex flex-col gap-2 border-t border-gray-200 py-2 sm:flex-row sm:items-center sm:justify-between" key={member.userId}>
             <div className="flex min-w-0 flex-1 items-center gap-2">
               <span className="min-w-0 break-words text-sm">{memberName}</span>
               {!!taskCount && (
