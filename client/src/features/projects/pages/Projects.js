@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
 import ProjectList from '../components/ProjectList';
+import ProjectToast from "../components/ProjectToast";
 import ProjectSetupModal from "../components/ProjectSetupModal";
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import useFetchUsers from "../../members/hooks/useFetchUsers";
@@ -75,7 +76,7 @@ function Projects() {
 
   return (
     <div className='p-5'>
-      {saveNotice && <p className="alert alert-success my-3" role="status">{saveNotice}</p>}
+      <ProjectToast message={saveNotice} onDismiss={setSaveNotice} />
       <div className='flex flex-row flex-wrap justify-between items-center gap-3 w-full lg:w-10/12'>
         <h1 className='text-[40px] text-[#FF7B7B]'>Projects</h1>
         <button className="btn btn-primary" onClick={handleOpenModal}>Add New Project</button>
