@@ -1,7 +1,6 @@
 import { useMemo, useState } from "react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useNavigate, useParams } from "react-router-dom";
-import { message } from "antd";
 import { ProjectDocumentationLink } from "features/documentation";
 import useAuth from "../../../hooks/useAuth";
 import useFetchUsers from "../../members/hooks/useFetchUsers";
@@ -23,8 +22,8 @@ const ProjectDetails = () => {
   const projectsQuery = useGetProjects();
   const usersQuery = useFetchUsers();
   const queryClient = useQueryClient();
-  const [messageApi, contextHolder] = message.useMessage();
   const [isEditOpen, setIsEditOpen] = useState(false);
+  const [saveNotice, setSaveNotice] = useState("");
 
   const project = useMemo(
     () => (projectsQuery.data || []).find((item) => String(item.projectId ?? item.id) === String(id)),
@@ -36,11 +35,8 @@ const ProjectDetails = () => {
     onSuccess: async () => {
       await queryClient.invalidateQueries({ queryKey: ["projects"] });
       await queryClient.invalidateQueries({ queryKey: ["project", id] });
-      messageApi.success("Project setup updated successfully.");
+      setSaveNotice("Project setup updated successfully.");
       setIsEditOpen(false);
-    },
-    onError: (error) => {
-       messageApi.error(errorMessage(error));
     },
   });
 
@@ -62,11 +58,11 @@ const ProjectDetails = () => {
   const leadName = currentLead?.user?.name || project.lead || "Not assigned";
   return (
     <main className="px-5 pb-5">
-      {contextHolder}
+      {saveNotice && <p className="alert alert-success my-3" role="status">{saveNotice}</p>}
       <button
         type="button"
         onClick={() => navigate("/projects")}
-        className="mb-3 mt-2 flex items-center gap-2 text-sm text-[#686868] transition-colors hover:text-[#171717] focus:outline-none"
+        className="mb-3 mt-2 flex items-center gap-2 text-sm text-[#686868] transition-colors hover:text-[#171717] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
         data-testid="back-to-projects-btn"
       >
         <span aria-hidden="true">←</span>

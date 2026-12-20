@@ -2,7 +2,6 @@ import React, { useState } from 'react';
 import ProjectList from '../components/ProjectList';
 import ProjectSetupModal from "../components/ProjectSetupModal";
 import { useMutation, useQueryClient } from '@tanstack/react-query';
-import { message } from 'antd';
 import useFetchUsers from "../../members/hooks/useFetchUsers";
 import useGetProjects from '../hooks/useGetProjects';
 import apiClient from '../../../shared/api/client';
@@ -10,7 +9,7 @@ import apiClient from '../../../shared/api/client';
 function Projects() {
   const [isCreateModalOpen, setIsCreateModalOpen] = useState(false);
   const [editingProject, setEditingProject] = useState(null);
-  const [messageApi, contextHolder] = message.useMessage();
+  const [saveNotice, setSaveNotice] = useState("");
   const projects = useGetProjects();
   const queryClient = useQueryClient();
 
@@ -37,11 +36,8 @@ function Projects() {
         mutationFn: saveProject,
         onSuccess: async () => {
           await queryClient.invalidateQueries({ queryKey: ['projects'] });
-          messageApi.success(editingProject ? "Project setup updated successfully." : "Project created successfully.");
+          setSaveNotice(editingProject ? "Project setup updated successfully." : "Project created successfully.");
           handleCloseModal();
-        },
-        onError: (error) => {
-          messageApi.error(error.response?.data?.error?.message || error.message || "Failed to save project. Please try again.");
         },
     });
 
@@ -79,7 +75,7 @@ function Projects() {
 
   return (
     <div className='p-5'>
-      {contextHolder}
+      {saveNotice && <p className="alert alert-success my-3" role="status">{saveNotice}</p>}
       <div className='flex flex-row flex-wrap justify-between items-center gap-3 w-full lg:w-10/12'>
         <h1 className='text-[40px] text-[#FF7B7B]'>Projects</h1>
         <button className="btn btn-primary" onClick={handleOpenModal}>Add New Project</button>
