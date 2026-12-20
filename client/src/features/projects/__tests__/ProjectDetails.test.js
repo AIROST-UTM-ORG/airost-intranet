@@ -118,6 +118,21 @@ describe("ProjectDetails setup editor", () => {
     }));
   });
 
+  test("keeps the setup editor open and shows an error when saving is rejected", async () => {
+    apiClient.put.mockRejectedValueOnce(Object.assign(new Error("Project setup conflict."), {
+      normalizedMessage: "Project setup conflict.",
+      status: 409,
+    }));
+    renderDetails(["admin"]);
+
+    await userEvent.click(await screen.findByRole("button", { name: "Edit project" }));
+    await waitFor(() => expect(screen.getByRole("button", { name: "Save changes" })).toBeEnabled());
+    await userEvent.click(screen.getByRole("button", { name: "Save changes" }));
+
+    expect(await screen.findByRole("alert")).toHaveTextContent("Project setup conflict.");
+    expect(screen.getByRole("heading", { name: "Edit project setup" })).toBeInTheDocument();
+  });
+
   test("does not expose the editing interface to non-admin users", async () => {
     renderDetails(["member"]);
     expect(await screen.findByRole("heading", { name: "Alpha Project" })).toBeInTheDocument();
