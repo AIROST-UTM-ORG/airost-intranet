@@ -1,5 +1,9 @@
 import { useEffect } from "react";
 
+/**
+ * A toast notification component for displaying messages related to project actions.
+ * Can be removed after the toast UI is implemented in the new design system.
+ */
 const DISMISS_DELAY_MS = 5000;
 
 function ProjectToast({ message, onDismiss }) {
