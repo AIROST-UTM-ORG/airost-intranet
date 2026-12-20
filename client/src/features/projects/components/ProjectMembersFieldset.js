@@ -44,7 +44,7 @@ const ProjectMembersFieldset = ({
       {project && taskBoardQuery.isError && (
         <div className="flex items-center justify-between gap-3 rounded-lg border border-red-200 bg-red-50 p-3 text-red-800" role="alert">
           <p className="text-sm">
-            Could not check task assignments: {taskBoardQuery.error?.response?.data?.error?.message || taskBoardQuery.error?.message || "Please try again."}
+            Could not check task assignments: {taskBoardQuery.error?.normalizedMessage || "Please try again."}
           </p>
           <button
             type="button"

@@ -4,13 +4,12 @@ import { useNavigate, useParams } from "react-router-dom";
 import { ProjectDocumentationLink } from "features/documentation";
 import useAuth from "../../../hooks/useAuth";
 import useFetchUsers from "../../members/hooks/useFetchUsers";
-import apiClient from "../../../shared/api/client";
+import { apiRequest } from "../../../shared/api/client";
 import ProjectToast from "../components/ProjectToast";
 import ProjectSetupModal from "../components/ProjectSetupModal";
 import useGetProjects from "../hooks/useGetProjects";
 
-const errorMessage = (error) =>
-  error?.response?.data?.error?.message || error?.message || "Unable to update project. Please try again.";
+const errorMessage = (error) => error?.normalizedMessage || "Unable to load project. Please try again.";
 
 const ProjectDetails = () => {
   const { id } = useParams();
@@ -32,7 +31,7 @@ const ProjectDetails = () => {
   );
 
   const updateMutation = useMutation({
-    mutationFn: (payload) => apiClient.put(`/projects/${id}/setup`, payload),
+    mutationFn: (payload) => apiRequest({ method: "PUT", url: `/projects/${id}/setup`, data: payload }),
     onSuccess: async () => {
       await queryClient.invalidateQueries({ queryKey: ["projects"] });
       await queryClient.invalidateQueries({ queryKey: ["project", id] });
