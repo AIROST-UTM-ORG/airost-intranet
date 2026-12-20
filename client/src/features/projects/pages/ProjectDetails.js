@@ -5,6 +5,7 @@ import { ProjectDocumentationLink } from "features/documentation";
 import useAuth from "../../../hooks/useAuth";
 import useFetchUsers from "../../members/hooks/useFetchUsers";
 import apiClient from "../../../shared/api/client";
+import ProjectToast from "../components/ProjectToast";
 import ProjectSetupModal from "../components/ProjectSetupModal";
 import useGetProjects from "../hooks/useGetProjects";
 
@@ -58,7 +59,7 @@ const ProjectDetails = () => {
   const leadName = currentLead?.user?.name || project.lead || "Not assigned";
   return (
     <main className="px-5 pb-5">
-      {saveNotice && <p className="alert alert-success my-3" role="status">{saveNotice}</p>}
+      <ProjectToast message={saveNotice} onDismiss={setSaveNotice} />
       <button
         type="button"
         onClick={() => navigate("/projects")}
