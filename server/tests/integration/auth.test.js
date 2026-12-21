@@ -11,6 +11,7 @@
  */
 
 const request = require('supertest');
+const { MemoryStore } = require('express-session');
 const { connect, clearDatabase, closeDatabase } = require('../setup/mongoSetup');
 const { createApp } = require('../../app');
 const User = require('../../src/features/members/models/member.model');
@@ -212,4 +213,59 @@ describe('requireAuth middleware', () => {
     expect(next).toHaveBeenCalledTimes(1);
     expect(res.status).not.toHaveBeenCalled();
   });
+});
+
+describe('session cookie transport', () => {
+  const originalEnv = process.env;
+
+  afterEach(() => {
+    process.env = originalEnv;
+  });
+
+  // The test login route was registered at import time under NODE_ENV=test.
+  test.each([
+    ['production', 'https', undefined, true],
+    ['production', 'https', 'false', true],
+    ['production', 'http', 'false', false],
+    ['production', undefined, undefined, false],
+    ['development', undefined, undefined, true],
+  ])('%s with forwarded proto %s and COOKIE_SECURE=%s issues cookie: %s',
+    async (environment, proto, override, shouldIssue) => {
+      process.env = { ...originalEnv, NODE_ENV: environment };
+      if (override === undefined) delete process.env.COOKIE_SECURE;
+      else process.env.COOKIE_SECURE = override;
+
+      const store = new MemoryStore();
+      const sessionApp = createApp({ sessionStore: store });
+      expect(sessionApp.get('trust proxy')).toBe(environment === 'production' ? 1 : false);
+      const api = request(sessionApp);
+      const headers = proto ? { 'X-Forwarded-Proto': proto } : {};
+      const user = await User.create({
+        googleID: 'cookie-test', name: 'Cookie Test', email: 'cookie@example.com',
+        photo: 'https://example.com/photo.jpg', position: ['member'],
+      });
+      const login = await api.post('/test/auth/login').set(headers)
+        .send({ userId: user._id }).expect(200);
+      expect(Object.keys(store.sessions)).toHaveLength(1);
+      if (!shouldIssue) {
+        expect(login.headers['set-cookie']).toBeUndefined();
+        return;
+      }
+
+      const [cookie] = login.headers['set-cookie'];
+      expect(cookie).toMatch(/^connect\.sid=s%3A/);
+      const authenticated = { ...headers, Cookie: cookie.split(';')[0] };
+      await api.get('/api/auth/login/success').set(authenticated).expect(200);
+      const logout = await api.post('/api/auth/logout').set(authenticated)
+        .set('Accept', 'application/json').expect(200);
+      const [cleared] = logout.headers['set-cookie'];
+      expect(cleared).toMatch(/^connect\.sid=;/);
+      expect(cleared).toContain('Expires=Thu, 01 Jan 1970');
+      for (const value of [cookie, cleared]) {
+        const attributes = value.split('; ');
+        expect(attributes).toEqual(expect.arrayContaining(['Path=/', 'HttpOnly', 'SameSite=Lax']));
+        expect(attributes.includes('Secure')).toBe(environment === 'production');
+      }
+      await api.get('/api/auth/login/success').set(authenticated).expect(401);
+    });
 });

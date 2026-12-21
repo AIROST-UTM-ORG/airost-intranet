@@ -32,7 +32,6 @@ Server variables:
 | `GOOGLE_CLIENT_ID` | Empty | Google OAuth 2.0 client ID for member authentication. |
 | `GOOGLE_CLIENT_SECRET` | Empty | Google OAuth 2.0 client secret. |
 | `REACT_APP_URL` | `http://localhost:3000` | Frontend URL allowed for CORS and OAuth redirection. |
-| `COOKIE_SECURE` | `false` | Cookie secure attribute. Keep `false` for local HTTP. |
 | `CALENDAR_ID` | `none` | Optional Google Calendar ID. |
 | `CREDENTIALS` | `{}` | Optional Google Calendar service account JSON string. |
 
@@ -49,7 +48,7 @@ Client variables:
 | Variable | Default (dev) | Description |
 | :--- | :--- | :--- |
 | `PORT` | `3000` | Port for the React development server. |
-| `REACT_APP_API_URL` | `http://localhost:4000` | Backend API base URL consumed by axios calls. |
+| `REACT_APP_API_URL` | `http://localhost:4000/api` | Docker development uses the browser-facing API URL because the CRA localhost proxy runs inside the client container. Google login strips `/api` and uses the URL’s origin. |
 | `CHOKIDAR_USEPOLLING` | `true` | Enables polling for file changes inside container volumes. |
 | `WDS_SOCKET_PORT` | `0` | Webpack Dev Server WebSocket port for hot reloading. |
 
@@ -195,3 +194,15 @@ When dependencies change in `package.json`, rebuild the target container:
 docker compose up -d --build server
 docker compose up -d --build client
 ```
+
+## Production HTTPS sessions
+
+Enable HTTPS redirects at Cloudflare and preserve the Cloudflare source IP at Nginx.
+Keep the peer list in `client/nginx.conf` current with [Cloudflare IP ranges](https://www.cloudflare.com/ips/).
+Only Nginx publishes a host port. Express trusts one hop because Nginx replaces forwarding headers for both `/auth/` and `/api/`.
+
+After Google login over HTTPS, inspect the callback in browser developer tools.
+Confirm that `connect.sid` has `Secure`, `HttpOnly` and `SameSite=Lax` and that
+`/api/auth/login/success` receives it and returns the signed-in user.
+
+Local HTTP development omits `Secure`.

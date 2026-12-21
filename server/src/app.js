@@ -14,11 +14,12 @@ const { notFoundHandler } = require('./middleware/notFound');
 const createApp = ({ sessionStore } = {}) => {
   const app = express();
 
-  app.set('trust proxy', 1);
+  const isProduction = process.env.NODE_ENV === 'production';
+  // Nginx validates Cloudflare and replaces forwarding headers.
+  app.set('trust proxy', isProduction ? 1 : false);
   app.use(express.json());
   app.use(cors(corsOptions));
 
-  const isProduction = process.env.NODE_ENV === 'production';
   app.use(
     session({
       secret: process.env.PASSPORT_SECRET || 'airost-intranet-test-secret',
@@ -28,10 +29,9 @@ const createApp = ({ sessionStore } = {}) => {
       cookie: {
         maxAge: 7 * 24 * 60 * 60 * 1000,
         httpOnly: true,
-        secure: isProduction && process.env.COOKIE_SECURE !== 'false',
-        sameSite: isProduction ? 'none' : 'lax',
+        secure: isProduction,
+        sameSite: 'lax',
       },
-      proxy: isProduction,
     })
   );
 
