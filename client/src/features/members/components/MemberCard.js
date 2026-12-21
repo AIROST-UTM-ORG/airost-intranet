@@ -1,15 +1,15 @@
 import { FiArrowRight } from 'react-icons/fi';
-import { CgProfile } from "react-icons/cg";
+import UserAvatar from './UserAvatar';
 
 const MemberCard = ({ member, positions, isCurrentUser = false, onViewProfile }) => (
   <article className="member-card">
     <div className="member-card-heading">
-      {member.photoUrl ? (
-        <img className="member-avatar" src={member.photoUrl} alt="" />
-      ) : (
-        <CgProfile className='member-avatar'/>
-
-      )}
+      <UserAvatar
+        photoUrl={member.photoUrl}
+        name={member.name}
+        email={member.email}
+        className="member-avatar"
+      />
       <div className="member-identity">
         <h2>
           {member.name || 'Airost member'}
