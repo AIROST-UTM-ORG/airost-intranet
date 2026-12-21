@@ -55,7 +55,7 @@ const removeEvent = (eventId) => writeEvent('delete', { eventId });
 
 // Google replaces the entire attendee list, including when clearing it with [].
 const patchEventAttendees = async (eventId, attendees) => {
-  if (!eventId || !Array.isArray(attendees)) return 0;
+  if (typeof eventId !== 'string' || !eventId.trim() || !Array.isArray(attendees)) return 0;
   return writeEvent('patch', { eventId, requestBody: { attendees } });
 };
 

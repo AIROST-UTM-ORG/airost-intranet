@@ -91,6 +91,8 @@ test('denied Calendar permission returns failure', async () => {
 
 test('missing event or non-array attendees cannot clear registrations', async () => {
   expect(await patchEventAttendees('', attendees)).toBe(0);
+  expect(await patchEventAttendees('  ', attendees)).toBe(0);
+  expect(await patchEventAttendees(123, attendees)).toBe(0);
   expect(await patchEventAttendees('event123', null)).toBe(0);
   expect(fetch).not.toHaveBeenCalled();
 });
