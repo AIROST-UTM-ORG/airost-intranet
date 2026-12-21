@@ -30,6 +30,10 @@ services:
       - PASSPORT_SECRET=local_dev_passport_secret
       - GOOGLE_CLIENT_ID=${GOOGLE_CLIENT_ID:-}
       - GOOGLE_CLIENT_SECRET=${GOOGLE_CLIENT_SECRET:-}
+      - CALENDAR_ID=${CALENDAR_ID:-}
+      - CALENDAR_CLIENT_ID=${CALENDAR_CLIENT_ID:-}
+      - CALENDAR_CLIENT_SECRET=${CALENDAR_CLIENT_SECRET:-}
+      - CALENDAR_REFRESH_TOKEN=${CALENDAR_REFRESH_TOKEN:-}
     volumes:
       - ./server:/app
       - /app/node_modules

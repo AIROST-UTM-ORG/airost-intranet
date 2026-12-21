@@ -1,36 +1,20 @@
 const { google } = require('googleapis');
+const { getCalendarConfig } = require('./env');
 
-const SCOPES = 'https://www.googleapis.com/auth/calendar';
+const getCalendar = () => {
+  const config = getCalendarConfig();
+  if (!config) throw new Error('Google Calendar is not configured');
 
-const parseCredentials = () => {
-  if (!process.env.CREDENTIALS) return null;
-  try {
-    return JSON.parse(process.env.CREDENTIALS);
-  } catch (error) {
-    return null;
-  }
+  const { calendarId, clientId, clientSecret, refreshToken } = config;
+  const auth = new google.auth.OAuth2(clientId, clientSecret);
+  auth.setCredentials({ refresh_token: refreshToken });
+  const { events } = google.calendar({ version: 'v3' });
+  return { events, calendarId, auth };
 };
-
-const getAuth = () => {
-  const credentials = parseCredentials();
-  if (!credentials || !credentials.client_email || !credentials.private_key) {
-    return null;
-  }
-  return new google.auth.JWT(
-    credentials.client_email,
-    null,
-    credentials.private_key,
-    SCOPES
-  );
-};
-
-const getCalendar = () => google.calendar({ version: 'v3' });
 
 const getEvents = async (options = {}) => {
   try {
-    const auth = getAuth();
-    const calendarId = process.env.CALENDAR_ID;
-    const calendar = getCalendar();
+    const { events, calendarId, auth } = getCalendar();
 
     const today = new Date();
     const dateTimeStart = new Date(today);
@@ -38,69 +22,46 @@ const getEvents = async (options = {}) => {
     const dateTimeEnd = new Date(dateTimeStart);
     dateTimeEnd.setDate(dateTimeStart.getDate() + 28);
 
-    const response = await calendar.events.list({
-      auth,
-      calendarId,
+    const response = await events.list({
       timeMin: dateTimeStart,
       timeMax: dateTimeEnd,
       singleEvents: true,
       orderBy: 'startTime',
       ...options,
+      auth,
+      calendarId,
     });
 
     return response.data.items || [];
-  } catch (error) {
-    console.error('Error fetching Google Calendar events:', error.message || error);
-    throw error;
+  } catch {
+    throw new Error('Failed to fetch Google Calendar events');
   }
 };
 
-const insertEvent = async (event) => {
+const writeEvent = async (operation, params) => {
   try {
-    const auth = getAuth();
-    const calendarId = process.env.CALENDAR_ID;
-    const calendar = getCalendar();
-
-    const response = await calendar.events.insert({
-      auth,
-      calendarId,
-      resource: event,
-    });
-
-    if (response && (response.status === 200 || response.status === 201 || response.statusText === 'OK')) {
-      return 1;
-    }
-    return 0;
-  } catch (error) {
-    console.error('Error inserting Google Calendar event:', error.message || error);
+    const { events, calendarId, auth } = getCalendar();
+    const { status } = await events[operation]({ auth, calendarId, ...params });
+    return status >= 200 && status < 300 ? 1 : 0;
+  } catch {
+    console.error(`Google Calendar ${operation} failed`);
     return 0;
   }
 };
 
-const removeEvent = async (eventId) => {
-  try {
-    const auth = getAuth();
-    const calendarId = process.env.CALENDAR_ID;
-    const calendar = getCalendar();
+const insertEvent = (event) => writeEvent('insert', { resource: event });
 
-    const response = await calendar.events.delete({
-      auth,
-      calendarId,
-      eventId,
-    });
+const removeEvent = (eventId) => writeEvent('delete', { eventId });
 
-    if (response && (response.data === '' || response.status === 200 || response.status === 204)) {
-      return 1;
-    }
-    return 0;
-  } catch (error) {
-    console.error('Error deleting Google Calendar event:', error.message || error);
-    return 0;
-  }
+// Google replaces the entire attendee list, including when clearing it with [].
+const patchEventAttendees = async (eventId, attendees) => {
+  if (!eventId || !Array.isArray(attendees)) return 0;
+  return writeEvent('patch', { eventId, requestBody: { attendees } });
 };
 
 module.exports = {
   getEvents,
   insertEvent,
   removeEvent,
+  patchEventAttendees,
 };
