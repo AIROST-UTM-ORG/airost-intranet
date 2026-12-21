@@ -29,7 +29,7 @@ const MAINTAINER_POOL = ['leehom22', 'Gan0117', 'HoeZhiWan', 'zping-926'];
 
 const owner = process.env.REPO_OWNER || process.env.GITHUB_REPOSITORY_OWNER;
 const repo = process.env.REPO_NAME || (process.env.GITHUB_REPOSITORY ? process.env.GITHUB_REPOSITORY.split('/')[1] : null);
-const prNumber = parseInt(process.env.PR_NUMBER, 10);
+const prNumber = Number(process.env.PR_NUMBER);
 
 
 
@@ -42,37 +42,7 @@ function shuffle(array) {
   return arr;
 }
 
-async function request(url, options = {}, authToken = githubToken) {
-  const res = await fetch(url, {
-    ...options,
-    headers: {
-      'Authorization': `Bearer ${authToken}`,
-      'Content-Type': 'application/json',
-      'User-Agent': 'validate-and-assign-reviewers',
-      ...(options.headers || {})
-    }
-  });
-
-  const contentType = res.headers.get('content-type') || '';
-  const body = contentType.includes('application/json') ? await res.json() : await res.text();
-  if (!res.ok) {
-    const errorMsg = typeof body === 'object' && body.message ? body.message : body;
-    throw new Error(`HTTP ${res.status}: ${errorMsg}`);
-  }
-  return body;
-}
-
-async function graphql(query, variables = {}, authToken = githubToken) {
-  const body = await request('https://api.github.com/graphql', {
-    method: 'POST',
-    body: JSON.stringify({ query, variables })
-  }, authToken);
-
-  if (body.errors && body.errors.length > 0) {
-    throw new Error(body.errors.map(e => e.message).join(' | '));
-  }
-  return body.data;
-}
+const { request, graphql, check, nonempty, nodes, findProjectItem } = require('./github-api');
 
 function evaluateRisk(files = [], labels = [], title = '') {
   const sensitivePatterns = [
@@ -136,16 +106,19 @@ async function validatePrTemplate(body, options = {}) {
   for (const issueNum of issueNumbers) {
     try {
       const issue = await request(`https://api.github.com/repos/${targetOwner}/${targetRepo}/issues/${issueNum}`, {}, targetToken);
+      check(issue.number === issueNum && ['open', 'closed'].includes(issue.state), 'linked issue');
       if (issue.pull_request) {
         errors.push(`Issue #${issueNum} is actually a pull request, not an issue.`);
       } else if (issue.state !== 'open') {
         errors.push(`Issue #${issueNum} is already closed (${issue.state}). PRs must reference an open issue.`);
       } else {
         validIssues.push(issueNum);
-        console.log(`✓ Verified linked issue #${issueNum}: "${issue.title}" (${issue.state})`);
+        console.log(`✓ Verified linked issue #${issueNum} (${issue.state})`);
       }
     } catch (err) {
-      errors.push(`Referenced issue #${issueNum} was not found in ${targetOwner}/${targetRepo}.`);
+      errors.push(err.status === 404
+        ? `Referenced issue #${issueNum} was not found in ${targetOwner}/${targetRepo}.`
+        : `Could not verify issue #${issueNum}: ${err.message}`);
     }
   }
 
@@ -154,7 +127,7 @@ async function validatePrTemplate(body, options = {}) {
 
 async function updateProjectApprovals(prId, approvalOption) {
   if (!projectToken) {
-    console.warn('::warning::PROJECT_AUTOMATION_TOKEN is not configured. Skipping Project #6 Approvals Required field update.');
+    console.warn('::warning::PROJECT_AUTOMATION_TOKEN is not configured. Check GitHub App credentials and Projects permissions. Skipping Project #6 Approvals Required field update.');
     return;
   }
 
@@ -164,6 +137,7 @@ async function updateProjectApprovals(prId, approvalOption) {
         node(id: $prId) {
           ... on PullRequest {
             projectItems(first: 10) {
+              pageInfo { hasNextPage }
               nodes {
                 id
                 project { id }
@@ -178,7 +152,7 @@ async function updateProjectApprovals(prId, approvalOption) {
     `;
 
     const projectData = await graphql(projectQuery, { prId }, projectToken);
-    let projectItem = projectData?.node?.projectItems?.nodes?.find(item => item.project?.id === projectId);
+    const projectItem = findProjectItem(projectData.node, projectId);
     let itemId = projectItem?.id;
 
     if (!itemId) {
@@ -388,9 +362,11 @@ async function run() {
           isDraft
           author { login }
           labels(first: 30) {
+            pageInfo { hasNextPage }
             nodes { name }
           }
           files(first: 100) {
+            pageInfo { hasNextPage }
             nodes {
               path
               additions
@@ -398,6 +374,7 @@ async function run() {
             }
           }
           reviewRequests(first: 20) {
+            pageInfo { hasNextPage }
             nodes {
               requestedReviewer {
                 ... on User { login }
@@ -405,6 +382,7 @@ async function run() {
             }
           }
           reviews(first: 50) {
+            pageInfo { hasNextPage }
             nodes {
               author { login }
               state
@@ -430,9 +408,16 @@ async function run() {
     process.exit(1);
   }
 
-  const bodyText = pr.body || '';
-  const filePaths = (pr.files?.nodes || []).map(f => f.path);
-  const labels = (pr.labels?.nodes || []).map(l => l.name);
+  check(nonempty(pr.id) && nonempty(pr.title) && typeof pr.body === 'string' &&
+    typeof pr.isDraft === 'boolean' && (pr.author === null || nonempty(pr.author?.login)), 'PR details');
+  const bodyText = pr.body;
+  const filePaths = nodes(pr.files, 'PR files', file =>
+    nonempty(file.path) && Number.isSafeInteger(file.additions) && file.additions >= 0).map(file => file.path);
+  const labels = nodes(pr.labels, 'PR labels', label => nonempty(label.name)).map(label => label.name);
+  nodes(pr.reviewRequests, 'review requests', request =>
+    request.requestedReviewer === null || (typeof request.requestedReviewer === 'object' &&
+      !Array.isArray(request.requestedReviewer)));
+  nodes(pr.reviews, 'reviews', review => nonempty(review.state) && 'submittedAt' in review);
 
   // 1. Validate PR description template & issue references
   const templateValidation = await validatePrTemplate(bodyText);
@@ -447,11 +432,11 @@ async function run() {
   }
 
   for (const warn of lineWarnings) {
-    console.warn(`::warning::${warn}`);
+    console.warn(`::warning::${warn.replaceAll('%', '%25').replaceAll('\r', '%0D').replaceAll('\n', '%0A')}`);
   }
 
   if (allErrors.length > 0) {
-    console.error(`::error::PR Quality Gate Failed:\n- ${allErrors.join('\n- ')}`);
+    for (const error of allErrors) console.error(`::error::PR Quality Gate Failed: ${error}`);
     process.exit(1);
   }
   console.log('✓ PR description and issue link validation passed.');
@@ -487,7 +472,7 @@ if (require.main === module) {
     process.exit(1);
   }
 
-  if (!owner || !repo || isNaN(prNumber)) {
+  if (!owner || !repo || !Number.isSafeInteger(prNumber) || prNumber <= 0) {
     console.error(`::error::Missing required params: owner=${owner}, repo=${repo}, prNumber=${prNumber}`);
     process.exit(1);
   }

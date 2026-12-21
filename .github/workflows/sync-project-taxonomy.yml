@@ -24,6 +24,7 @@ jobs:
   sync-taxonomy:
     name: Sync Project Custom Fields and Labels
     runs-on: ubuntu-latest
+    timeout-minutes: 15
     permissions:
       contents: read
       pull-requests: write
@@ -31,11 +32,16 @@ jobs:
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.base.sha || github.sha }}
+          persist-credentials: false
+          sparse-checkout: .github/scripts
 
       - name: Generate Project Automation Token
         id: app-token
         uses: actions/create-github-app-token@v1
         continue-on-error: true
+        timeout-minutes: 2
         with:
           app-id: ${{ secrets.PROJECT_AUTOMATION_APP_ID }}
           private-key: ${{ secrets.PROJECT_AUTOMATION_PRIVATE_KEY }}
