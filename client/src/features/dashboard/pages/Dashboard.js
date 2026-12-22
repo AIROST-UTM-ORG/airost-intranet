@@ -33,7 +33,7 @@ function Dashboard() {
   const openTaskCount = allTaskCounts.backlog + allTaskCounts.todo + allTaskCounts.doing;
   const projectDescription = projectsQuery.isLoading
     ? "Loading your project memberships"
-    : `${projects.length} projects where you are a lead, advisor, or member`;
+    : `${projects.length} ${projects.length === 1 ? "project" : "projects"} where you are a lead, advisor, or member`;
 
   return (
     <main className="dashboard-page">
@@ -48,15 +48,15 @@ function Dashboard() {
         <div className="dashboard-hero-metrics">
           <HeroMetric
             label="My projects"
-            value={projectsQuery.isLoading ? "—" : projects.length}
+            value={projectsQuery.isLoading || projectsQuery.isError ? "—" : projects.length}
           />
           <HeroMetric
             label="Open tasks"
-            value={projectsQuery.isLoading ? "—" : openTaskCount}
+            value={projectsQuery.isLoading || projectsQuery.isError ? "—" : openTaskCount}
           />
           <HeroMetric
             label="Completed"
-            value={projectsQuery.isLoading ? "—" : allTaskCounts.done}
+            value={projectsQuery.isLoading || projectsQuery.isError ? "—" : allTaskCounts.done}
           />
         </div>
       </section>
