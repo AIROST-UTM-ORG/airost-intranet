@@ -10,7 +10,6 @@ const adminRoutes = require('../features/members/admin.routes');
 const userRoutes = require('../features/members/member.routes');
 const memberRepository = require('../features/members/member.repository');
 const projectRoutes = require('../features/projects/project.routes');
-const dashboardRoutes = require('../features/dashboard/dashboard.routes');
 
 const router = express.Router();
 
@@ -20,7 +19,6 @@ router.use('/api/airost/doc', docRoutes);
 router.use('/api/admin', adminRoutes);
 router.use('/api/user', userRoutes);
 router.use('/api/projects', projectRoutes);
-router.use('/api/dashboard', dashboardRoutes);
 router.use('/api/calendar', eventRoutes);
 
 // Legacy API aliases retained for existing clients and integrations.
@@ -30,7 +28,6 @@ router.use('/doc', docRoutes);
 router.use('/admin', adminRoutes);
 router.use('/user', userRoutes);
 router.use('/projects', projectRoutes);
-router.use('/dashboard', dashboardRoutes);
 router.use('/calendar', eventRoutes);
 
 // Test-only session bootstrap used by the existing Supertest integration suite.

@@ -3,24 +3,24 @@ import { FiArrowRight, FiBookOpen } from "react-icons/fi";
 import { Link } from "react-router-dom";
 import { listSpaces } from "../../documentation/spaces/api/spaceApi";
 import useAuth from "../../../hooks/useAuth";
-import { getDashboardOverview } from "../api/dashboardApi";
+import { getDashboardProjects } from "../api/dashboardApi";
 import DashboardSection from "../components/DashboardSection";
 import DashboardState from "../components/DashboardState";
 import HeroMetric from "../components/HeroMetric";
 import TaskStatusChart from "../components/TaskStatusChart";
-import { MAX_RECENT_SPACES, OVERVIEW_QUERY_KEY, SPACES_QUERY_KEY, TASK_STATUSES } from "../constants/dashboardConstants";
+import { MAX_RECENT_SPACES, PROJECTS_QUERY_KEY, SPACES_QUERY_KEY, TASK_STATUSES } from "../constants/dashboardConstants";
 import "../styles/dashboard.css";
 import { getProjectTaskCounts, getRoleLabel, getTotalTasks } from "../utils/projectUtils";
 
 function Dashboard() {
   const { user } = useAuth();
-  const overviewQuery = useQuery({
-    queryKey: OVERVIEW_QUERY_KEY,
-    queryFn: ({ signal }) => getDashboardOverview({ signal }),
+  const projectsQuery = useQuery({
+    queryKey: PROJECTS_QUERY_KEY,
+    queryFn: ({ signal }) => getDashboardProjects({ signal }),
   });
   const spacesQuery = useQuery({ queryKey: SPACES_QUERY_KEY, queryFn: () => listSpaces() });
 
-  const projects = Array.isArray(overviewQuery.data?.projects) ? overviewQuery.data.projects : [];
+  const projects = Array.isArray(projectsQuery.data) ? projectsQuery.data : [];
   const spaces = Array.isArray(spacesQuery.data) ? spacesQuery.data : [];
   const sortedSpaces = [...spaces]
     .sort((a, b) => new Date(b.updatedAt || b.createdAt || 0) - new Date(a.updatedAt || a.createdAt || 0))
@@ -31,7 +31,7 @@ function Dashboard() {
     return result;
   }, {});
   const openTaskCount = allTaskCounts.backlog + allTaskCounts.todo + allTaskCounts.doing;
-  const projectDescription = overviewQuery.isLoading
+  const projectDescription = projectsQuery.isLoading
     ? "Loading your project memberships"
     : `${projects.length} projects where you are a lead, advisor, or member`;
 
@@ -48,15 +48,15 @@ function Dashboard() {
         <div className="dashboard-hero-metrics">
           <HeroMetric
             label="My projects"
-            value={overviewQuery.isLoading ? "—" : projects.length}
+            value={projectsQuery.isLoading ? "—" : projects.length}
           />
           <HeroMetric
             label="Open tasks"
-            value={overviewQuery.isLoading ? "—" : openTaskCount}
+            value={projectsQuery.isLoading ? "—" : openTaskCount}
           />
           <HeroMetric
             label="Completed"
-            value={overviewQuery.isLoading ? "—" : allTaskCounts.done}
+            value={projectsQuery.isLoading ? "—" : allTaskCounts.done}
           />
         </div>
       </section>
@@ -69,10 +69,10 @@ function Dashboard() {
           linkLabel="Project boards"
           className="dashboard-projects-panel"
         >
-          {overviewQuery.isLoading ? (
+          {projectsQuery.isLoading ? (
             <DashboardState message="Loading your project activity…" />
-          ) : overviewQuery.isError ? (
-            <DashboardState message="Your project activity could not be loaded." isError onRetry={overviewQuery.refetch} />
+          ) : projectsQuery.isError ? (
+            <DashboardState message="Your project activity could not be loaded." isError onRetry={projectsQuery.refetch} />
           ) : projects.length ? (
             <div className="dashboard-project-list" role="region" aria-label="Project list" tabIndex={0}>
               {projects.map((project) => {
@@ -123,10 +123,10 @@ function Dashboard() {
           linkLabel="Open boards"
           className="dashboard-chart-panel"
         >
-          {overviewQuery.isLoading ? (
+          {projectsQuery.isLoading ? (
             <DashboardState message="Loading task status…" />
-          ) : overviewQuery.isError ? (
-            <DashboardState message="Task status could not be loaded." isError onRetry={overviewQuery.refetch} />
+          ) : projectsQuery.isError ? (
+            <DashboardState message="Task status could not be loaded." isError onRetry={projectsQuery.refetch} />
           ) : (
             <TaskStatusChart projects={projects} />
           )}

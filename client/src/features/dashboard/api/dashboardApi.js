@@ -1,34 +1,52 @@
 import { apiRequest } from "../../../shared/api";
 import { TASK_COLUMNS } from "../constants/dashboardConstants";
 
-const isValidOverview = (data) => Array.isArray(data?.projects) && data.projects.every((project) =>
+const isValidProject = (project) =>
   project &&
   typeof project.projectId === "number" &&
   Number.isInteger(project.projectId) &&
   project.projectId > 0 &&
-  typeof project.title === "string" &&
-  project.title.trim().length > 0 &&
-  ["lead", "advisor", "member"].includes(project.role) &&
+  ["lead", "advisor", "member"].includes(project.membershipRole) &&
   project.taskCounts &&
   TASK_COLUMNS.every((column) =>
-    typeof project.taskCounts[column] === "number" &&
-    Number.isFinite(project.taskCounts[column]) &&
-    project.taskCounts[column] >= 0
-  )
-);
+    typeof project.taskCounts[
+      column === "doing" ? "inProgress" : column
+    ] === "number" &&
+    Number.isFinite(
+      project.taskCounts[column === "doing" ? "inProgress" : column],
+    ) &&
+    project.taskCounts[column === "doing" ? "inProgress" : column] >= 0,
+  );
 
-export const getDashboardOverview = async ({ signal } = {}) => {
-  const { data: payload } = await apiRequest({
+const toDashboardProject = (project) => ({
+  projectId: project.projectId,
+  title: project.title || "Untitled project",
+  description: project.description || "",
+  role: project.membershipRole,
+  taskCounts: {
+    backlog: project.taskCounts.backlog,
+    todo: project.taskCounts.todo,
+    doing: project.taskCounts.inProgress,
+    done: project.taskCounts.done,
+  },
+});
+
+export const getDashboardProjects = async ({ signal } = {}) => {
+  const { data: projects } = await apiRequest({
     method: "GET",
-    url: "/dashboard/overview",
+    url: "/projects/mine",
     signal,
   });
-  // Accept both the current { projects } response and the legacy bare array.
-  const overview = Array.isArray(payload) ? { projects: payload } : payload;
 
-  if (!isValidOverview(overview)) {
-    throw new Error("Dashboard overview response is invalid.");
+  if (!Array.isArray(projects) || !projects.every(isValidProject)) {
+    throw new Error("My projects response is invalid.");
   }
 
-  return overview;
+  return [...projects]
+    .sort(
+      (left, right) =>
+        new Date(right.updatedAt || 0) - new Date(left.updatedAt || 0) ||
+        left.title.localeCompare(right.title),
+    )
+    .map(toDashboardProject);
 };
