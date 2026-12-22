@@ -303,11 +303,12 @@ describe('projects feature migration integration', () => {
       await ProjectBoard.create({ projectId: 1, tasks: [
         { task_id: 'a', column: 'backlog' }, { task_id: 'b', column: 'todo' },
         { task_id: 'c', column: 'doing' }, { task_id: 'd', column: 'done' },
+        { task_id: 'e', column: 'In Progress' }, { task_id: 'f', column: 'COMPLETED' },
       ] });
       const agent = await createAuthenticatedAgent(member);
       const response = await agent.get('/api/projects/mine').expect(200);
       expect(response.body.data).toHaveLength(1);
-      expect(response.body.data[0].taskCounts).toEqual({ backlog: 1, todo: 1, inProgress: 1, done: 1, total: 4 });
+      expect(response.body.data[0].taskCounts).toEqual({ backlog: 1, todo: 1, inProgress: 2, done: 2, total: 6 });
     });
 
     test('requires authentication and excludes projects without a matching membership', async () => {
