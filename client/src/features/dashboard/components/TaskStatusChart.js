@@ -1,11 +1,6 @@
 import DashboardState from "./DashboardState";
 import { TASK_STATUSES } from "../constants/dashboardConstants";
-
-const getProjectTaskCounts = (project) => Object.fromEntries(
-  TASK_STATUSES.map(({ key }) => [key, Number(project.taskCounts?.[key]) || 0])
-);
-
-const getTotalTasks = (counts) => TASK_STATUSES.reduce((total, { key }) => total + counts[key], 0);
+import { getProjectTaskCounts, getTotalTasks } from "../utils/projectUtils";
 
 function TaskStatusChart({ projects }) {
   const totals = TASK_STATUSES.reduce((result, { key }) => {
