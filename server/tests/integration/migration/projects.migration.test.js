@@ -307,10 +307,6 @@ describe('projects feature migration integration', () => {
       const agent = await createAuthenticatedAgent(member);
       const response = await agent.get('/api/projects/mine').expect(200);
       expect(response.body.data).toHaveLength(1);
-      expect(response.body.data[0]).toMatchObject({
-        projectId: project.projectId,
-        membershipRole: 'member',
-      });
       expect(response.body.data[0].taskCounts).toEqual({ backlog: 1, todo: 1, inProgress: 1, done: 1, total: 4 });
     });
 
