@@ -41,7 +41,7 @@ function Dashboard() {
   return (
     <main className="dashboard-page">
       <section className="dashboard-hero" aria-labelledby="dashboard-title">
-        <div className="dashboard-hero-greeting flex flex-col gap-2">
+        <div className="dashboard-hero-greeting ">
           <div className="dashboard-hero-labels">
             <span className="dashboard-hero-role">{getRoleLabel(user?.positions)}</span>
           </div>
