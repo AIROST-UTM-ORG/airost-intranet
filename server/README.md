@@ -9,10 +9,12 @@ Backend contributor and AI coding rules are documented in
 
 ```
 server/
-├── app.js                     # Express app factory (session, Passport, CORS, routes, error handling)
-├── server.js                  # HTTP server entry point and database bootstrap
+├── app.js                     # Compatibility export for src/app.js
+├── server.js                  # Compatibility entry point for src/server.js
 ├── passport.js                # Google OAuth 2.0 strategy and session serialization
 ├── src/
+│   ├── app.js                 # Express app factory and middleware
+│   ├── server.js              # Connects to MongoDB and starts the HTTP server
 │   ├── config/                # Environment validation, CORS, MongoDB connection, Google Calendar client
 │   ├── middleware/            # Shared authenticate, authorize, validate, notFound, errorHandler
 │   ├── routes/
@@ -53,6 +55,8 @@ For production:
 ```bash
 cd server
 npm start              # starts node server.js
+# Or run the Docker entry point directly
+node src/server.js
 ```
 
 ## Running Tests
