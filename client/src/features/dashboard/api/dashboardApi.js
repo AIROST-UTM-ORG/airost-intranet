@@ -46,7 +46,7 @@ export const getDashboardProjects = async ({ signal } = {}) => {
     .sort(
       (left, right) =>
         new Date(right.updatedAt || 0) - new Date(left.updatedAt || 0) ||
-        left.title.localeCompare(right.title),
+        (left.title || "Untitled project").localeCompare(right.title || "Untitled project"),
     )
     .map(toDashboardProject);
 };
