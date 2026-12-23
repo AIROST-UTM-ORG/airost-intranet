@@ -78,4 +78,28 @@ describe("dashboardApi", () => {
       "My projects response is invalid.",
     );
   });
+
+  test("rejects a legacy raw array response shape", async () => {
+    apiClient.defaults.adapter = jest.fn(async (config) => ({
+      data: [{
+        projectId: 8,
+        membershipRole: "member",
+        taskCounts: { backlog: 0, todo: 0, inProgress: 1, done: 0, total: 1 },
+      }],
+      status: 200,
+      statusText: "OK",
+      headers: {},
+      config,
+    }));
+
+    await expect(getDashboardProjects()).rejects.toThrow(/Malformed API response/);
+  });
+
+  test("propagates API errors", async () => {
+    apiClient.defaults.adapter = jest.fn(async () => {
+      throw new Error("Project request failed");
+    });
+
+    await expect(getDashboardProjects()).rejects.toThrow("Project request failed");
+  });
 });
