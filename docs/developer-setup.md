@@ -201,6 +201,8 @@ Enable HTTPS redirects at Cloudflare and preserve the Cloudflare source IP at Ng
 Keep the peer list in `client/nginx.conf` current with [Cloudflare IP ranges](https://www.cloudflare.com/ips/).
 Only Nginx publishes a host port. Express trusts one hop because Nginx replaces forwarding headers for both `/auth/` and `/api/`.
 
+Nginx forwards a valid `CF-Connecting-IP` from a Cloudflare peer as `X-Real-IP` and `X-Forwarded-For`. Otherwise it forwards the connecting peer’s address.
+
 After Google login over HTTPS, inspect the callback in browser developer tools.
 Confirm that `connect.sid` has `Secure`, `HttpOnly` and `SameSite=Lax` and that
 `/api/auth/login/success` receives it and returns the signed-in user.
