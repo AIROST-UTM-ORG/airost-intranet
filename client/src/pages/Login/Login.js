@@ -70,15 +70,21 @@ const Login = ({ getPath }) => {
   return (
     <section
       aria-labelledby="login-heading"
-      className="min-h-screen w-full bg-[#f7f8fd] flex items-center justify-center px-4 py-8"
+      className="min-h-[100dvh] w-full bg-[#e8edf6] flex items-center justify-center px-4 py-8"
     >
-      <div className="w-full max-w-[460px] bg-white border border-[#dfe3f0] rounded-2xl overflow-hidden">
-        <div className="bg-black h-[140px] w-full flex items-center justify-center">
+      <div className="w-full max-w-[460px] bg-[#f7f8fd] border border-[#cfd7e6] rounded-2xl shadow-[0_12px_32px_rgba(32,39,67,0.10)] overflow-hidden">
+        <div className="bg-black h-[136px] w-full px-5 sm:px-6 flex items-center justify-center gap-2.5 sm:gap-3">
           <img
             src="/airost-icon.jpg"
             alt="Airost logo"
-            className="w-[140px] h-[140px] object-contain"
+            className="w-[122px] sm:w-[136px] h-[48px] sm:h-[54px] object-cover object-center shrink-0"
           />
+          <h1
+            id="login-heading"
+            className="text-[32px] sm:text-[38px] font-semibold leading-none tracking-tight text-white whitespace-nowrap"
+          >
+            <span className="sr-only">Airost </span>Intranet
+          </h1>
         </div>
 
         <div
@@ -95,22 +101,11 @@ const Login = ({ getPath }) => {
           ))}
         </div>
 
-        <div className="flex flex-col items-center px-5 pt-6 pb-12 sm:px-6 sm:pt-[26px] sm:pb-[72px]">
-          <h1
-            id="login-heading"
-            className="text-[30px] font-semibold leading-[1.2] text-[#202743] text-center"
-          >
-            Airost Intranet
-          </h1>
-
-          <p className="mt-[10px] text-base font-normal text-[#59647a] text-center">
-            Sign in with your club Google account.
-          </p>
-
+        <div className="flex flex-col items-center px-5 py-10 sm:px-8 sm:py-12">
           {errorMessage ? (
             <div
               role="alert"
-              className="mt-6 w-full max-w-[332px] rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700 text-center"
+              className="mb-6 w-full max-w-[332px] rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700 text-center"
             >
               {errorMessage}
             </div>
@@ -118,9 +113,7 @@ const Login = ({ getPath }) => {
 
           <a
             href={getGoogleAuthUrl()}
-            className={`${
-              errorMessage ? "mt-6" : "mt-12"
-            } w-full max-w-[332px] h-[54px] px-4 bg-white border border-[#b8c7e6] rounded-[10px] inline-flex items-center justify-center gap-[15px] text-[20px] font-normal text-[#1f2937] no-underline transition-colors hover:bg-[#f7f8fd] hover:border-[#93a8d4] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#12affe] focus-visible:ring-offset-2`}
+            className="w-full max-w-[332px] h-[54px] px-4 bg-white border border-[#c5d1e8] rounded-[10px] shadow-sm inline-flex items-center justify-center gap-[15px] text-[20px] font-normal text-[#1f2937] no-underline transition-all hover:bg-[#eef2fb] hover:border-[#8fa5d4] hover:shadow focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#12affe] focus-visible:ring-offset-2"
           >
             <img
               src={Google}

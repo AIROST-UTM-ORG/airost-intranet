@@ -24,7 +24,7 @@ describe("Login page", () => {
     jest.restoreAllMocks();
   });
 
-  test("renders Airost branding, 5-colour accent bar, heading, subtitle, and Google sign-in link", () => {
+  test("renders Airost branding, 5-colour accent bar, heading, and Google sign-in link", () => {
     renderLogin();
 
     const logo = screen.getByRole("img", { name: "Airost logo" });
@@ -41,9 +41,6 @@ describe("Login page", () => {
 
     expect(
       screen.getByRole("heading", { level: 1, name: "Airost Intranet" })
-    ).toBeInTheDocument();
-    expect(
-      screen.getByText("Sign in with your club Google account.")
     ).toBeInTheDocument();
 
     const signInLink = screen.getByRole("link", { name: /login with google/i });
