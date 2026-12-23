@@ -12,9 +12,7 @@ const CloseConfirmationModal = ({ isOpen, onKeepEditing, onDiscard }) => {
       size="sm"
     >
       <div className="mt-4 flex items-start gap-3 rounded-lg   text-amber-950" role="alert">
-        {/* <IoWarningOutline className="h-6 w-6 shrink-0" aria-hidden="true" /> */}
         <div>
-          {/* <p className="text-sm font-semibold">Your edits haven't been saved.</p> */}
           <p className="mt-1 text-sm leading-5 text-amber-900">
             Discarding now will permanently lose these changes.
           </p>
