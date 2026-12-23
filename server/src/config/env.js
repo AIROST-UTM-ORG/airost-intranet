@@ -19,4 +19,15 @@ const validateEnv = (env = process.env) => {
 
 validateEnv();
 
-module.exports = { validateEnv };
+const getCalendarConfig = (env = process.env) => {
+  const calendarId = env.CALENDAR_ID?.trim();
+  const clientId = env.CALENDAR_CLIENT_ID?.trim();
+  const clientSecret = env.CALENDAR_CLIENT_SECRET?.trim();
+  const refreshToken = env.CALENDAR_REFRESH_TOKEN?.trim();
+  if (!calendarId || calendarId === 'none' || !clientId || !clientSecret || !refreshToken) {
+    return null;
+  }
+  return { calendarId, clientId, clientSecret, refreshToken };
+};
+
+module.exports = { validateEnv, getCalendarConfig };

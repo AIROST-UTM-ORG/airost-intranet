@@ -16,4 +16,5 @@ module.exports = {
   getEvents,
   insertEvent,
   removeEvent,
+  patchEventAttendees: googleCalendar.patchEventAttendees,
 };

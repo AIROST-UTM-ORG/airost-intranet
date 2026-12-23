@@ -33,8 +33,10 @@ Server variables:
 | `GOOGLE_CLIENT_SECRET` | Empty | Google OAuth 2.0 client secret. |
 | `REACT_APP_URL` | `http://localhost:3000` | Frontend URL allowed for CORS and OAuth redirection. |
 | `COOKIE_SECURE` | `false` | Cookie secure attribute. Keep `false` for local HTTP. |
-| `CALENDAR_ID` | `none` | Optional Google Calendar ID. |
-| `CREDENTIALS` | `{}` | Optional Google Calendar service account JSON string. |
+| `CALENDAR_ID` | Empty | Sandbox calendar ID for development and staging. |
+| `CALENDAR_CLIENT_ID` | Empty | Dedicated Calendar OAuth client ID. |
+| `CALENDAR_CLIENT_SECRET` | Empty | Calendar OAuth client secret. |
+| `CALENDAR_REFRESH_TOKEN` | Empty | Club account offline refresh token for this client. |
 
 ### 2. Client configuration
 
@@ -54,6 +56,16 @@ Client variables:
 | `WDS_SOCKET_PORT` | `0` | Webpack Dev Server WebSocket port for hot reloading. |
 
 Never commit `.env` files or real credentials to Git.
+
+### Optional Google Calendar sync
+
+Leave all four `CALENDAR_*` values empty to run locally without sync. Calendar requests will fail safely. Member login uses separate credentials.
+
+1. Have the club account create a dedicated sandbox calendar for local development and staging. Copy its ID from **Settings → Integrate calendar**. Use only test events and controlled attendee addresses.
+2. Enable the Google Calendar API and create a dedicated OAuth client. Use the authorization code flow with its registered redirect URI, `access_type=offline`, `prompt=consent` and scope `https://www.googleapis.com/auth/calendar.events`. Sign in as the club account, exchange the code and store the refresh token securely.
+3. Supply the four values through the shell or root `.env` for Docker Compose, or `server/.env` for direct Node runs. Keep live credentials out of development. Prefer a separate sandbox identity with access only to the sandbox.
+4. A Dopbase administrator must set the four server variables in project `intranet` for staging (sandbox) and production (live), then redeploy each environment. Confirm the authorized account can edit organizer events on its target calendar.
+5. In the sandbox, patch a disposable organizer event with a test attendee using `patchEventAttendees(eventId, [{ email }])`. Verify the attendee in Calendar and remove the test event. The helper replaces the full attendee list.
 
 ## Starting the environment
 
