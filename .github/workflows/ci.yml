@@ -16,6 +16,7 @@ jobs:
   server-tests:
     name: Server Tests
     runs-on: ubuntu-latest
+    timeout-minutes: 30
     defaults:
       run:
         working-directory: server
@@ -43,17 +44,14 @@ jobs:
             exit 1
           fi
 
-      - name: Run taxonomy sync unit tests
+      - name: Run automation script tests
         working-directory: .
-        run: node --test .github/scripts/sync-project-taxonomy.test.js
-
-      - name: Run reviewer validation unit tests
-        working-directory: .
-        run: node --test .github/scripts/validate-and-assign-reviewers.test.js
+        run: node --test .github/scripts/*.test.js
 
   client-tests:
     name: Client Tests & Build
     runs-on: ubuntu-latest
+    timeout-minutes: 30
     defaults:
       run:
         working-directory: client
@@ -91,6 +89,7 @@ jobs:
   server-startup:
     name: Server Docker Startup
     runs-on: ubuntu-latest
+    timeout-minutes: 30
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4

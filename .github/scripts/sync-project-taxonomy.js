@@ -36,58 +36,13 @@ const MODULE_OPTION_MAP = {
 const owner = process.env.REPO_OWNER || process.env.GITHUB_REPOSITORY_OWNER;
 const repo = process.env.REPO_NAME || (process.env.GITHUB_REPOSITORY ? process.env.GITHUB_REPOSITORY.split('/')[1] : null);
 const itemType = (process.env.ITEM_TYPE || 'pr').toLowerCase(); // 'pr' or 'issue'
-const itemNumber = parseInt(process.env.ITEM_NUMBER || process.env.PR_NUMBER || process.env.ISSUE_NUMBER, 10);
+const itemNumber = Number(process.env.ITEM_NUMBER || process.env.PR_NUMBER || process.env.ISSUE_NUMBER);
 const eventAction = process.env.EVENT_ACTION || '';
 const eventLabelName = process.env.EVENT_LABEL_NAME || '';
 
 let skipProjectSync = !projectToken;
 
-function isProjectPermissionError(err) {
-  if (!err) return false;
-  const msg = (err.message || String(err)).toLowerCase();
-  return (
-    msg.includes('resource not accessible') ||
-    msg.includes('viewer does not have permission') ||
-    msg.includes('not have permission') ||
-    msg.includes('insufficient_scopes') ||
-    msg.includes('could not resolve to a projectv2') ||
-    msg.includes('must have push access to this repository to add items to this project') ||
-    (msg.includes('project') && (msg.includes('permission') || msg.includes('access') || msg.includes('forbidden') || msg.includes('scope') || msg.includes('unauthorized')))
-  );
-}
-
-async function request(url, options = {}, authToken = githubToken) {
-  const res = await fetch(url, {
-    ...options,
-    headers: {
-      'Authorization': `Bearer ${authToken}`,
-      'Content-Type': 'application/json',
-      'User-Agent': 'sync-project-taxonomy',
-      ...(options.headers || {})
-    }
-  });
-
-  const contentType = res.headers.get('content-type') || '';
-  const body = contentType.includes('application/json') ? await res.json() : await res.text();
-
-  if (!res.ok) {
-    const errorMsg = typeof body === 'object' && body.message ? body.message : body;
-    throw new Error(`HTTP ${res.status}: ${errorMsg}`);
-  }
-  return body;
-}
-
-async function graphql(query, variables = {}, authToken = githubToken) {
-  const body = await request('https://api.github.com/graphql', {
-    method: 'POST',
-    body: JSON.stringify({ query, variables })
-  }, authToken);
-
-  if (body.errors && body.errors.length > 0) {
-    throw new Error(body.errors.map(e => e.message).join(' | '));
-  }
-  return body.data;
-}
+const { request, graphql, check, nonempty, nodes, findProjectItem } = require('./github-api');
 
 function getModuleFromScope(title) {
   if (!title || typeof title !== 'string') return null;
@@ -271,11 +226,18 @@ function selectProjectModule(labels, title, files = []) {
 async function addLabelsToIssue(number, labels) {
   if (labels.length === 0) return;
   console.log(`Applying labels to #${number}: ${labels.join(', ')}...`);
-  await request(`https://api.github.com/repos/${owner}/${repo}/issues/${number}/labels`, {
+  const applied = await request(`https://api.github.com/repos/${owner}/${repo}/issues/${number}/labels`, {
     method: 'POST',
     body: JSON.stringify({ labels })
   }, githubToken);
+  check(Array.isArray(applied) && labels.every(name =>
+    applied.some(label => nonempty(label?.name) && label.name.toLowerCase() === name.toLowerCase())
+  ), 'applied labels');
   console.log(`✓ Labels applied to #${number}.`);
+}
+
+function labelNames(content) {
+  return nodes(content.labels, 'labels', label => nonempty(label.name)).map(label => label.name);
 }
 
 async function run() {
@@ -289,56 +251,9 @@ async function run() {
 
   if (itemType === 'pr') {
     let data;
-    if (skipProjectSync) {
-      const basicPrQuery = `
-        query($owner: String!, $repo: String!, $number: Int!) {
-          repository(owner: $owner, name: $repo) {
-            pullRequest(number: $number) {
-              id
-              title
-              labels(first: 30) {
-                nodes { name }
-              }
-              files(first: 100) {
-                nodes { path }
-              }
-              closingIssuesReferences(first: 10) {
-                nodes {
-                  number
-                  title
-                  labels(first: 20) {
-                    nodes { name }
-                  }
-                }
-              }
-            }
-          }
-        }
-      `;
-      data = await graphql(basicPrQuery, { owner, repo, number: itemNumber }, githubToken);
-    } else {
-      const prQuery = `
-        query($owner: String!, $repo: String!, $number: Int!) {
-          repository(owner: $owner, name: $repo) {
-            pullRequest(number: $number) {
-              id
-              title
-              labels(first: 30) {
-                nodes { name }
-              }
-              files(first: 100) {
-                nodes { path }
-              }
-              closingIssuesReferences(first: 10) {
-                nodes {
-                  number
-                  title
-                  labels(first: 20) {
-                    nodes { name }
-                  }
-                }
-              }
+    const projectFields = `
               projectItems(first: 10) {
+                pageInfo { hasNextPage }
                 nodes {
                   id
                   project { id }
@@ -350,47 +265,50 @@ async function run() {
                   }
                 }
               }
+    `;
+    const prQuery = (includeProject) => `
+      query($owner: String!, $repo: String!, $number: Int!) {
+        repository(owner: $owner, name: $repo) {
+          pullRequest(number: $number) {
+            id
+            title
+            labels(first: 30) {
+              pageInfo { hasNextPage }
+              nodes { name }
             }
-          }
-        }
-      `;
-
-      try {
-        data = await graphql(prQuery, { owner, repo, number: itemNumber }, projectToken || githubToken);
-      } catch (err) {
-        if (isProjectPermissionError(err)) {
-          console.log('::notice::Project #6 automation token lacks project permissions. Skipping custom field sync.');
-          const fallbackPrQuery = `
-            query($owner: String!, $repo: String!, $number: Int!) {
-              repository(owner: $owner, name: $repo) {
-                pullRequest(number: $number) {
-                  id
-                  title
-                  labels(first: 30) {
-                    nodes { name }
-                  }
-                  files(first: 100) {
-                    nodes { path }
-                  }
-                  closingIssuesReferences(first: 10) {
-                    nodes {
-                      number
-                      title
-                      labels(first: 20) {
-                        nodes { name }
-                      }
-                    }
-                  }
+            files(first: 100) {
+              pageInfo { hasNextPage }
+              nodes { path }
+            }
+            closingIssuesReferences(first: 10) {
+              pageInfo { hasNextPage }
+              nodes {
+                number
+                title
+                labels(first: 20) {
+                  pageInfo { hasNextPage }
+                  nodes { name }
                 }
               }
             }
-          `;
-          data = await graphql(fallbackPrQuery, { owner, repo, number: itemNumber }, githubToken);
-          skipProjectSync = true;
-        } else {
-          throw err;
+            ${includeProject ? projectFields : ''}
+          }
         }
       }
+    `;
+
+    const variables = { owner, repo, number: itemNumber };
+    if (!skipProjectSync) {
+      try {
+        data = await graphql(prQuery(true), variables, projectToken);
+        projectItem = findProjectItem(data.repository?.pullRequest, projectId);
+      } catch (err) {
+        console.warn(`::warning::Skipping Project taxonomy sync: ${err.message}`);
+        skipProjectSync = true;
+      }
+    }
+    if (skipProjectSync) {
+      data = await graphql(prQuery(false), variables, githubToken);
     }
 
     const pr = data?.repository?.pullRequest;
@@ -399,25 +317,23 @@ async function run() {
       process.exit(1);
     }
 
+    check(nonempty(pr.id) && nonempty(pr.title), 'PR metadata');
     contentId = pr.id;
     title = pr.title;
-    labels = (pr.labels?.nodes || []).map(l => l.name);
-    files = (pr.files?.nodes || []).map(f => f.path);
-    projectItem = pr.projectItems?.nodes?.find(item => item.project?.id === projectId);
+    labels = labelNames(pr);
+    files = nodes(pr.files, 'PR files', file => nonempty(file.path)).map(file => file.path);
+    const closingIssues = nodes(pr.closingIssuesReferences, 'closing issues', issue =>
+      Number.isSafeInteger(issue.number) && nonempty(issue.title));
+    closingIssues.forEach(labelNames);
 
     // Auto-infer missing labels for PRs on open, edit, or sync
     if (['opened', 'synchronize', 'reopened', 'edited', ''].includes(eventAction)) {
-      const closingIssues = pr.closingIssuesReferences?.nodes || [];
       const inferred = inferLabelsFromMetadata(title, files, closingIssues, labels);
       const toAdd = determineLabelsToAdd(labels, inferred);
 
       if (toAdd.length > 0) {
-        try {
-          await addLabelsToIssue(itemNumber, toAdd);
-          labels.push(...toAdd);
-        } catch (err) {
-          console.warn(`::warning::Failed to auto-apply inferred labels to PR #${itemNumber}: ${err.message}`);
-        }
+        await addLabelsToIssue(itemNumber, toAdd);
+        labels.push(...toAdd);
       }
     }
   } else {
@@ -434,9 +350,11 @@ async function run() {
             id
             title
             labels(first: 30) {
+              pageInfo { hasNextPage }
               nodes { name }
             }
             projectItems(first: 10) {
+              pageInfo { hasNextPage }
               nodes {
                 id
                 project { id }
@@ -453,27 +371,23 @@ async function run() {
       }
     `;
 
-    let data;
     try {
-      data = await graphql(issueQuery, { owner, repo, number: itemNumber }, projectToken || githubToken);
+      const data = await graphql(issueQuery, { owner, repo, number: itemNumber }, projectToken);
+      const issue = data.repository?.issue;
+      check(nonempty(issue?.id) && nonempty(issue.title), 'issue metadata');
+      contentId = issue.id;
+      title = issue.title;
+      labels = labelNames(issue);
+      projectItem = findProjectItem(issue, projectId);
     } catch (err) {
-      if (isProjectPermissionError(err)) {
-        console.log('::notice::Project #6 automation token lacks project permissions. Skipping custom field sync.');
-        process.exit(0);
-      }
-      throw err;
+      console.warn(`::warning::Skipping Project issue taxonomy sync: ${err.message}`);
+      return;
     }
+  }
 
-    const issue = data?.repository?.issue;
-    if (!issue) {
-      console.error(`::error::Issue #${itemNumber} not found.`);
-      process.exit(1);
-    }
-
-    contentId = issue.id;
-    title = issue.title;
-    labels = (issue.labels?.nodes || []).map(l => l.name);
-    projectItem = issue.projectItems?.nodes?.find(item => item.project?.id === projectId);
+  if (eventAction === 'unlabeled' && !nonempty(eventLabelName)) {
+    console.warn('::warning::Missing EVENT_LABEL_NAME. Skipping Project field changes.');
+    return;
   }
 
   if (skipProjectSync) {
@@ -499,68 +413,7 @@ async function run() {
         console.log(`✓ Added to Project #6 (Item ID: ${itemId}).`);
       }
     } catch (err) {
-      if (isProjectPermissionError(err)) {
-        console.log('::notice::Project #6 automation token lacks project permissions. Skipping custom field sync.');
-        process.exit(0);
-      }
-      console.warn(`::warning::Could not add ${itemType.toUpperCase()} #${itemNumber} to Project #6: ${err.message}`);
-    }
-
-    if (!itemId) {
-      console.log(`Attempting to query item ID for ${itemType.toUpperCase()} #${itemNumber} in Project #6...`);
-      try {
-        const queryItem = `
-          query($contentId: ID!) {
-            node(id: $contentId) {
-              ... on PullRequest {
-                projectItems(first: 20) {
-                  nodes {
-                    id
-                    project { id }
-                    phaseField: fieldValueByName(name: "Target Phase") {
-                      ... on ProjectV2ItemFieldSingleSelectValue { optionId name }
-                    }
-                    moduleField: fieldValueByName(name: "Module") {
-                      ... on ProjectV2ItemFieldSingleSelectValue { optionId name }
-                    }
-                  }
-                }
-              }
-              ... on Issue {
-                projectItems(first: 20) {
-                  nodes {
-                    id
-                    project { id }
-                    phaseField: fieldValueByName(name: "Target Phase") {
-                      ... on ProjectV2ItemFieldSingleSelectValue { optionId name }
-                    }
-                    moduleField: fieldValueByName(name: "Module") {
-                      ... on ProjectV2ItemFieldSingleSelectValue { optionId name }
-                    }
-                  }
-                }
-              }
-            }
-          }
-        `;
-        const itemData = await graphql(queryItem, { contentId }, projectToken);
-        const found = itemData?.node?.projectItems?.nodes?.find(item => item.project?.id === projectId);
-        if (found) {
-          projectItem = found;
-          itemId = found.id;
-          console.log(`✓ Located existing Project #6 item ID: ${itemId}`);
-        }
-      } catch (queryErr) {
-        if (isProjectPermissionError(queryErr)) {
-          console.log('::notice::Project #6 automation token lacks project permissions. Skipping custom field sync.');
-          process.exit(0);
-        }
-        console.warn(`::warning::Failed to query Project #6 item ID: ${queryErr.message}`);
-      }
-    }
-
-    if (!itemId) {
-      console.warn(`::warning::Could not find or create Project #6 item for ${itemType.toUpperCase()} #${itemNumber}. Skipping custom field sync.`);
+      console.warn(`::warning::Could not add item to Project #6: ${err.message}`);
       return;
     }
   }
@@ -577,7 +430,7 @@ async function run() {
   const remainingPhaseLabels = labels.filter(l => (typeof l === 'string' ? l : l?.name || '').toLowerCase().startsWith('phase:'));
   const isPhaseUnlabeled = eventAction === 'unlabeled' &&
     remainingPhaseLabels.length === 0 &&
-    (!eventLabelName || eventLabelName.startsWith('phase:') || !!PHASE_OPTION_MAP[eventLabelName]);
+    (eventLabelName.startsWith('phase:') || !!PHASE_OPTION_MAP[eventLabelName]);
 
   if (targetPhaseOption) {
     const currentOptionId = projectItem?.phaseField?.optionId;
@@ -606,11 +459,8 @@ async function run() {
         }, projectToken);
         console.log(`✓ Successfully updated Target Phase to "${targetPhaseOption.name}".`);
       } catch (err) {
-        if (isProjectPermissionError(err)) {
-          console.log('::notice::Project #6 automation token lacks project permissions. Skipping custom field sync.');
-          process.exit(0);
-        }
         console.warn(`::warning::Failed to update Target Phase on Project #6: ${err.message}`);
+        return;
       }
     }
   } else if (remainingPhaseLabels.length > 0) {
@@ -636,11 +486,8 @@ async function run() {
       }, projectToken);
       console.log(`✓ Successfully cleared Target Phase on Project #6.`);
     } catch (err) {
-      if (isProjectPermissionError(err)) {
-        console.log('::notice::Project #6 automation token lacks project permissions. Skipping custom field sync.');
-        process.exit(0);
-      }
       console.warn(`::warning::Failed to clear Target Phase on Project #6: ${err.message}`);
+      return;
     }
   }
 
@@ -650,7 +497,7 @@ async function run() {
   const remainingModuleLabels = labels.filter(l => (typeof l === 'string' ? l : l?.name || '').toLowerCase().startsWith('module:'));
   const isModuleUnlabeled = eventAction === 'unlabeled' &&
     remainingModuleLabels.length === 0 &&
-    (!eventLabelName || eventLabelName.startsWith('module:') || !!MODULE_OPTION_MAP[eventLabelName]);
+    (eventLabelName.startsWith('module:') || !!MODULE_OPTION_MAP[eventLabelName]);
 
   if (targetModuleOption) {
     const currentOptionId = projectItem?.moduleField?.optionId;
@@ -679,10 +526,6 @@ async function run() {
         }, projectToken);
         console.log(`✓ Successfully updated Module to "${targetModuleOption.name}".`);
       } catch (err) {
-        if (isProjectPermissionError(err)) {
-          console.log('::notice::Project #6 automation token lacks project permissions. Skipping custom field sync.');
-          process.exit(0);
-        }
         console.warn(`::warning::Failed to update Module on Project #6: ${err.message}`);
       }
     }
@@ -707,10 +550,6 @@ async function run() {
       }, projectToken);
       console.log(`✓ Successfully cleared Module on Project #6.`);
     } catch (err) {
-      if (isProjectPermissionError(err)) {
-        console.log('::notice::Project #6 automation token lacks project permissions. Skipping custom field sync.');
-        process.exit(0);
-      }
       console.warn(`::warning::Failed to clear Module on Project #6: ${err.message}`);
     }
   }
@@ -725,19 +564,15 @@ if (require.main === module) {
   }
 
   if (!projectToken) {
-    console.log('::notice::PROJECT_AUTOMATION_TOKEN is not configured. Project #6 custom field synchronization will be skipped, but repository labels will be synchronized.');
+    console.log('::notice::PROJECT_AUTOMATION_TOKEN is missing. Check GitHub App credentials and Projects permissions. Skipping Project fields.');
   }
 
-  if (!owner || !repo || isNaN(itemNumber)) {
+  if (!['pr', 'issue'].includes(itemType) || !owner || !repo || !Number.isSafeInteger(itemNumber) || itemNumber <= 0) {
     console.error(`::error::Missing required params: owner=${owner}, repo=${repo}, itemNumber=${itemNumber}, itemType=${itemType}`);
     process.exit(1);
   }
 
   run().catch(err => {
-    if (isProjectPermissionError(err)) {
-      console.log('::notice::Project #6 automation token lacks project permissions. Skipping custom field sync.');
-      process.exit(0);
-    }
     console.error(`::error::Unexpected failure during taxonomy sync: ${err.message}`);
     process.exit(1);
   });
