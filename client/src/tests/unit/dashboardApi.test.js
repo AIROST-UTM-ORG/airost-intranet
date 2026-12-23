@@ -79,6 +79,37 @@ describe("dashboardApi", () => {
     );
   });
 
+  test("sorts projects with missing titles using the display fallback", async () => {
+    apiClient.defaults.adapter = jest.fn(async (config) => ({
+      data: {
+        success: true,
+        data: [
+          {
+            projectId: 2,
+            membershipRole: "member",
+            updatedAt: "2026-01-01T00:00:00.000Z",
+            taskCounts: { backlog: 0, todo: 0, inProgress: 0, done: 0, total: 0 },
+          },
+          {
+            projectId: 1,
+            title: "Bridge Design",
+            membershipRole: "member",
+            updatedAt: "2026-01-01T00:00:00.000Z",
+            taskCounts: { backlog: 0, todo: 0, inProgress: 0, done: 0, total: 0 },
+          },
+        ],
+      },
+      status: 200,
+      statusText: "OK",
+      headers: {},
+      config,
+    }));
+
+    const projects = await getDashboardProjects();
+
+    expect(projects.map(({ title }) => title)).toEqual(["Bridge Design", "Untitled project"]);
+  });
+
   test("rejects a legacy raw array response shape", async () => {
     apiClient.defaults.adapter = jest.fn(async (config) => ({
       data: [{

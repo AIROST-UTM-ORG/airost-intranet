@@ -33,7 +33,9 @@ function Dashboard() {
   const openTaskCount = allTaskCounts.backlog + allTaskCounts.todo + allTaskCounts.doing;
   const projectDescription = projectsQuery.isLoading
     ? "Loading your project memberships"
-    : `${projects.length} ${projects.length === 1 ? "project" : "projects"} where you are a lead, advisor, or member`;
+    : projectsQuery.isError
+      ? "Project memberships unavailable"
+      : `${projects.length} ${projects.length === 1 ? "project" : "projects"} where you are a lead, advisor, or member`;
 
   return (
     <main className="dashboard-page">
@@ -133,20 +135,6 @@ function Dashboard() {
         </DashboardSection>
 
         <DashboardSection
-          title="Coming up"
-          description="Events from the Airost calendar"
-          badge="Coming Soon"
-          linkLabel="Calendar"
-          linkDisabled
-          className="dashboard-events-panel"
-        >
-          <div className="dashboard-coming-soon" role="status">
-            <span className="dashboard-coming-soon-mark" aria-hidden="true">· · ·</span>
-            <p>Calendar events will appear here in a future release.</p>
-          </div>
-        </DashboardSection>
-
-        <DashboardSection
           title="Shared documentation"
           description="Recently updated spaces you can access"
           to="/doc"
@@ -173,6 +161,20 @@ function Dashboard() {
           ) : (
             <DashboardState message="No documentation spaces are available." />
           )}
+        </DashboardSection>
+
+        <DashboardSection
+          title="Coming up"
+          description="Events from the Airost calendar"
+          badge="Coming Soon"
+          linkLabel="Calendar"
+          linkDisabled
+          className="dashboard-events-panel"
+        >
+          <div className="dashboard-coming-soon" role="status">
+            <span className="dashboard-coming-soon-mark" aria-hidden="true">· · ·</span>
+            <p>Calendar events will appear here in a future release.</p>
+          </div>
         </DashboardSection>
       </div>
     </main>

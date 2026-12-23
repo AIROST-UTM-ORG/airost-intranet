@@ -61,6 +61,8 @@ describe("Dashboard", () => {
     renderDashboard();
 
     const retryButton = await screen.findAllByRole("button", { name: "Try again" });
+    expect(screen.getByText("Project memberships unavailable")).toBeInTheDocument();
+    expect(screen.queryByText(/0 projects/)).not.toBeInTheDocument();
     fireEvent.click(retryButton[0]);
 
     expect(await screen.findByText("Bridge Design")).toBeInTheDocument();
