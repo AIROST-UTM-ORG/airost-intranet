@@ -1,6 +1,6 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
-import { MemoryRouter } from "react-router-dom";
+import { MemoryRouter, Route, Routes } from "react-router-dom";
 import { AuthContext } from "../../context/authContext";
 import Dashboard from "../../features/dashboard/pages/Dashboard";
 import { getDashboardProjects } from "../../features/dashboard/api/dashboardApi";
@@ -28,9 +28,22 @@ const renderDashboard = () => {
   });
 
   return render(
-    <AuthContext.Provider value={{ user: { name: "Lee", positions: ["member"] } }}>
+    <AuthContext.Provider value={{
+      user: {
+        name: "Lee",
+        positions: ["member"],
+        year: "Year 3",
+        course: "Aerospace Engineering",
+        description: "Designing aircraft and supporting the team.",
+      },
+    }}>
       <QueryClientProvider client={queryClient}>
-        <MemoryRouter><Dashboard /></MemoryRouter>
+        <MemoryRouter>
+          <Routes>
+            <Route path="/" element={<Dashboard />} />
+            <Route path="/profile/edit" element={<div>Profile editor</div>} />
+          </Routes>
+        </MemoryRouter>
       </QueryClientProvider>
     </AuthContext.Provider>,
   );
@@ -71,8 +84,26 @@ describe("Dashboard", () => {
   test("renders empty project and task states", async () => {
     renderDashboard();
 
+    const editProfileButton = screen.getByRole("button", { name: "Edit profile" });
+    expect(editProfileButton).toHaveAttribute("title", "Edit profile");
     expect(await screen.findByText("You’re not listed on a project yet.")).toBeInTheDocument();
     expect(screen.getByText("No project task activity to chart yet.")).toBeInTheDocument();
+  });
+
+  test("renders profile details and description in the hero", () => {
+    renderDashboard();
+
+    expect(screen.getByText("Year 3")).toBeInTheDocument();
+    expect(screen.getByText("Aerospace Engineering")).toBeInTheDocument();
+    expect(screen.getByText("Designing aircraft and supporting the team.")).toBeInTheDocument();
+  });
+
+  test("navigates to profile editing from the inline edit button", () => {
+    renderDashboard();
+
+    fireEvent.click(screen.getByRole("button", { name: "Edit profile" }));
+
+    expect(screen.getByText("Profile editor")).toBeInTheDocument();
   });
 
   test("renders populated project and task data", async () => {

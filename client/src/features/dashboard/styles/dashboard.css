@@ -15,7 +15,7 @@
 }
 
 .dashboard-hero-labels {
-  @apply mb-2 flex flex-wrap items-center gap-2;
+  @apply flex flex-wrap items-center gap-2;
 }
 
 .dashboard-hero-role {
@@ -23,12 +23,42 @@
 }
 
 .dashboard-hero-greeting h1 {
-  @apply m-0 text-[27px] font-semibold leading-[1.12] tracking-[-0.03em] text-white sm:text-[30px];
+  @apply m-0 text-[32px] font-bold leading-[1.12] tracking-[-0.03em] text-white sm:text-[34px];
   overflow-wrap: anywhere;
 }
 
-.dashboard-hero-greeting > p {
-  @apply mb-0 mt-2 text-sm leading-relaxed text-[#d2dfe2];
+.dashboard-profile-info {
+  @apply flex flex-wrap gap-x-3 gap-y-1;
+}
+
+.dashboard-profile-info > div {
+  @apply flex min-w-0 flex-wrap items-baseline gap-x-1;
+}
+
+.dashboard-profile-info dt {
+  @apply text-[10px] font-semibold uppercase tracking-[0.08em] text-[#a8d9d8];
+}
+
+.dashboard-profile-info dd {
+  @apply m-0 min-w-0 text-[12px] font-normal leading-relaxed text-[#d2dfe2];
+  overflow-wrap: anywhere;
+}
+
+.dashboard-profile-description {
+  @apply mb-0 text-[13px] font-normal leading-relaxed text-[#b8c8cd];
+  overflow-wrap: anywhere;
+}
+
+.dashboard-profile-edit {
+  @apply ml-1 inline-grid h-8 w-8 shrink-0 place-items-center rounded-full border border-transparent align-middle text-[#a8d9d8] transition-colors hover:border-white/20 hover:bg-white/[0.08] hover:text-white;
+}
+
+.dashboard-profile-edit:focus-visible {
+  @apply outline outline-[3px] outline-offset-2 outline-[#39c3b8]/60;
+}
+
+.dashboard-profile-edit svg {
+  @apply h-4 w-4;
 }
 
 .dashboard-hero-metrics {
@@ -293,10 +323,6 @@ a.dashboard-project-row:hover .dashboard-project-copy strong,
 
   .dashboard-hero {
     @apply gap-4 rounded-[12px] px-4 py-4;
-  }
-
-  .dashboard-hero-greeting h1 {
-    @apply text-[24px];
   }
 
   .dashboard-hero-metrics {
