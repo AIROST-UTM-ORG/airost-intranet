@@ -59,6 +59,10 @@ npm start              # starts node server.js
 node src/server.js
 ```
 
+## Session lifetime
+
+Express stores sessions in MongoDB. Each request with a valid session renews both the browser cookie and the MongoDB expiry for seven days. After seven days of inactivity, the session no longer authenticates, even if MongoDB has yet to remove the expired record.
+
 ## Running Tests
 
 All tests run against an in-memory MongoDB instance (`mongodb-memory-server`) and never connect to remote databases.
