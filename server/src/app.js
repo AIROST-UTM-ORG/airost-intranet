@@ -43,6 +43,7 @@ const createApp = ({ sessionStore } = {}) => {
     session({
       secret: process.env.PASSPORT_SECRET || 'airost-intranet-test-secret',
       store: sessionStore || createSessionStore(),
+      rolling: true,
       resave: false,
       saveUninitialized: false,
       cookie: {

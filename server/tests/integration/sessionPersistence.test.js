@@ -60,6 +60,21 @@ test('the session has a native TTL index and matches the seven-day cookie expiry
   );
 });
 
+test('authenticated reads renew the cookie and MongoDB expiry together', async () => {
+  const cookie = await login(app);
+  const sessions = mongoose.connection.db.collection('sessions');
+  const original = await sessions.findOne();
+  // Wait past the cookie's one-second timestamp precision.
+  await new Promise(resolve => setTimeout(resolve, 1100));
+
+  const response = await checkLogin(app, cookie).expect(200);
+  const renewed = await sessions.findOne({ _id: original._id });
+  expect(renewed.expires.getTime()).toBeGreaterThan(original.expires.getTime());
+  expect(response.headers['set-cookie']).toContainEqual(
+    expect.stringContaining(`Expires=${renewed.expires.toUTCString()}`)
+  );
+});
+
 test('an expired record cannot authenticate while awaiting TTL cleanup', async () => {
   const cookie = await login(app);
   const sessions = mongoose.connection.db.collection('sessions');
