@@ -94,8 +94,7 @@ const AddCard = ({ column, cards, setCards, addNewCard }) => {
                                 setDueDate(newValue); 
                             }} 
                             inputClassName="text-xs w-full bg-neutral-800 text-white focus:outline-none pl-2.5"
-                            calendarContainerClassName="mt-2 z-50 shadow-lg rounded-lg border bg-white"
-                            containerClassName="relative"
+                            containerClassName="relative task-datepicker"
                             popoverDirection="down"
                         /> 
                     </div>
