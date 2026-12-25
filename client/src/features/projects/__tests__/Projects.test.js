@@ -200,6 +200,81 @@ describe("Projects create modal", () => {
     expect(screen.getByRole("combobox", { name: "Role for Project Member" })).toHaveValue("member");
   });
 
+  test("shows the outgoing lead task warning and lets the admin keep them as a member", async () => {
+    const project = {
+      projectId: 7,
+      title: "Existing project",
+      leadId,
+      members: [
+        { userId: leadId, role: "lead" },
+        { userId: memberId, role: "advisor" },
+      ],
+    };
+    apiClient.get.mockImplementation((path) => {
+      if (path === "/projects") return Promise.resolve({ data: [project] });
+      if (path === "/projects/tracking/7") {
+        return Promise.resolve({
+          data: {
+            tasks: Array.from({ length: 5 }, (_, index) => ({ task_id: `lead-task-${index}`, assignee: leadId })),
+          },
+        });
+      }
+      return Promise.resolve({ data: [
+        { _id: leadId, name: "Project Lead" },
+        { _id: memberId, name: "Project Member" },
+      ] });
+    });
+    renderProjects();
+
+    await userEvent.click(await screen.findByRole("button", { name: "Edit" }));
+    await waitFor(() => expect(screen.getByRole("button", { name: "Save changes" })).toBeEnabled());
+    expect(screen.queryByRole("button", { name: /selected lead has .* tasks?/i })).not.toBeInTheDocument();
+    await userEvent.selectOptions(screen.getByRole("combobox", { name: "Project lead" }), memberId);
+
+    expect(screen.queryByRole("alert")).not.toBeInTheDocument();
+    await userEvent.click(screen.getByRole("button", { name: "Save changes" }));
+    expect(await screen.findByRole("alert")).toHaveTextContent(
+      "Project Lead has 5 assigned tasks. Keep them as a project member or reassign their tasks before removing them.",
+    );
+    await userEvent.selectOptions(screen.getByRole("combobox", { name: "Choose a project member" }), leadId);
+    await userEvent.click(screen.getByRole("button", { name: "Add" }));
+    expect(screen.getByRole("combobox", { name: "Role for Project Lead" })).toHaveValue("member");
+    expect(screen.getByRole("button", { name: "Remove Project Lead" })).toBeDisabled();
+    expect(screen.queryByRole("alert")).not.toBeInTheDocument();
+
+    await userEvent.click(screen.getByRole("button", { name: "Save changes" }));
+    await waitFor(() => expect(apiClient.put).toHaveBeenCalledWith("/projects/7/setup", {
+      title: "Existing project",
+      description: "",
+      lead: memberId,
+      members: [{ userId: leadId, role: "member" }],
+    }));
+  });
+
+  test("does not show an outgoing lead warning when they have no assigned tasks", async () => {
+    const project = {
+      projectId: 7,
+      title: "Existing project",
+      leadId,
+      members: [{ userId: leadId, role: "lead" }],
+    };
+    apiClient.get.mockImplementation((path) => Promise.resolve({
+      data: path === "/projects" ? [project]
+        : path === "/projects/tracking/7" ? { tasks: [] }
+          : [
+            { _id: leadId, name: "Project Lead" },
+            { _id: memberId, name: "Project Member" },
+          ],
+    }));
+    renderProjects();
+
+    await userEvent.click(await screen.findByRole("button", { name: "Edit" }));
+    expect(screen.queryByRole("button", { name: /selected lead has .* tasks?/i })).not.toBeInTheDocument();
+    await userEvent.selectOptions(screen.getByRole("combobox", { name: "Project lead" }), memberId);
+
+    expect(screen.queryByRole("alert")).not.toBeInTheDocument();
+  });
+
   test("disables saving while task assignments are unavailable", async () => {
     const project = {
       projectId: 7,

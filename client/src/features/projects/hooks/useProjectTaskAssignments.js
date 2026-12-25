@@ -9,7 +9,7 @@ const normalizeIdentity = (value) => {
   return normalized === "no_assignee" ? "" : normalized;
 };
 
-const useProjectTaskAssignments = ({ project, users, selectedMembers }) => {
+const useProjectTaskAssignments = ({ project, users, selectedMembers, additionalMemberIds = [] }) => {
   const availableUsers = Array.isArray(users.data) ? users.data : users.data?.data || [];
   const taskBoardQuery = useQuery({
     queryKey: ["projectBoard", project?.projectId],
@@ -26,8 +26,16 @@ const useProjectTaskAssignments = ({ project, users, selectedMembers }) => {
       }
     }
 
+    const membersById = new Map(selectedMembers.map((member) => [String(member.userId), member]));
+    for (const memberId of additionalMemberIds) {
+      const normalizedId = String(memberId || "");
+      if (normalizedId && !membersById.has(normalizedId)) {
+        membersById.set(normalizedId, { userId: normalizedId });
+      }
+    }
+
     const identities = new Map();
-    for (const member of selectedMembers) {
+    for (const member of membersById.values()) {
       const memberId = normalizeIdentity(member.userId);
       if (!memberId) continue;
       identities.set(memberId, member.userId);
@@ -38,7 +46,7 @@ const useProjectTaskAssignments = ({ project, users, selectedMembers }) => {
       }
     }
     return identities;
-  }, [availableUsers, selectedMembers]);
+  }, [additionalMemberIds, availableUsers, selectedMembers]);
 
   const taskCountByMember = useMemo(() => {
     const counts = new Map();

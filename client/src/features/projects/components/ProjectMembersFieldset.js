@@ -1,34 +1,20 @@
-import { useEffect, useState } from "react";
-import useProjectTaskAssignments from "../hooks/useProjectTaskAssignments";
+import { useState } from "react";
 
 const ProjectMembersFieldset = ({
   project,
   users,
+  outgoingLeadTaskError,
+  taskBoardQuery,
+  taskCountByMember,
+  availableUsers,
   selectedMembers,
   setSelectedMembers,
   projectLeadId,
   memberSectionLabel,
-  onTaskAssignmentsUnavailableChange,
 }) => {
   const [newMemberId, setNewMemberId] = useState("");
   const [newMemberRole, setNewMemberRole] = useState("member");
-  const { taskBoardQuery, taskCountByMember, availableUsers } = useProjectTaskAssignments({
-    project,
-    users,
-    selectedMembers,
-  });
   const visibleMembers = selectedMembers.filter(({ userId }) => userId !== String(projectLeadId || ""));
-  useEffect(() => {
-    onTaskAssignmentsUnavailableChange(
-      Boolean(project && (taskBoardQuery.isLoading || taskBoardQuery.isFetching || taskBoardQuery.isError))
-    );
-  }, [
-    onTaskAssignmentsUnavailableChange, 
-    project, 
-    taskBoardQuery.isError, 
-    taskBoardQuery.isFetching, 
-    taskBoardQuery.isLoading]
-  );
   const addProjectMember = () => {
     if (!newMemberId || selectedMembers.some(({ userId }) => userId === newMemberId)) return;
     setSelectedMembers((current) => [...current, { userId: newMemberId, role: newMemberRole }]);
@@ -137,6 +123,11 @@ const ProjectMembersFieldset = ({
         </select>
         <button className="btn btn-sm btn-outline text-sm" type="button" onClick={addProjectMember} disabled={!newMemberId || users.isLoading || users.isError}>Add</button>
       </div>
+      {outgoingLeadTaskError && (
+        <div className="rounded-lg border border-red-200 bg-red-50 p-3 text-sm text-red-800" role="alert">
+          <p>{outgoingLeadTaskError}</p>
+        </div>
+      )}
     </fieldset>
   );
 };
