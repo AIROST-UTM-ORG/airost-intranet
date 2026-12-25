@@ -17,6 +17,7 @@ const ProjectMembersFieldset = ({
     users,
     selectedMembers,
   });
+  const visibleMembers = selectedMembers.filter(({ userId }) => userId !== String(projectLeadId || ""));
   useEffect(() => {
     onTaskAssignmentsUnavailableChange(
       Boolean(project && (taskBoardQuery.isLoading || taskBoardQuery.isFetching || taskBoardQuery.isError))
@@ -68,10 +69,10 @@ const ProjectMembersFieldset = ({
           </div>
         </div>
       )}
-      {!users.isLoading && !users.isError && selectedMembers.length === 0 && (
+      {!users.isLoading && !users.isError && visibleMembers.length === 0 && (
         <p className="text-sm text-gray-500">No additional members selected.</p>
       )}
-      {selectedMembers.map((member) => {
+      {visibleMembers.map((member) => {
         const user = availableUsers.find((item) => String(item._id || item.id) === member.userId);
         const taskCount = taskCountByMember.get(member.userId) || 0;
         const memberName = user?.name || member.userId;

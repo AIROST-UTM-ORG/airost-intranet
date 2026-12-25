@@ -39,6 +39,7 @@ const ProjectSetupModal = ({
   const sortMembers = (members) => [...members].sort((a, b) => a.userId.localeCompare(b.userId));
   const membersAreDirty = JSON.stringify(sortMembers(selectedMembers))
     !== JSON.stringify(sortMembers(initialMembersRef.current));
+  const submittedMembers = selectedMembers.filter(({ userId }) => userId !== projectLeadId);
 
   const requestClose = () => {
     if (isSaving) return;
@@ -57,9 +58,7 @@ const ProjectSetupModal = ({
   };
 
   const changeProjectLead = (event, onChange) => {
-    const nextLead = event.target.value;
     onChange(event);
-    setSelectedMembers((current) => current.filter(({ userId }) => userId !== nextLead));
   };
 
   return (
@@ -74,7 +73,7 @@ const ProjectSetupModal = ({
     >
       <form
         noValidate
-        onSubmit={handleSubmit((data) => onSubmit({ ...data, title: data.title.trim(), members: selectedMembers }))}
+        onSubmit={handleSubmit((data) => onSubmit({ ...data, title: data.title.trim(), members: submittedMembers }))}
         className="mt-5"
       >
         <div className="flex flex-col gap-3">

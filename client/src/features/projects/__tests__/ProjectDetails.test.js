@@ -118,6 +118,26 @@ describe("ProjectDetails setup editor", () => {
     }));
   });
 
+  test("restoring the original lead preserves an advisor selected as lead", async () => {
+    renderDetails(["admin"]);
+
+    await userEvent.click(await screen.findByRole("button", { name: "Edit project" }));
+    await waitFor(() => expect(screen.getByRole("button", { name: "Save changes" })).toBeEnabled());
+    const leadSelect = screen.getByRole("combobox", { name: "Project lead" });
+    await userEvent.selectOptions(leadSelect, advisorId);
+    expect(screen.queryByRole("combobox", { name: "Role for Advisor Name" })).not.toBeInTheDocument();
+    await userEvent.selectOptions(leadSelect, leadId);
+    expect(screen.getByRole("combobox", { name: "Role for Advisor Name" })).toHaveValue("advisor");
+    await userEvent.click(screen.getByRole("button", { name: "Save changes" }));
+
+    await waitFor(() => expect(apiClient.put).toHaveBeenCalledWith("/projects/1/setup", {
+      title: "Alpha Project",
+      description: "Current description",
+      lead: leadId,
+      members: [{ userId: advisorId, role: "advisor" }],
+    }));
+  });
+
   test("keeps the setup editor open and shows an error when saving is rejected", async () => {
     apiClient.put.mockRejectedValueOnce(Object.assign(new Error("Project setup conflict."), {
       normalizedMessage: "Project setup conflict.",
