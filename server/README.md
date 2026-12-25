@@ -4,6 +4,9 @@ Express + Mongoose backend organized into modular vertical feature slices under 
 
 ## Architecture Overview
 
+Backend contributor and AI coding rules are documented in
+[AGENTS.md](../AGENTS.md).
+
 ```
 server/
 ├── app.js                     # Compatibility export for src/app.js

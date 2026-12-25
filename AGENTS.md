@@ -11,6 +11,7 @@ Instructions for AI coding agents working on the Airost Intranet. Read this file
 ## Core directives and AI context
 ### 1. Coding standards
 - Follow existing project architecture and conventions. Inspect relevant files before making changes.
+- **Backend changes:** Before changing backend code, read and follow [`docs/architecture/backend-design.md`](docs/architecture/backend-design.md) for the backend's design rules. If those rules conflict with the implementation or another source-of-truth document, report the discrepancy and ask which is current.
 - Organize code into reusable, single-purpose components. Avoid duplication and unnecessary complexity.
 - Keep changes focused; do not refactor unrelated code or add dependencies without justification.
 - If requirements or architectural decisions are unclear, ask before proceeding.
@@ -151,7 +152,7 @@ Rules:
 - **Event attendance statuses:** `registered` / `attended` / `cancelled` / `no_show`.
 - **Documents:** Link-only architecture (Locked Decision 4): stores titles, external URLs (Google Docs/Drive, HTTPS), and metadata only. No file upload or download, no content storage, no file size metadata, and no version history. Soft delete archives documents; hard delete of documents and space deletion are admin only. Space access uses `accessType` and `updateType` (`all` / `project_members` / `selected`), with member lists stored directly on the space (`accessMembers[]`, `updateMembers[]`). 6 workflow areas: `general`, `requirements`, `design`, `development`, `testing`, `deployment`. See `docs/api/documentation.md`.
 - **Task changes:** Must be recorded in task history (see `server/utils/historyHelper.js`). Do not bypass it.
-- **Source of truth docs:** [`docs/architecture/features.md`](docs/architecture/features.md) (scope and priorities), [`docs/architecture/database_schema.md`](docs/architecture/database_schema.md) (data model), [`docs/architecture/techstack.md`](docs/architecture/techstack.md) (stack), and [CONTRIBUTING.md](CONTRIBUTING.md) (team workflow). If code and docs disagree, report the discrepancy instead of silently picking one.
+- **Source of truth docs:** [`docs/architecture/features.md`](docs/architecture/features.md) (scope and priorities), [`docs/architecture/database_schema.md`](docs/architecture/database_schema.md) (data model), [`docs/architecture/backend-design.md`](docs/architecture/backend-design.md) (backend design rules), [`docs/architecture/techstack.md`](docs/architecture/techstack.md) (stack), and [CONTRIBUTING.md](CONTRIBUTING.md) (team workflow). If code and docs disagree, report the discrepancy instead of silently picking one.
 
 ## Testing strategy
 - Real tests only: Write real, working tests. Do not mock, fake, or stub implementations just to make a check pass.
