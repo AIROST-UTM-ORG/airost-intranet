@@ -342,6 +342,21 @@ describe("Documentation Feature - All 14 Screens", () => {
   });
 
   // -------------------------------------------------------------------------
+  // Space header: Add Document button shows a single plus sign (Issue #187)
+  // -------------------------------------------------------------------------
+  test("Space header Add Document button renders a single plus icon and no literal plus in the label", async () => {
+    await renderDocumentation();
+
+    const openBtn = await screen.findByTestId("open-space-btn-65f29d20c571c48201a00001");
+    fireEvent.click(openBtn);
+
+    const addDocBtn = await screen.findByTestId("add-document-btn");
+    expect(addDocBtn).toHaveTextContent(/^Add Document$/);
+    expect(addDocBtn.textContent).not.toContain("+");
+    expect(addDocBtn.querySelectorAll("svg")).toHaveLength(1);
+  });
+
+  // -------------------------------------------------------------------------
   // Screen 11: Documentation Space — Read-only mode
   // -------------------------------------------------------------------------
   test("Screen 11: Read-only mode hides Add Document, Archived Documents link, and card overflow menus", async () => {
