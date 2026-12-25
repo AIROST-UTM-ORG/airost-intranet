@@ -147,7 +147,7 @@ describe("Documentation Feature - All 14 Screens", () => {
   // -------------------------------------------------------------------------
   // Screen 4: Documentation — Manager space menu
   // -------------------------------------------------------------------------
-  test("Screen 4: Clicking overflow menu on space card opens Edit space and Manage permissions", async () => {
+  test("Screen 4: Clicking overflow menu on space card shows a single Edit space & permissions action", async () => {
     await renderDocumentation();
 
     const menuTrigger = await screen.findByTestId(
@@ -156,10 +156,11 @@ describe("Documentation Feature - All 14 Screens", () => {
     fireEvent.click(menuTrigger);
 
     const editMenuItem = await screen.findByTestId("edit-space-menu-item");
-    const managePermsMenuItem = screen.getByTestId("manage-permissions-menu-item");
 
-    expect(editMenuItem).toHaveTextContent("Edit space");
-    expect(managePermsMenuItem).toHaveTextContent("Manage permissions");
+    expect(editMenuItem).toHaveTextContent("Edit space & permissions");
+    // The duplicate Manage permissions action no longer exists (Issue #188)
+    expect(screen.queryByTestId("manage-permissions-menu-item")).not.toBeInTheDocument();
+    expect(screen.queryByText("Manage permissions")).not.toBeInTheDocument();
 
     // Clicking Edit space navigates to Screen 7 (Edit Documentation Space)
     fireEvent.click(editMenuItem);
