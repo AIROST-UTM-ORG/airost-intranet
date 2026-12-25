@@ -1,8 +1,9 @@
-import { useCallback, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { useForm } from "react-hook-form";
 import Modal from "../../../shared/components/Dialog/Modal";
 import CloseConfirmationModal from "../../../shared/components/Dialog/CloseConfirmationModal";
 import ProjectMembersFieldset from "./ProjectMembersFieldset";
+import useProjectTaskAssignments from "../hooks/useProjectTaskAssignments";
 
 const ProjectSetupModal = ({
   project,
@@ -22,6 +23,7 @@ const ProjectSetupModal = ({
     },
   });
   const initialMembersRef = useRef(null);
+  const initialLeadId = String(project?.leadId || leadMembership?.userId || "");
   if (initialMembersRef.current === null) {
     initialMembersRef.current = (project?.members || [])
       .filter((member) => member.role !== "lead")
@@ -29,17 +31,51 @@ const ProjectSetupModal = ({
   }
   const [selectedMembers, setSelectedMembers] = useState(() => initialMembersRef.current);
   const [showDiscardConfirmation, setShowDiscardConfirmation] = useState(false);
+  const [outgoingLeadTaskError, setOutgoingLeadTaskError] = useState("");
   const [taskAssignmentsUnavailable, setTaskAssignmentsUnavailable] = useState(Boolean(project));
   const availableUsers = Array.isArray(users.data) ? users.data : users.data?.data || [];
   const projectLeadId = watch("lead");
+  const { taskBoardQuery, taskCountByMember } = useProjectTaskAssignments({
+    project,
+    users,
+    selectedMembers,
+    additionalMemberIds: [initialLeadId, projectLeadId].filter(Boolean),
+  });
   const leadField = register("lead", { required: "Select a project lead." });
   const updateTaskAssignmentsAvailability = useCallback((unavailable) => {
     setTaskAssignmentsUnavailable(unavailable);
   }, []);
+  useEffect(() => {
+    updateTaskAssignmentsAvailability(
+      Boolean(project && (taskBoardQuery.isLoading || taskBoardQuery.isFetching || taskBoardQuery.isError))
+    );
+  }, [project, taskBoardQuery.isError, taskBoardQuery.isFetching, taskBoardQuery.isLoading, updateTaskAssignmentsAvailability]);
   const sortMembers = (members) => [...members].sort((a, b) => a.userId.localeCompare(b.userId));
   const membersAreDirty = JSON.stringify(sortMembers(selectedMembers))
     !== JSON.stringify(sortMembers(initialMembersRef.current));
   const submittedMembers = selectedMembers.filter(({ userId }) => userId !== projectLeadId);
+
+  const submitProjectSetup = (data) => {
+    const outgoingLeadIsSelectedMember = selectedMembers.some(({ userId }) => userId === initialLeadId);
+    const outgoingLeadTaskCount = taskCountByMember.get(initialLeadId) || 0;
+    const outgoingLeadHasAssignedTasks = project
+      && initialLeadId
+      && projectLeadId !== initialLeadId
+      && outgoingLeadTaskCount > 0;
+
+    if (outgoingLeadHasAssignedTasks && !outgoingLeadIsSelectedMember) {
+      const outgoingLeadName = availableUsers.find((user) => String(user._id || user.id) === initialLeadId)?.name
+        || project?.members?.find((member) => String(member.userId) === initialLeadId)?.user?.name
+        || "User";
+      setOutgoingLeadTaskError(
+        `${outgoingLeadName} has ${outgoingLeadTaskCount} assigned task${outgoingLeadTaskCount === 1 ? "" : "s"}. Keep them as a project member or reassign their task${outgoingLeadTaskCount === 1 ? "" : "s"} before removing them.`,
+      );
+      return;
+    }
+
+    setOutgoingLeadTaskError("");
+    onSubmit({ ...data, title: data.title.trim(), members: submittedMembers });
+  };
 
   const requestClose = () => {
     if (isSaving) return;
@@ -58,8 +94,14 @@ const ProjectSetupModal = ({
   };
 
   const changeProjectLead = (event, onChange) => {
+    setOutgoingLeadTaskError("");
     onChange(event);
   };
+
+  const updateSelectedMembers = useCallback((update) => {
+    setOutgoingLeadTaskError("");
+    setSelectedMembers(update);
+  }, []);
 
   return (
     <>
@@ -73,7 +115,7 @@ const ProjectSetupModal = ({
     >
       <form
         noValidate
-        onSubmit={handleSubmit((data) => onSubmit({ ...data, title: data.title.trim(), members: submittedMembers }))}
+        onSubmit={handleSubmit(submitProjectSetup)}
         className="mt-5"
       >
         <div className="flex flex-col gap-3">
@@ -99,7 +141,9 @@ const ProjectSetupModal = ({
             <textarea {...register("description")} rows={5} className="textarea textarea-bordered h-36 w-full resize-none text-base leading-relaxed" placeholder="Describe your project" />
           </label>
           <label className="flex flex-col gap-1.5">
-            <span className="text-sm font-semibold text-base-content">Project lead</span>
+            <span className="flex items-center gap-2 text-sm font-semibold text-base-content">
+              Project lead
+            </span>
             <select
               {...leadField}
               onChange={(event) => changeProjectLead(event, leadField.onChange)}
@@ -118,11 +162,14 @@ const ProjectSetupModal = ({
           <ProjectMembersFieldset
             project={project}
             users={users}
+            outgoingLeadTaskError={outgoingLeadTaskError}
+            taskBoardQuery={taskBoardQuery}
+            taskCountByMember={taskCountByMember}
+            availableUsers={availableUsers}
             selectedMembers={selectedMembers}
-            setSelectedMembers={setSelectedMembers}
+            setSelectedMembers={updateSelectedMembers}
             projectLeadId={projectLeadId}
             memberSectionLabel={memberSectionLabel}
-            onTaskAssignmentsUnavailableChange={updateTaskAssignmentsAvailability}
           />
           {submitError && (
             <div className="rounded-lg border border-red-200 bg-red-50 p-3 text-sm text-red-800" role="alert">
