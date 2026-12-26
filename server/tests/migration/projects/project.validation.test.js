@@ -170,4 +170,50 @@ describe('project request validation', () => {
     expect(() => validateTaskHistoryParams({ params: { projectId: '3', taskId: '   ' } }))
       .toThrow(AppError);
   });
+
+  test('accepts valid startDate, dueDate, and null values on tasks', () => {
+    const result = validateCreateOrUpdateProjectBoard({
+      body: {
+        projectId: 7,
+        tasks: [{
+          task_id: 'task-dates',
+          startDate: '2025-02-01',
+          dueDate: '2025-02-10',
+        }],
+      },
+    });
+    expect(result.sanitizedData.tasks[0]).toEqual({
+      task_id: 'task-dates',
+      startDate: '2025-02-01',
+      dueDate: '2025-02-10',
+    });
+
+    const cleared = validateUpdateTask({
+      body: {
+        projectId: 7,
+        tasks: {
+          task_id: 'task-dates',
+          startDate: null,
+          dueDate: null,
+        },
+      },
+    });
+    expect(cleared.sanitizedData.tasks).toEqual({
+      task_id: 'task-dates',
+      startDate: null,
+      dueDate: null,
+    });
+  });
+
+  test('rejects invalid startDate, invalid dueDate, or startDate after dueDate', () => {
+    const invalidPayloads = [
+      { projectId: 7, tasks: { task_id: 't1', startDate: 'not-a-date' } },
+      { projectId: 7, tasks: { task_id: 't1', dueDate: 12345 } },
+      { projectId: 7, tasks: { task_id: 't1', startDate: '2025-02-15', dueDate: '2025-02-10' } },
+    ];
+
+    for (const body of invalidPayloads) {
+      expect(() => validateUpdateTask({ body })).toThrow(AppError);
+    }
+  });
 });
