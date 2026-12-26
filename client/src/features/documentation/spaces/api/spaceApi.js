@@ -1,4 +1,4 @@
-import { realApiClient, createError, sleep, fetchActiveMembers, unwrapApiData } from "../../shared/api/client";
+import { docApiRequest, createError, sleep, fetchActiveMembers } from "../../shared/api/client";
 import { MockScenarios } from "../../shared/constants";
 import {
   USE_MOCK,
@@ -61,10 +61,12 @@ export const listSpaces = async (filter = {}) => {
     params.projectId =
       typeof filter.projectId === "object" ? filter.projectId._id : filter.projectId;
   }
-  const response = await realApiClient.get("/airost/doc/spaces", {
+  const { data } = await docApiRequest({
+    method: "get",
+    url: "/airost/doc/spaces",
     params: Object.keys(params).length > 0 ? params : undefined,
   });
-  return (unwrapApiData(response) || []).map((space) => ({
+  return (data || []).map((space) => ({
     ...space,
     isManager: Boolean(space.canManage ?? space.isManager),
     canManage: Boolean(space.canManage ?? space.isManager),
@@ -117,8 +119,10 @@ export const getSpace = async (spaceId) => {
     };
   }
 
-  const response = await realApiClient.get(`/airost/doc/spaces/${spaceId}`);
-  const data = unwrapApiData(response);
+  const { data } = await docApiRequest({
+    method: "get",
+    url: `/airost/doc/spaces/${spaceId}`,
+  });
   return {
     ...data,
     isManager: Boolean(data.canManage ?? data.isManager),
@@ -211,8 +215,11 @@ export const createSpace = async (payload) => {
       : {}),
   };
 
-  const response = await realApiClient.post("/airost/doc/spaces", sanitizedPayload);
-  const data = unwrapApiData(response);
+  const { data } = await docApiRequest({
+    method: "post",
+    url: "/airost/doc/spaces",
+    data: sanitizedPayload,
+  });
   return {
     ...data,
     canManage: true,
@@ -291,8 +298,11 @@ export const updateSpace = async (spaceId, payload) => {
       : {}),
   };
 
-  const response = await realApiClient.patch(`/airost/doc/spaces/${spaceId}`, sanitizedPayload);
-  const data = unwrapApiData(response);
+  const { data } = await docApiRequest({
+    method: "patch",
+    url: `/airost/doc/spaces/${spaceId}`,
+    data: sanitizedPayload,
+  });
   return {
     ...data,
     canManage: Boolean(data.canManage ?? data.isManager ?? true),
@@ -314,8 +324,11 @@ export const deleteSpace = async (spaceId) => {
     return deleteMockSpace(spaceId);
   }
 
-  const response = await realApiClient.delete(`/airost/doc/spaces/${spaceId}`);
-  return unwrapApiData(response);
+  const { data } = await docApiRequest({
+    method: "delete",
+    url: `/airost/doc/spaces/${spaceId}`,
+  });
+  return data;
 };
 
 /**
@@ -329,15 +342,14 @@ export const listProjects = async () => {
     return [...SEED_PROJECTS];
   }
 
-  try {
-    const res = await realApiClient.get("/projects");
-    return (unwrapApiData(res) || []).map((p) => ({
-      _id: p._id,
-      title: p.title || p.name || `Project ${p.projectId || ""}`,
-    }));
-  } catch (err) {
-    throw err;
-  }
+  const { data } = await docApiRequest({
+    method: "get",
+    url: "/projects",
+  });
+  return (data || []).map((p) => ({
+    _id: p._id,
+    title: p.title || p.name || `Project ${p.projectId || ""}`,
+  }));
 };
 
 /**

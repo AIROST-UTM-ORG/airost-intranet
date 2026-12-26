@@ -1,4 +1,4 @@
-import { realApiClient, createError, sleep, unwrapApiData } from "../../shared/api/client";
+import { docApiRequest, createError, sleep } from "../../shared/api/client";
 import { MockScenarios, VALID_AREAS, deriveProviderFromUrl } from "../../shared/constants";
 import {
   USE_MOCK,
@@ -50,8 +50,12 @@ export const listDocuments = async (spaceId, { area, includeArchived = false } =
     params.archivedOnly = "true";
   }
 
-  const response = await realApiClient.get(`/airost/doc/spaces/${spaceId}/documents`, { params });
-  const docs = unwrapApiData(response) || [];
+  const { data } = await docApiRequest({
+    method: "get",
+    url: `/airost/doc/spaces/${spaceId}/documents`,
+    params,
+  });
+  const docs = data || [];
   return docs.filter((d) => (includeArchived ? Boolean(d.archived) : !d.archived));
 };
 
@@ -71,8 +75,11 @@ export const getDocument = async (documentId) => {
     return doc;
   }
 
-  const response = await realApiClient.get(`/airost/doc/documents/${documentId}`);
-  return unwrapApiData(response);
+  const { data } = await docApiRequest({
+    method: "get",
+    url: `/airost/doc/documents/${documentId}`,
+  });
+  return data;
 };
 
 /**
@@ -133,8 +140,12 @@ export const createDocument = async (spaceId, payload) => {
     return newDoc;
   }
 
-  const response = await realApiClient.post(`/airost/doc/spaces/${spaceId}/documents`, payload);
-  return unwrapApiData(response);
+  const { data } = await docApiRequest({
+    method: "post",
+    url: `/airost/doc/spaces/${spaceId}/documents`,
+    data: payload,
+  });
+  return data;
 };
 
 /**
@@ -193,8 +204,12 @@ export const updateDocument = async (documentId, payload) => {
     return updated;
   }
 
-  const response = await realApiClient.patch(`/airost/doc/documents/${documentId}`, payload);
-  return unwrapApiData(response);
+  const { data } = await docApiRequest({
+    method: "patch",
+    url: `/airost/doc/documents/${documentId}`,
+    data: payload,
+  });
+  return data;
 };
 
 /**
@@ -220,8 +235,11 @@ export const archiveDocument = async (documentId) => {
     };
   }
 
-  const response = await realApiClient.delete(`/airost/doc/documents/${documentId}`);
-  return unwrapApiData(response);
+  const { data } = await docApiRequest({
+    method: "delete",
+    url: `/airost/doc/documents/${documentId}`,
+  });
+  return data;
 };
 
 /**
@@ -257,8 +275,11 @@ export const permanentlyDeleteDocument = async (documentId) => {
     };
   }
 
-  const response = await realApiClient.delete(`/airost/doc/documents/${documentId}/permanent`);
-  return unwrapApiData(response);
+  const { data } = await docApiRequest({
+    method: "delete",
+    url: `/airost/doc/documents/${documentId}/permanent`,
+  });
+  return data;
 };
 
 /**
@@ -322,9 +343,11 @@ export const searchDocuments = async ({ q, limit = 10, signal } = {}) => {
     };
   }
 
-  const response = await realApiClient.get("/airost/doc/search", {
+  const { data } = await docApiRequest({
+    method: "get",
+    url: "/airost/doc/search",
     params: { q, limit },
     signal,
   });
-  return unwrapApiData(response);
+  return data;
 };
