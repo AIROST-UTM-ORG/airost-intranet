@@ -12,6 +12,8 @@ const {
   assertCanChangeTask,
   assertTaskAssignees,
   assertStableTransactionVersion,
+  assertTaskDateRange,
+  assertStartDateNotInPast,
 } = require("../utils/assert");
 const { TASK_EDITABLE_FIELDS } = require("../utils/taskFields");
 const { taskOwner, toStoredTask } = require("../utils/taskHelpers");
@@ -36,6 +38,7 @@ const prepareBoardChanges = (oldTasks, submittedTasks, user) => {
     const oldTask = oldTasksById.get(submittedTask.task_id);
     if (!oldTask) {
       const task = toStoredTask(submittedTask, null, user);
+      assertStartDateNotInPast(task.startDate, null);
       changes.created.push(task);
       return task;
     }
@@ -48,6 +51,7 @@ const prepareBoardChanges = (oldTasks, submittedTasks, user) => {
     if (hasChanges) {
       assertCanChangeTask(oldTask, user);
       const task = toStoredTask(submittedTask, oldTask, user);
+      assertStartDateNotInPast(task.startDate, oldTask.startDate);
       changes.updated.push({ oldTask, newTask: task });
       return task;
     }
@@ -61,6 +65,7 @@ const prepareBoardChanges = (oldTasks, submittedTasks, user) => {
     changes.deleted.push(oldTask);
   }
 
+  assertTaskDateRange(nextTasks);
   return { nextTasks, changes };
 };
 

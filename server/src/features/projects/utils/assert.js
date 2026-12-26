@@ -116,10 +116,34 @@ const assertExactlyOneProjectLead = (memberships) => {
     invalid("A project must have exactly one lead.");
 };
 
+const assertTaskDateRange = (tasks) => {
+  for (const task of tasks) {
+    if (task.startDate == null || task.dueDate == null) continue;
+    if (new Date(task.startDate).getTime() > new Date(task.dueDate).getTime()) {
+      invalid("Task startDate cannot be after dueDate.");
+    }
+  }
+};
+
+const assertStartDateNotInPast = (newStartDate, oldStartDate) => {
+  if (newStartDate == null) return;
+  const newTime = new Date(newStartDate).getTime();
+  if (oldStartDate != null && new Date(oldStartDate).getTime() === newTime) return;
+  const now = new Date();
+  const todayUtc = Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate());
+  const parsed = new Date(newStartDate);
+  const newDayUtc = Date.UTC(parsed.getUTCFullYear(), parsed.getUTCMonth(), parsed.getUTCDate());
+  if (newDayUtc < todayUtc) {
+    invalid("Task startDate cannot be in the past.");
+  }
+};
+
 module.exports = {
   assertCanChangeTask,
   assertTaskAssignees,
   assertUniqueTaskIds,
   assertStableTransactionVersion,
   assertExactlyOneProjectLead,
+  assertTaskDateRange,
+  assertStartDateNotInPast,
 };

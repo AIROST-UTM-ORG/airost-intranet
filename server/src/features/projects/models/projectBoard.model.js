@@ -9,6 +9,7 @@ const taskSchema = new mongoose.Schema({
   description: String,
   priority: String,
   dueDate: Date,
+  startDate: Date,
   task_id: String,
 });
 
