@@ -8,6 +8,44 @@ import { makeSquarePhoto } from '../../utils/photo.js';
 import { getInitialForm } from '../../utils/profileForm.js';
 import { getSocialErrors } from '../../utils/socialUrl.js';
 
+const getNonEmptyString = (value) =>
+  typeof value === 'string' && value.trim().length > 0 ? value.trim() : null;
+
+const unwrapUserResponse = (payload) => {
+  if (
+    payload &&
+    typeof payload === 'object' &&
+    !Array.isArray(payload) &&
+    'success' in payload
+  ) {
+    if (payload.success !== true) {
+      const errorMessage =
+        getNonEmptyString(
+          typeof payload.error === 'string' ? payload.error : payload.error?.message
+        ) ||
+        getNonEmptyString(payload.message) ||
+        'Your profile could not be saved.';
+      throw new Error(errorMessage);
+    }
+    return payload.data;
+  }
+  return payload;
+};
+
+const getErrorMessage = (error, fallback) => {
+  const data = error?.response?.data;
+  const nestedError =
+    typeof data?.error === 'string' ? data.error : data?.error?.message;
+
+  return (
+    getNonEmptyString(error?.normalizedMessage) ||
+    getNonEmptyString(data?.message) ||
+    getNonEmptyString(nestedError) ||
+    getNonEmptyString(error?.message) ||
+    fallback
+  );
+};
+
 const EditProfile = () => {
   const { user, setUser } = useAuth();
   const navigate = useNavigate();
@@ -103,17 +141,15 @@ const EditProfile = () => {
     setErrorMessage('');
     try {
       const response = await apiClient.patch(`/user/${userId}`, payload);
-      setUser((current) => ({ ...current, ...response.data }));
+      const updatedUser = unwrapUserResponse(response.data);
+      if (updatedUser && typeof updatedUser === 'object' && !Array.isArray(updatedUser)) {
+        setUser((current) => ({ ...current, ...updatedUser }));
+      }
       await queryClient.invalidateQueries({ queryKey: ['users'] });
       navigate('/profile');
     } catch (error) {
       console.error('Error updating user profile:', error);
-      setErrorMessage(
-        error.response?.data?.message ||
-        error.response?.data?.error ||
-        error.message ||
-        'Your profile could not be saved.'
-      );
+      setErrorMessage(getErrorMessage(error, 'Your profile could not be saved.'));
     } finally {
       setIsSaving(false);
     }

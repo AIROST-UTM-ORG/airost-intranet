@@ -207,6 +207,49 @@ describe('Member profile', () => {
     expect(await screen.findByRole('heading', { name: 'Alice Tan' })).toBeInTheDocument();
   });
 
+  test('unwraps canonical { success: true, data } responses without polluting user state', async () => {
+    const updatedMember = { ...member, name: 'Alice Canonical' };
+    apiClient.patch.mockResolvedValueOnce({
+      data: {
+        success: true,
+        data: updatedMember,
+      },
+    });
+    renderProfileRoutes('/profile/edit');
+
+    await userEvent.clear(screen.getByLabelText('Name'));
+    await userEvent.type(screen.getByLabelText('Name'), 'Alice Canonical');
+    await userEvent.click(screen.getByRole('button', { name: 'Save changes' }));
+
+    await waitFor(() => {
+      expect(setUser).toHaveBeenCalledWith(expect.any(Function));
+    });
+    const nextUser = setUser.mock.calls[0][0](member);
+    expect(nextUser).toEqual(updatedMember);
+    expect(nextUser).not.toHaveProperty('success');
+    expect(nextUser).not.toHaveProperty('data');
+    expect(invalidateQueries).toHaveBeenCalledWith({ queryKey: ['users'] });
+    expect(await screen.findByRole('heading', { name: 'Alice Tan' })).toBeInTheDocument();
+  });
+
+  test('displays error and skips state updates when a 200 response contains a { success: false } envelope', async () => {
+    apiClient.patch.mockResolvedValueOnce({
+      data: {
+        success: false,
+        error: { code: 'VALIDATION_ERROR', message: 'Profile envelope rejected.' },
+      },
+    });
+    const consoleError = jest.spyOn(console, 'error').mockImplementation(() => {});
+    renderProfileRoutes('/profile/edit');
+
+    await userEvent.click(screen.getByRole('button', { name: 'Save changes' }));
+
+    expect(await screen.findByRole('alert')).toHaveTextContent('Profile envelope rejected.');
+    expect(setUser).not.toHaveBeenCalled();
+    expect(invalidateQueries).not.toHaveBeenCalled();
+    consoleError.mockRestore();
+  });
+
   test('displays the API error when saving fails', async () => {
     apiClient.patch.mockRejectedValue({
       response: { data: { message: 'Profile update rejected.' } },
@@ -245,6 +288,43 @@ describe('Member profile', () => {
   });
 
   test.each([
+    [
+      'uses error.normalizedMessage when available',
+      {
+        normalizedMessage: 'Normalized profile error.',
+        response: {
+          data: {
+            success: false,
+            error: { code: 'VALIDATION_ERROR', message: 'Raw envelope error.' },
+          },
+        },
+      },
+      'Normalized profile error.',
+    ],
+    [
+      'extracts message from canonical { success: false, error: { code, message } } envelope',
+      {
+        response: {
+          data: {
+            success: false,
+            error: { code: 'VALIDATION_ERROR', message: 'Canonical profile error.' },
+          },
+        },
+      },
+      'Canonical profile error.',
+    ],
+    [
+      'falls back to default string when canonical error object has no message',
+      {
+        response: {
+          data: {
+            success: false,
+            error: { code: 'INTERNAL_ERROR' },
+          },
+        },
+      },
+      'Your profile could not be saved.',
+    ],
     [
       'uses the API error field when no API message is provided',
       { response: { data: { error: 'API error field.' } } },

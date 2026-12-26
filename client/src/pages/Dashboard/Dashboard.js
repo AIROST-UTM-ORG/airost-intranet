@@ -4,6 +4,44 @@ import { useState, useEffect } from "react";
 import apiClient from "../../shared/api/client";
 import Modal from "../../shared/components/Dialog/Modal";
 
+const getNonEmptyString = (value) =>
+  typeof value === "string" && value.trim().length > 0 ? value.trim() : null;
+
+const unwrapUserResponse = (payload) => {
+  if (
+    payload &&
+    typeof payload === "object" &&
+    !Array.isArray(payload) &&
+    "success" in payload
+  ) {
+    if (payload.success !== true) {
+      const errorMessage =
+        getNonEmptyString(
+          typeof payload.error === "string" ? payload.error : payload.error?.message
+        ) ||
+        getNonEmptyString(payload.message) ||
+        "Failed to update profile.";
+      throw new Error(errorMessage);
+    }
+    return payload.data;
+  }
+  return payload;
+};
+
+const getErrorMessage = (error, fallback) => {
+  const data = error?.response?.data;
+  const nestedError =
+    typeof data?.error === "string" ? data.error : data?.error?.message;
+
+  return (
+    getNonEmptyString(error?.normalizedMessage) ||
+    getNonEmptyString(data?.message) ||
+    getNonEmptyString(nestedError) ||
+    getNonEmptyString(error?.message) ||
+    fallback
+  );
+};
+
 function Dashboard() {
   const { user, setUser } = useAuth();
 
@@ -80,30 +118,29 @@ function Dashboard() {
       );
 
       if (response.status === 200) {
-        const updated = response.data;
+        const updated = unwrapUserResponse(response.data);
+        const updatedUser =
+          updated && typeof updated === "object" && !Array.isArray(updated)
+            ? updated
+            : null;
         const newProfile = {
-          description: updated?.description ?? description,
-          year: updated?.year ?? year,
-          course: updated?.course ?? course,
-          instagramUrl: updated?.instagramUrl ?? instagramUrl,
+          description: updatedUser?.description ?? description,
+          year: updatedUser?.year ?? year,
+          course: updatedUser?.course ?? course,
+          instagramUrl: updatedUser?.instagramUrl ?? instagramUrl,
         };
         setProfile(newProfile);
-        if (setUser && updated) {
+        if (setUser && updatedUser) {
           setUser((prev) => ({
             ...prev,
-            ...updated,
+            ...updatedUser,
           }));
         }
         setIsEditModalOpen(false);
       }
     } catch (err) {
       console.error("Error updating user profile:", err);
-      setErrorMessage(
-        err.response?.data?.message ||
-          err.response?.data?.error ||
-          err.message ||
-          "Failed to update profile."
-      );
+      setErrorMessage(getErrorMessage(err, "Failed to update profile."));
     } finally {
       setIsUpdating(false);
     }
