@@ -37,6 +37,7 @@ const ActivityTimeline = ({ taskId }) => {
             case 'priority':
                 return 'text-orange-400';
             case 'dueDate':
+            case 'startDate':
                 return 'text-yellow-400';
             case 'title':
                 return 'text-green-400';

@@ -4,6 +4,7 @@ import { motion } from "framer-motion";
 import useFetchUsers from "../../members/hooks/useFetchUsers";
 import Datepicker from "react-tailwindcss-datepicker"; 
 import { useForm } from "react-hook-form";
+import { startOfDay, startOfToday } from "date-fns";
 import {v4 as uuidv4} from 'uuid'
 import { message } from "antd";
 
@@ -11,10 +12,15 @@ const AddCard = ({ column, cards, setCards, addNewCard }) => {
     const [adding, setAdding] = useState(false);
     const [messageApi, contextHolder] = message.useMessage();
     const[task_id,setTaskId]=useState(uuidv4())
+    const [startDate, setStartDate] = useState({
+        startDate: null,
+        endDate: null,
+    });
     const [dueDate, setDueDate] = useState({
         startDate: null,
         endDate: null,
     });
+    const [dateError, setDateError] = useState("");
     const users = useFetchUsers();
     const {
         register,
@@ -33,24 +39,39 @@ const AddCard = ({ column, cards, setCards, addNewCard }) => {
     const onSubmit = async (data) => {
         try{
             if (!data.title.trim().length) return;
-            
+            if (
+                startDate?.startDate &&
+                startOfDay(new Date(startDate.startDate)) < startOfToday()
+            ) {
+                setDateError("Start date cannot be in the past.");
+                return;
+            }
+            if (
+                startDate?.startDate &&
+                dueDate?.startDate &&
+                new Date(startDate.startDate) > new Date(dueDate.startDate)
+            ) {
+                setDateError("Start date cannot be after due date.");
+                return;
+            }
+            setDateError("");
+
             const newCard = {
                 column,
                 title: data.title.trim(),
                 assignee: data.assignee || null,
                 description: data.description,
                 priority: data.priority,
-                dueDate: dueDate.startDate ?? new Date(),
+                startDate: startDate?.startDate || null,
+                dueDate: dueDate?.startDate || null,
                 task_id: task_id,
             };
             
             const nextCards = [...cards, newCard];
             setCards(nextCards);
             await addNewCard(nextCards);
-            setDueDate({
-                startDate: null,
-                endDate: null,
-            })
+            setStartDate({ startDate: null, endDate: null });
+            setDueDate({ startDate: null, endDate: null });
             console.log("New card added from AddCard.js: ", newCard.title);
             setAdding(false);
             reset();
@@ -85,18 +106,37 @@ const AddCard = ({ column, cards, setCards, addNewCard }) => {
                     className="textarea textarea-bordered textarea-xs col-span-3 bg-neutral-800" 
                     placeholder="Description">
                 </textarea>
-                <div className="h-min col-span-3">    
+                <div className="h-min col-span-3 flex flex-col gap-2">    
                         <Datepicker 
                             asSingle={true} 
                             useRange={false}
-                            value={dueDate} 
+                            placeholder="Start date"
+                            value={startDate} 
+                            minDate={startOfToday()}
+                            maxDate={dueDate?.startDate ? new Date(dueDate.startDate) : undefined}
                             onChange={(newValue) => {
-                                setDueDate(newValue); 
+                                setDateError("");
+                                setStartDate(newValue || { startDate: null, endDate: null }); 
                             }} 
-                            inputClassName="text-xs w-full bg-neutral-800 text-white focus:outline-none pl-2.5"
+                            inputClassName="text-xs w-full bg-neutral-800 text-white focus:outline-none pl-2.5 pr-8 py-1 rounded"
                             containerClassName="relative task-datepicker"
                             popoverDirection="down"
                         /> 
+                        <Datepicker 
+                            asSingle={true} 
+                            useRange={false}
+                            placeholder="Due date"
+                            value={dueDate} 
+                            minDate={startDate?.startDate ? new Date(startDate.startDate) : undefined}
+                            onChange={(newValue) => {
+                                setDateError("");
+                                setDueDate(newValue || { startDate: null, endDate: null }); 
+                            }} 
+                            inputClassName="text-xs w-full bg-neutral-800 text-white focus:outline-none pl-2.5 pr-8 py-1 rounded"
+                            containerClassName="relative task-datepicker"
+                            popoverDirection="down"
+                        /> 
+                        {dateError && <p className="text-xs text-red-400">{dateError}</p>}
                     </div>
                     <select
                         {...register("priority")}

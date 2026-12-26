@@ -1,9 +1,11 @@
 import { IoMdCreate } from "react-icons/io";
+import { FiCalendar } from "react-icons/fi";
+import { BsCalendarCheck } from "react-icons/bs";
 import consts from "../../../consts/consts";
 import { useState, useEffect } from "react";
 import CardTitle from "./cardDetails/CardTitle";
 import CardDescription from "./cardDetails/CardDescription";
-import CardDueDate from "./cardDetails/CardDueDate";
+import CardDateField from "./cardDetails/CardDateField";
 import CardPriority from "./cardDetails/CardPriority";
 import CardAsignee from "./cardDetails/CardAsignee";
 import ActivityTimeline from "./ActivityTimeline";
@@ -31,7 +33,7 @@ const CardDetailsModal = ({card, onTaskUpdate}) => {
     
     return ( 
     <dialog id={`card-modal-${card._id}`} className="modal">
-        <div className="modal-box bg-neutral-800 flex flex-col gap-1 max-w-4xl w-full">
+        <div className="modal-box bg-neutral-800 flex flex-col gap-1 max-w-4xl w-full overflow-visible">
             {/* Tab Navigation */}
             <div className="flex border-b border-neutral-600 mb-4">
                 <button 
@@ -59,8 +61,32 @@ const CardDetailsModal = ({card, onTaskUpdate}) => {
                 <div className="flex flex-col gap-1">
                     <CardTitle value={card.title} id={card._id} onTaskUpdate={onTaskUpdate}/>
                     <CardDescription value={card.description} id={card._id} onTaskUpdate={onTaskUpdate}/>
-                    <div className="flex flex-row items-start gap-1">
-                        <CardDueDate value={card.dueDate} id={card._id} onTaskUpdate={onTaskUpdate}/>
+                    <div className="flex flex-row flex-wrap items-start gap-8 my-2">
+                        <CardDateField
+                            field="startDate"
+                            label="Start date"
+                            icon={<FiCalendar className="text-neutral-400 text-sm shrink-0" />}
+                            emptyText="Set start date"
+                            placeholder="Start date (YYYY-MM-DD)"
+                            value={card.startDate}
+                            disallowPast={true}
+                            maxDate={card.dueDate}
+                            id={`${card._id}-start`}
+                            onTaskUpdate={onTaskUpdate}
+                        />
+                        <CardDateField
+                            field="dueDate"
+                            label="Due date"
+                            icon={<BsCalendarCheck className="text-neutral-400 text-sm shrink-0" />}
+                            emptyText="Set due date"
+                            placeholder="Due date (YYYY-MM-DD)"
+                            value={card.dueDate}
+                            minDate={card.startDate}
+                            id={`${card._id}-due`}
+                            onTaskUpdate={onTaskUpdate}
+                        />
+                    </div>
+                    <div className="flex flex-row items-center gap-2">
                         <CardPriority value={card.priority} id={card._id} onTaskUpdate={onTaskUpdate}/>
                     </div>
                     <CardAsignee value={card.assignee} displayValue={card.assigneeDisplay} onTaskUpdate={onTaskUpdate}/>

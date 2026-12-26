@@ -1,12 +1,27 @@
 import React from "react";
 import { motion } from "framer-motion";
 import { BsPersonCircle } from "react-icons/bs";
-import moment from "moment/moment";
+import { format, isValid, parseISO } from "date-fns";
 import consts from "../../../consts/consts";
 import usePBMUpdate from "../hooks/usePBMUpdate";
 import useFetchUsers from "../../members/hooks/useFetchUsers";
 import DropIndicator from "./DropIndicator";
 import CardDetailsModal from "./CardDetailsModal";
+
+const formatCardDate = (value) => {
+  if (!value) return "";
+  const parsed = typeof value === "string" ? parseISO(value) : new Date(value);
+  return isValid(parsed) ? format(parsed, "dd/MM/yyyy") : "";
+};
+
+const getCardDateLabel = (card) => {
+  const start = formatCardDate(card.startDate);
+  const due = formatCardDate(card.dueDate);
+  if (start && due) return `${start} - ${due}`;
+  if (start) return `Start: ${start}`;
+  if (due) return `Due: ${due}`;
+  return "";
+};
 
 const Card = ({ handleDragStart, card, projectId }) => {
   const priorityConsts = consts.priorityConsts;
@@ -34,10 +49,12 @@ const Card = ({ handleDragStart, card, projectId }) => {
         className="cursor-grab rounded border border-neutral-700 bg-neutral-800 p-3 active:cursor-grabbing flex flex-col gap-1"
       >
         <p className="text-sm text-neutral-100">{card.title}</p>
-        <div className="flex flex-row gap-1">
-          <p className="text-xs w-min text-neutral-100 rounded-lg p-1 bg-neutral-900 text-neutral-400">
-            {moment(card.dueDate).format("DD/MM/YYYY")}
-          </p>
+        <div className="flex flex-row flex-wrap gap-1">
+          {getCardDateLabel(card) && (
+            <p className="text-xs w-fit whitespace-nowrap text-neutral-100 rounded-lg p-1 bg-neutral-900 text-neutral-400">
+              {getCardDateLabel(card)}
+            </p>
+          )}
           <p className={`text-xs w-min text-neutral-100 rounded-lg p-1 ${priorityConsts[card.priority]?.bgColor}`}>
             {priorityConsts[card.priority]?.text}
           </p>
