@@ -1,10 +1,10 @@
 const User = require('./models/member.model');
 const projectProjection = { path: 'featuredProjectIds', select: '_id projectId title description lead' };
 
-const findDirectoryUsers = (filter, { skip, limit }) => User.find(filter)
+const findDirectoryUsers = (filter, { skip, limit, sort = { name: 1, _id: 1 } } = {}) => User.find(filter)
   .select('_id email name photoUrl positions year course origin description instagramUrl linkedinUrl githubUrl featuredProjectIds googleId isActive')
   .populate(projectProjection)
-  .sort({ name: 1 })
+  .sort(sort)
   .skip(skip)
   .limit(limit)
   .lean();

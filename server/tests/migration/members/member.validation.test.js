@@ -1,5 +1,9 @@
 const AppError = require('../../../src/shared/errors/AppError');
-const { validateGetUsers, validateUpdateProfile } = require('../../../src/features/members/member.validation');
+const {
+  DIRECTORY_SORT_OPTIONS,
+  validateGetUsers,
+  validateUpdateProfile,
+} = require('../../../src/features/members/member.validation');
 
 const query = (values = {}) => ({ query: values });
 const update = (body, id = '507f1f77bcf86cd799439011') => ({ params: { id }, body });
@@ -7,13 +11,24 @@ const update = (body, id = '507f1f77bcf86cd799439011') => ({ params: { id }, bod
 describe('member request validation', () => {
   describe('directory query', () => {
     test('accepts omitted filters and returns the validated parameters', () => {
-      expect(validateGetUsers(query())).toEqual({ search: undefined, role: undefined, year: undefined, page: undefined, limit: undefined });
+      expect(validateGetUsers(query())).toEqual({
+        search: undefined,
+        role: undefined,
+        year: undefined,
+        sort: undefined,
+        page: undefined,
+        limit: undefined,
+      });
     });
 
-    test('accepts supported filters and converts pagination values to numbers', () => {
-      expect(validateGetUsers(query({ search: '  Ada ', role: 'member', year: 'Year 2', page: '2', limit: '25' }))).toEqual({
-        search: '  Ada ', role: 'member', year: 'Year 2', page: 2, limit: 25,
+    test('accepts supported filters, allowlisted sort, and converts pagination values to numbers', () => {
+      expect(validateGetUsers(query({ search: '  Ada ', role: 'member', year: 'Year 2', sort: ' name-desc ', page: '2', limit: '25' }))).toEqual({
+        search: '  Ada ', role: 'member', year: 'Year 2', sort: 'name-desc', page: 2, limit: 25,
       });
+    });
+
+    test.each(Object.keys(DIRECTORY_SORT_OPTIONS))('accepts allowlisted sort option %s', (sort) => {
+      expect(validateGetUsers(query({ sort }))).toMatchObject({ sort });
     });
 
     test.each([
@@ -22,9 +37,21 @@ describe('member request validation', () => {
       [{ role: 'x'.repeat(81) }, 'Invalid role parameter.'],
       [{ year: ' ' }, 'Invalid year parameter.'],
       [{ year: 'x'.repeat(41) }, 'Invalid year parameter.'],
+      [{ sort: '' }, 'Invalid sort parameter.'],
+      [{ sort: '   ' }, 'Invalid sort parameter.'],
+      [{ sort: ['name-asc'] }, 'Invalid sort parameter.'],
+      [{ sort: 'googleId' }, 'Invalid sort parameter.'],
+      [{ sort: 'isActive' }, 'Invalid sort parameter.'],
+      [{ sort: '-name' }, 'Invalid sort parameter.'],
+      [{ sort: 'constructor' }, 'Invalid sort parameter.'],
+      [{ sort: 'toString' }, 'Invalid sort parameter.'],
+      [{ page: '' }, 'Invalid page parameter.'],
+      [{ page: ['1'] }, 'Invalid page parameter.'],
       [{ page: '0' }, 'Invalid page parameter.'],
       [{ page: '1.5' }, 'Invalid page parameter.'],
       [{ page: 'nope' }, 'Invalid page parameter.'],
+      [{ limit: '' }, 'Invalid limit parameter.'],
+      [{ limit: ['20'] }, 'Invalid limit parameter.'],
       [{ limit: '0' }, 'Invalid limit parameter.'],
       [{ limit: '101' }, 'Invalid limit parameter.'],
       [{ limit: '2.2' }, 'Invalid limit parameter.'],

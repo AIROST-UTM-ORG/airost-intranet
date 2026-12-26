@@ -37,10 +37,23 @@ describe('member persistence behavior', () => {
     expect(User.find).toHaveBeenCalledWith({ isActive: true });
     expect(query.select).toHaveBeenCalledWith('_id email name photoUrl positions year course origin description instagramUrl linkedinUrl githubUrl featuredProjectIds googleId isActive');
     expect(query.populate).toHaveBeenCalledWith({ path: 'featuredProjectIds', select: '_id projectId title description lead' });
-    expect(query.sort).toHaveBeenCalledWith({ name: 1 });
+    expect(query.sort).toHaveBeenCalledWith({ name: 1, _id: 1 });
     expect(query.skip).toHaveBeenCalledWith(10);
     expect(query.limit).toHaveBeenCalledWith(5);
     expect(query.lean).toHaveBeenCalledTimes(1);
+  });
+
+  test('forwards an explicit sort specification to the directory query', async () => {
+    const rows = [{ _id: 'member-id', name: 'Zara' }];
+    const query = makeQuery(rows);
+    User.find.mockReturnValue(query);
+
+    await expect(repository.findDirectoryUsers(
+      { isActive: true },
+      { skip: 0, limit: 10, sort: { name: -1, _id: 1 } },
+    )).resolves.toBe(rows);
+
+    expect(query.sort).toHaveBeenCalledWith({ name: -1, _id: 1 });
   });
 
   test('propagates a directory query failure', async () => {
