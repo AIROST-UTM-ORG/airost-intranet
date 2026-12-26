@@ -95,13 +95,15 @@ describe('projects feature migration integration', () => {
       ]));
 
       const nonAdmin = await createAuthenticatedAgent(member);
-      await nonAdmin.put('/api/projects/1/setup').send({ title: 'Forbidden Rename' }).expect(403);
-      await admin.put('/api/projects/1/setup').send({
+      await nonAdmin.put('/api/projects/1/setup').send({ title: 'Forbidden Rename', version: 0 }).expect(403);
+      const updated = await admin.put('/api/projects/1/setup').send({
         title: 'Updated Membership Project',
         lead: String(lead._id),
         members: [{ userId: String(member._id), role: 'member' }],
+        version: created.body.data.version,
       }).expect(200);
 
+      expect(updated.body.data.version).toBe(1);
       expect((await Project.findOne({ projectId: 1 })).title).toBe('Updated Membership Project');
       expect(await ProjectMember.countDocuments({ projectId: project._id, role: 'lead' })).toBe(1);
       expect(await ProjectMember.findOne({ projectId: project._id, userId: member._id, role: 'member' })).not.toBeNull();
@@ -119,15 +121,18 @@ describe('projects feature migration integration', () => {
         { projectId: project._id, userId: finalLead._id, role: 'member' },
       ]);
 
-      await admin.put('/api/projects/1/setup').send({ lead: String(nextLead._id) }).expect(200);
+      const firstUpdate = await admin.put('/api/projects/1/setup').send({ lead: String(nextLead._id), version: 0 }).expect(200);
+      expect(firstUpdate.body.data.version).toBe(1);
       expect((await Project.findOne({ projectId: 1 })).lead).toBe(nextLead.email);
 
-      await admin.put('/api/projects/1/setup').send({
+      const secondUpdate = await admin.put('/api/projects/1/setup').send({
         members: [
           { userId: String(nextLead._id), role: 'member' },
           { userId: String(finalLead._id), role: 'lead' },
         ],
+        version: firstUpdate.body.data.version,
       }).expect(200);
+      expect(secondUpdate.body.data.version).toBe(2);
       expect((await Project.findOne({ projectId: 1 })).lead).toBe(finalLead.email);
       expect(await ProjectMember.countDocuments({ projectId: project._id, role: 'lead' })).toBe(1);
     });
@@ -148,7 +153,10 @@ describe('projects feature migration integration', () => {
 
       await expect(projectService.updateProjectSetup(1, {
         members: [{ userId: String(nextLead._id), role: 'lead' }],
+        version: 0,
       })).rejects.toMatchObject({ code: 'MEMBER_HAS_ASSIGNED_TASKS', status: 409 });
+
+      expect((await Project.findOne({ projectId: 1 })).version).toBe(0);
 
       expect((await Project.findOne({ projectId: 1 })).lead).toBe(originalLead.email);
       expect(await ProjectMember.findOne({ projectId: project._id, userId: originalLead._id, role: 'lead' })).not.toBeNull();
@@ -200,13 +208,120 @@ describe('projects feature migration integration', () => {
         { projectId: project._id, userId: member._id, role: 'member' },
       ]);
 
-      await admin.put('/api/projects/1/setup').send({ lead: null }).expect(400);
+      await admin.put('/api/projects/1/setup').send({ lead: null, version: 0 }).expect(400);
       await admin.put('/api/projects/1/setup').send({
         members: [{ userId: String(member._id), role: 'member' }],
+        version: 0,
       }).expect(400);
 
       expect(await ProjectMember.findOne({ projectId: project._id, userId: lead._id, role: 'lead' })).not.toBeNull();
       expect(await ProjectMember.countDocuments({ projectId: project._id, role: 'lead' })).toBe(1);
+    });
+
+    test('rejects stale setup updates from a second admin without overwriting newer membership changes', async () => {
+      const adminOne = await createAuthenticatedAgent(await createUser('Admin One', ['admin']));
+      const adminTwo = await createAuthenticatedAgent(await createUser('Admin Two', ['admin']));
+      const lead = await createUser('Concurrent Setup Lead');
+      const existingMember = await createUser('Existing Setup Member');
+      const addedMember = await createUser('Added Setup Member');
+
+      const created = await adminOne.post('/api/projects').send({
+        title: 'Shared Project',
+        description: 'Initial description',
+        lead: String(lead._id),
+        members: [{ userId: String(existingMember._id), role: 'member' }],
+      }).expect(201);
+      expect(created.body.data.version).toBe(0);
+
+      const loadedByAdminOne = (await adminOne.get('/api/projects').expect(200)).body.data[0];
+      const loadedByAdminTwo = (await adminTwo.get('/api/projects').expect(200)).body.data[0];
+      expect(loadedByAdminOne.version).toBe(0);
+      expect(loadedByAdminTwo.version).toBe(0);
+
+      // Admin One saves a membership change first.
+      const firstSave = await adminOne.put('/api/projects/1/setup').send({
+        title: 'Shared Project',
+        description: 'Updated by Admin One',
+        lead: String(lead._id),
+        members: [
+          { userId: String(existingMember._id), role: 'member' },
+          { userId: String(addedMember._id), role: 'advisor' },
+        ],
+        version: loadedByAdminOne.version,
+      }).expect(200);
+      expect(firstSave.body.data.version).toBe(1);
+
+      // Admin Two submits stale form data captured at version 0 that omits addedMember.
+      const staleSave = await adminTwo.put('/api/projects/1/setup').send({
+        title: 'Stale Overwrite Title',
+        description: 'Stale description',
+        lead: String(lead._id),
+        members: [{ userId: String(existingMember._id), role: 'member' }],
+        version: loadedByAdminTwo.version,
+      }).expect(409);
+
+      expect(staleSave.body).toMatchObject({
+        success: false,
+        error: { code: 'PROJECT_SETUP_CONFLICT' },
+      });
+
+      // Verify neither project metadata nor memberships were altered by the rejected request.
+      const storedProject = await Project.findOne({ projectId: 1 });
+      expect(storedProject.title).toBe('Shared Project');
+      expect(storedProject.description).toBe('Updated by Admin One');
+      expect(storedProject.version).toBe(1);
+      expect(await ProjectMember.findOne({
+        projectId: storedProject._id,
+        userId: addedMember._id,
+        role: 'advisor',
+      })).not.toBeNull();
+    });
+
+    test('handles legacy projects without a stored version field and enforces atomic concurrent setup updates', async () => {
+      const adminOne = await createAuthenticatedAgent(await createUser('Legacy Admin One', ['admin']));
+      const adminTwo = await createAuthenticatedAgent(await createUser('Legacy Admin Two', ['admin']));
+      const lead = await createUser('Legacy Version Lead');
+      const memberA = await createUser('Legacy Member A');
+      const memberB = await createUser('Legacy Member B');
+
+      const insertResult = await Project.collection.insertOne({
+        projectId: 1,
+        title: 'Legacy Project',
+        description: 'No version field stored',
+        lead: lead.email,
+      });
+      await ProjectMember.create({ projectId: insertResult.insertedId, userId: lead._id, role: 'lead' });
+
+      const listed = await adminOne.get('/api/projects').expect(200);
+      expect(listed.body.data[0].version).toBe(0);
+
+      // Concurrent submissions both targeting version 0: exactly one succeeds and one gets 409.
+      const responses = await Promise.all([
+        adminOne.put('/api/projects/1/setup').send({
+          title: 'Admin One Title',
+          lead: String(lead._id),
+          members: [{ userId: String(memberA._id), role: 'member' }],
+          version: 0,
+        }),
+        adminTwo.put('/api/projects/1/setup').send({
+          title: 'Admin Two Title',
+          lead: String(lead._id),
+          members: [{ userId: String(memberB._id), role: 'advisor' }],
+          version: 0,
+        }),
+      ]);
+
+      const statuses = responses.map((res) => res.status).sort((a, b) => a - b);
+      expect(statuses).toEqual([200, 409]);
+
+      const winner = responses.find((res) => res.status === 200);
+      const loser = responses.find((res) => res.status === 409);
+      expect(winner.body.data.version).toBe(1);
+      expect(loser.body.error.code).toBe('PROJECT_SETUP_CONFLICT');
+
+      const stored = await Project.findOne({ projectId: 1 });
+      expect(stored.version).toBe(1);
+      expect(stored.title).toBe(winner.body.data.title);
     });
 
     test('project deletion removes membership rows in the same operation', async () => {

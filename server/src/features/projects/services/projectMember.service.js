@@ -172,6 +172,7 @@ const removeProjectMember = async (projectId, userId) => {
       );
       assertExactlyOneProjectLead(remainingMemberships);
       await repository.bumpProjectVersion(projectId, session);
+      await repository.incrementProjectSetupVersion(projectId, session);
       await assertNoAssignedTasks(projectId, userId, session);
       await memberRepository.deleteMembership(project._id, userId, session);
     });
@@ -180,7 +181,12 @@ const removeProjectMember = async (projectId, userId) => {
   }
 };
 
-const applyMemberships = async (project, nextMemberships, session) => {
+const applyMemberships = async (
+  project,
+  nextMemberships,
+  session,
+  { bumpSetupVersion = true } = {},
+) => {
   assertExactlyOneProjectLead(nextMemberships);
   const users = await assertUsersExist(nextMemberships, session);
   const leadMembership = nextMemberships.find(
@@ -199,6 +205,9 @@ const applyMemberships = async (project, nextMemberships, session) => {
     existing.map((member) => [String(member.userId), member]),
   );
   await repository.bumpProjectVersion(project.projectId, session);
+  if (bumpSetupVersion) {
+    await repository.incrementProjectSetupVersion(project.projectId, session);
+  }
 
   const removalOrder = [...existing].sort(
     (left, right) =>
@@ -231,7 +240,7 @@ const applyMemberships = async (project, nextMemberships, session) => {
         session,
       );
   }
-  await repository.updateProjectByProjectId(
+  return repository.updateProjectByProjectId(
     project.projectId,
     { lead: leadUser.email },
     session,

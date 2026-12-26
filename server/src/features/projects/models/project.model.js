@@ -9,6 +9,10 @@ const projectSchema = new mongoose.Schema({
   title: String,
   description: String,
   lead: String,
+  version: {
+    type: Number,
+    default: 0,
+  },
 }, { timestamps: true });
 
 module.exports = mongoose.models.Project || mongoose.model('Project', projectSchema);

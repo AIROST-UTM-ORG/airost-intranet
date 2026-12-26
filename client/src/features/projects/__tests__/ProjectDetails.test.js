@@ -33,6 +33,7 @@ const project = {
   description: "Current description",
   leadId,
   lead: "Lead Name",
+  version: 0,
   members: [
     { userId: leadId, role: "lead", user: { name: "Lead Name" } },
     { userId: advisorId, role: "advisor", user: { name: "Advisor Name" } },
@@ -97,6 +98,7 @@ describe("ProjectDetails setup editor", () => {
       description: "Current description",
       lead: leadId,
       members: [{ userId: advisorId, role: "advisor" }],
+      version: 0,
     }));
     expect(await screen.findByText("Project setup updated successfully.")).toBeInTheDocument();
     expect(await screen.findByRole("heading", { name: "Updated Alpha" })).toBeInTheDocument();
@@ -115,6 +117,7 @@ describe("ProjectDetails setup editor", () => {
       description: "Current description",
       lead: memberId,
       members: [{ userId: advisorId, role: "advisor" }],
+      version: 0,
     }));
   });
 
@@ -135,6 +138,7 @@ describe("ProjectDetails setup editor", () => {
       description: "Current description",
       lead: leadId,
       members: [{ userId: advisorId, role: "advisor" }],
+      version: 0,
     }));
   });
 
@@ -151,6 +155,82 @@ describe("ProjectDetails setup editor", () => {
 
     expect(await screen.findByRole("alert")).toHaveTextContent("Project setup conflict.");
     expect(screen.getByRole("heading", { name: "Edit project setup" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Save changes" })).toBeDisabled();
+    expect(screen.getByRole("button", { name: "Reload latest project" })).toBeInTheDocument();
+  });
+
+  test("reloads the latest project data and version after a 409 conflict before allowing resubmission", async () => {
+    apiClient.put.mockRejectedValueOnce(Object.assign(new Error("This project was modified by another administrator."), {
+      normalizedMessage: "This project was modified by another administrator.",
+      status: 409,
+      code: "PROJECT_SETUP_CONFLICT",
+    }));
+    renderDetails(["admin"]);
+
+    await userEvent.click(await screen.findByRole("button", { name: "Edit project" }));
+    await waitFor(() => expect(screen.getByRole("button", { name: "Save changes" })).toBeEnabled());
+
+    const titleInput = screen.getByLabelText("Project Title");
+    await userEvent.clear(titleInput);
+    await userEvent.type(titleInput, "Stale Title");
+    await userEvent.click(screen.getByRole("button", { name: "Save changes" }));
+
+    expect(await screen.findByRole("alert")).toHaveTextContent("This project was modified by another administrator.");
+    expect(screen.getByRole("button", { name: "Save changes" })).toBeDisabled();
+
+    // Another admin updated the project to version 3 and added New Member.
+    activeProject = {
+      ...project,
+      title: "Server Updated Alpha",
+      description: "Updated by another admin",
+      version: 3,
+      members: [
+        { userId: leadId, role: "lead", user: { name: "Lead Name" } },
+        { userId: advisorId, role: "advisor", user: { name: "Advisor Name" } },
+        { userId: memberId, role: "member", user: { name: "New Member" } },
+      ],
+    };
+
+    await userEvent.click(screen.getByRole("button", { name: "Reload latest project" }));
+
+    await waitFor(() => expect(screen.getByDisplayValue("Server Updated Alpha")).toBeInTheDocument());
+    expect(screen.getByRole("combobox", { name: "Role for New Member" })).toHaveValue("member");
+    expect(screen.queryByRole("button", { name: "Reload latest project" })).not.toBeInTheDocument();
+    await waitFor(() => expect(screen.getByRole("button", { name: "Save changes" })).toBeEnabled());
+
+    await userEvent.click(screen.getByRole("button", { name: "Save changes" }));
+    await waitFor(() => expect(apiClient.put).toHaveBeenLastCalledWith("/projects/1/setup", {
+      title: "Server Updated Alpha",
+      description: "Updated by another admin",
+      lead: leadId,
+      members: [
+        { userId: advisorId, role: "advisor" },
+        { userId: memberId, role: "member" },
+      ],
+      version: 3,
+    }));
+  });
+
+  test("does not lock the form as a stale version conflict when a 409 is caused by assigned tasks", async () => {
+    apiClient.put.mockRejectedValueOnce(Object.assign(
+      new Error("Reassign or unassign this member’s tasks before removing them from the project."),
+      {
+        normalizedMessage: "Reassign or unassign this member’s tasks before removing them from the project.",
+        status: 409,
+        code: "MEMBER_HAS_ASSIGNED_TASKS",
+      },
+    ));
+    renderDetails(["admin"]);
+
+    await userEvent.click(await screen.findByRole("button", { name: "Edit project" }));
+    await waitFor(() => expect(screen.getByRole("button", { name: "Save changes" })).toBeEnabled());
+    await userEvent.click(screen.getByRole("button", { name: "Save changes" }));
+
+    expect(await screen.findByRole("alert")).toHaveTextContent(
+      "Reassign or unassign this member’s tasks before removing them from the project.",
+    );
+    expect(screen.queryByRole("button", { name: "Reload latest project" })).not.toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Save changes" })).toBeEnabled();
   });
 
   test("does not expose the editing interface to non-admin users", async () => {

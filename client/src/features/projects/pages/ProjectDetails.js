@@ -7,7 +7,7 @@ import useFetchUsers from "../../members/hooks/useFetchUsers";
 import ProjectToast from "../components/ProjectToast";
 import ProjectSetupModal from "../components/ProjectSetupModal";
 import useGetProjects from "../hooks/useGetProjects";
-import { updateProjectSetup } from "../api/projectApi";
+import { isProjectSetupConflictError, updateProjectSetup } from "../api/projectApi";
 
 const errorMessage = (error) => error?.normalizedMessage || "Unable to load project. Please try again.";
 
@@ -48,6 +48,20 @@ const ProjectDetails = () => {
   const closeEditor = () => {
     updateMutation.reset();
     setIsEditOpen(false);
+  };
+
+  const handleReloadProject = async () => {
+    const result = await projectsQuery.refetch();
+    if (result.isError) {
+      throw result.error || new Error("Failed to reload project.");
+    }
+    const freshProject = (result.data || []).find(
+      (item) => String(item.projectId ?? item.id) === String(id),
+    ) || null;
+    if (freshProject) {
+      updateMutation.reset();
+    }
+    return freshProject;
   };
 
   if (projectsQuery.isLoading) return <main className="px-5 pb-5"><p role="status">Loading project...</p></main>;
@@ -110,6 +124,8 @@ const ProjectDetails = () => {
           isSaving={updateMutation.isPending}
           onClose={closeEditor}
           onSubmit={(payload) => updateMutation.mutate(payload)}
+          isConflict={updateMutation.isError && isProjectSetupConflictError(updateMutation.error)}
+          onReloadProject={handleReloadProject}
           submitError={updateMutation.isError ? errorMessage(updateMutation.error) : ""}
           memberSectionLabel="Project members"
         />

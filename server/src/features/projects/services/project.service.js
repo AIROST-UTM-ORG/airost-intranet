@@ -14,6 +14,7 @@ const {
 const { PROJECT_ROLES } = require("../../../shared/constants/roles");
 const invalid = require("../../../shared/utils/invalid");
 const { assertExactlyOneProjectLead } = require("../utils/assert");
+const { throwProjectSetupConflict } = require("../utils/concurrentError");
 
 const serializeProjects = async (documents) => {
   const projects = documents.map((project) =>
@@ -48,6 +49,7 @@ const serializeProjects = async (documents) => {
     const lead = members.find(({ role }) => role === PROJECT_ROLES.LEAD);
     return {
       ...project,
+      version: project.version ?? 0,
       members,
       leadId: lead?.userId || null,
       lead: lead?.user?.name || project.lead || "",
@@ -126,6 +128,13 @@ const createProject = async (data) => {
 };
 
 const updateProjectSetup = async (projectId, data) => {
+  if (
+    typeof data?.version !== "number" ||
+    !Number.isSafeInteger(data.version) ||
+    data.version < 0
+  ) {
+    invalid("Project version must be a non-negative integer.");
+  }
   const session = await mongoose.startSession();
   let updated;
   try {
@@ -146,13 +155,13 @@ const updateProjectSetup = async (projectId, data) => {
       const fields = {};
       if (data.title !== undefined) fields.title = data.title;
       if (data.description !== undefined) fields.description = data.description;
-      if (Object.keys(fields).length)
-        updated = await repository.updateProjectByProjectId(
-          projectId,
-          fields,
-          session,
-        );
-      else updated = project;
+      updated = await repository.updateProjectSetupWithVersion(
+        projectId,
+        fields,
+        data.version,
+        session,
+      );
+      if (!updated) throwProjectSetupConflict();
       if (data.members !== undefined || data.lead !== undefined) {
         let membershipInput = data;
         if (data.members === undefined && data.lead !== undefined) {
@@ -176,7 +185,9 @@ const updateProjectSetup = async (projectId, data) => {
         }
         const memberships = normalizeMemberships(membershipInput);
         assertExactlyOneProjectLead(memberships);
-        await applyMemberships(project, memberships, session);
+        updated = await applyMemberships(project, memberships, session, {
+          bumpSetupVersion: false,
+        });
       }
     });
   } finally {

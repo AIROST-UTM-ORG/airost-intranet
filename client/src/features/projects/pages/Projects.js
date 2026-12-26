@@ -5,7 +5,7 @@ import ProjectSetupModal from "../components/ProjectSetupModal";
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import useFetchUsers from "../../members/hooks/useFetchUsers";
 import useGetProjects from '../hooks/useGetProjects';
-import { createProject, deleteProject, updateProjectSetup } from "../api/projectApi";
+import { createProject, deleteProject, isProjectSetupConflictError, updateProjectSetup } from "../api/projectApi";
 
 function Projects() {
   const [isCreateModalOpen, setIsCreateModalOpen] = useState(false);
@@ -60,6 +60,22 @@ function Projects() {
     setEditingProject(null);
   };
 
+  const handleReloadEditingProject = async () => {
+    if (!editingProject) return null;
+    const result = await projects.refetch();
+    if (result.isError) {
+      throw result.error || new Error("Failed to reload project.");
+    }
+    const freshProject = (result.data || []).find(
+      (item) => String(item.projectId ?? item.id) === String(editingProject.projectId ?? editingProject.id),
+    ) || null;
+    if (freshProject) {
+      setEditingProject(freshProject);
+      saveProjectMutation.reset();
+    }
+    return freshProject;
+  };
+
   const handleDeleteProject = (projectId) => {
     deleteProjectMutation.mutate(projectId);
   };
@@ -86,6 +102,8 @@ function Projects() {
           isSaving={saveProjectMutation.isPending}
           onClose={handleCloseModal}
           onSubmit={(payload) => saveProjectMutation.mutate(payload)}
+          isConflict={Boolean(editingProject) && saveProjectMutation.isError && isProjectSetupConflictError(saveProjectMutation.error)}
+          onReloadProject={editingProject ? handleReloadEditingProject : undefined}
           submitError={saveProjectMutation.isError
             ? saveProjectMutation.error?.normalizedMessage
               || "Failed to save project. Please try again."

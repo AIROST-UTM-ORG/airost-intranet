@@ -44,7 +44,9 @@ describe("Projects create modal", () => {
           : method === "PUT" ? apiClient.put(url, data)
             : apiClient.delete(url);
       return request.then((response) => ({ data: response.data?.data ?? response.data })).catch((error) => {
-        error.normalizedMessage = error.response?.data?.error?.message || error.message;
+        error.status = error.status ?? error.response?.status;
+        error.code = error.code ?? error.response?.data?.error?.code;
+        error.normalizedMessage = error.response?.data?.error?.message || error.normalizedMessage || error.message;
         throw error;
       });
     });
@@ -99,6 +101,7 @@ describe("Projects create modal", () => {
       title: "Existing project",
       description: "Existing description",
       leadId,
+      version: 2,
       members: [
         { userId: leadId, role: "lead" },
         { userId: memberId, role: "advisor" },
@@ -129,6 +132,7 @@ describe("Projects create modal", () => {
       description: "Existing description",
       lead: leadId,
       members: [{ userId: memberId, role: "advisor" }],
+      version: 2,
     }));
     expect(await screen.findByText("Project setup updated successfully.")).toBeInTheDocument();
     expect(await screen.findByRole("heading", { name: "Projects" })).toBeInTheDocument();
@@ -248,6 +252,7 @@ describe("Projects create modal", () => {
       description: "",
       lead: memberId,
       members: [{ userId: leadId, role: "member" }],
+      version: 0,
     }));
   });
 
@@ -355,6 +360,82 @@ describe("Projects create modal", () => {
     expect(await screen.findByText("Project title is required.")).toBeInTheDocument();
     expect(await screen.findByText("Select a project lead.")).toBeInTheDocument();
     await act(async () => userEvent.click(screen.getByRole("button", { name: "Close" })));
+  });
+
+  test("blocks resubmission on 409 setup conflict until the latest project is reloaded", async () => {
+    let currentProject = {
+      projectId: 7,
+      title: "Existing project",
+      description: "Original description",
+      leadId,
+      version: 0,
+      members: [{ userId: leadId, role: "lead" }],
+    };
+    apiClient.get.mockImplementation((path) => Promise.resolve({
+      data: path === "/projects"
+        ? [currentProject]
+        : path === "/projects/tracking/7"
+          ? { tasks: [] }
+          : [
+            { _id: leadId, name: "Project Lead" },
+            { _id: memberId, name: "Project Member" },
+          ],
+    }));
+    apiClient.put.mockRejectedValueOnce({
+      response: {
+        status: 409,
+        data: {
+          error: {
+            code: "PROJECT_SETUP_CONFLICT",
+            message: "This project was modified by another administrator. Reload the latest project details before saving again.",
+          },
+        },
+      },
+    });
+
+    renderProjects();
+    await userEvent.click(await screen.findByRole("button", { name: "Edit" }));
+    await waitFor(() => expect(screen.getByRole("button", { name: "Save changes" })).toBeEnabled());
+
+    const titleInput = screen.getByDisplayValue("Existing project");
+    await userEvent.clear(titleInput);
+    await userEvent.type(titleInput, "Stale rename");
+    await userEvent.click(screen.getByRole("button", { name: "Save changes" }));
+
+    expect(await screen.findByRole("alert")).toHaveTextContent(
+      "This project was modified by another administrator. Reload the latest project details before saving again.",
+    );
+    expect(screen.getByRole("button", { name: "Save changes" })).toBeDisabled();
+
+    // Simulate another admin having added Project Member and bumped version to 1.
+    currentProject = {
+      projectId: 7,
+      title: "Renamed by other admin",
+      description: "Fresh description",
+      leadId,
+      version: 1,
+      members: [
+        { userId: leadId, role: "lead" },
+        { userId: memberId, role: "advisor" },
+      ],
+    };
+    apiClient.put.mockResolvedValueOnce({ data: { ...currentProject, version: 2 } });
+
+    await userEvent.click(screen.getByRole("button", { name: "Reload latest project" }));
+
+    await waitFor(() => expect(screen.getByDisplayValue("Renamed by other admin")).toBeInTheDocument());
+    expect(screen.getByRole("combobox", { name: "Role for Project Member" })).toHaveValue("advisor");
+    expect(screen.queryByRole("button", { name: "Reload latest project" })).not.toBeInTheDocument();
+    await waitFor(() => expect(screen.getByRole("button", { name: "Save changes" })).toBeEnabled());
+
+    await userEvent.click(screen.getByRole("button", { name: "Save changes" }));
+    await waitFor(() => expect(apiClient.put).toHaveBeenLastCalledWith("/projects/7/setup", {
+      title: "Renamed by other admin",
+      description: "Fresh description",
+      lead: leadId,
+      members: [{ userId: memberId, role: "advisor" }],
+      version: 1,
+    }));
   });
 
 });
