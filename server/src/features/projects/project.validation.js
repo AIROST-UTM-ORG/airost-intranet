@@ -31,6 +31,12 @@ const parseProjectId = (value) => {
   return projectId;
 };
 
+const parseTaskId = (value) => {
+  if (typeof value !== "string" || !value.trim() || value.trim().length > 200)
+    invalid("Task ID must be a non-empty string of at most 200 characters.");
+  return value.trim();
+};
+
 const sanitizeTask = (task) => {
   if (!task || typeof task !== "object" || Array.isArray(task))
     invalid("Each task must be an object.");
@@ -168,7 +174,7 @@ const validateUpdateProjectSetup = (req) => {
     invalid("Project lead must be a valid user ID.");
   return {
     sanitizedData: {
-      projectId: parseProjectId(req.params.id),
+      projectId: parseProjectId(req.params.projectId),
       ...(body.title !== undefined ? { title: body.title.trim() } : {}),
       ...(body.description !== undefined
         ? { description: body.description }
@@ -187,15 +193,23 @@ const validateCreateOrUpdateProjectBoard = (req) => {
   const body = req.body;
   if (!body || typeof body !== "object" || Array.isArray(body))
     invalid("Request body must be an object.");
+  const hasParamProjectId = req.params?.projectId !== undefined;
+  const projectId = hasParamProjectId
+    ? parseProjectId(req.params.projectId)
+    : parseProjectId(body.projectId);
+  if (hasParamProjectId && body.projectId !== undefined) {
+    if (parseProjectId(body.projectId) !== projectId)
+      invalid("Project ID in request body must match route parameter.");
+  }
   return {
     sanitizedData: {
-      projectId: parseProjectId(body.projectId),
+      projectId,
       tasks: validateTaskList(body.tasks),
     },
   };
 };
 
-const validateProjectIdParam = (parameterName) => (req) => ({
+const validateProjectIdParam = (parameterName = "projectId") => (req) => ({
   sanitizedData: { projectId: parseProjectId(req.params[parameterName]) },
 });
 
@@ -203,6 +217,55 @@ const validateUpdateTask = (req) => {
   const body = req.body;
   if (!body || typeof body !== "object" || Array.isArray(body))
     invalid("Request body must be an object.");
+  const hasRouteParams =
+    req.params?.projectId !== undefined && req.params?.taskId !== undefined;
+  if (hasRouteParams) {
+    const projectId = parseProjectId(req.params.projectId);
+    const taskId = parseTaskId(req.params.taskId);
+    if (
+      body.projectId !== undefined &&
+      parseProjectId(body.projectId) !== projectId
+    )
+      invalid("Project ID in request body must match route parameter.");
+    let rawTask;
+    if (body.tasks !== undefined) {
+      if (
+        !body.tasks ||
+        typeof body.tasks !== "object" ||
+        Array.isArray(body.tasks)
+      )
+        invalid("tasks must be an object.");
+      const unsupportedEnvelopeFields = Object.keys(body).filter(
+        (field) => !["tasks", "projectId", "changedBy"].includes(field),
+      );
+      if (unsupportedEnvelopeFields.length)
+        invalid("Request body contains unsupported fields.");
+      if (
+        body.tasks.task_id !== undefined &&
+        parseTaskId(body.tasks.task_id) !== taskId
+      )
+        invalid("Task ID in request body must match route parameter.");
+      rawTask = { ...body.tasks, task_id: taskId };
+    } else {
+      const {
+        projectId: _ignoredProjectId,
+        changedBy: _ignoredChangedBy,
+        ...taskFields
+      } = body;
+      if (
+        taskFields.task_id !== undefined &&
+        parseTaskId(taskFields.task_id) !== taskId
+      )
+        invalid("Task ID in request body must match route parameter.");
+      rawTask = { ...taskFields, task_id: taskId };
+    }
+    return {
+      sanitizedData: {
+        projectId,
+        tasks: sanitizeTask(rawTask),
+      },
+    };
+  }
   if (
     !body.tasks ||
     typeof body.tasks !== "object" ||
@@ -218,10 +281,24 @@ const validateUpdateTask = (req) => {
   };
 };
 
+const validateTaskHistoryParams = (req) => {
+  const taskId = parseTaskId(req.params?.taskId);
+  if (req.params?.projectId !== undefined) {
+    return {
+      sanitizedData: {
+        projectId: parseProjectId(req.params.projectId),
+        taskId,
+      },
+    };
+  }
+  return { sanitizedData: { taskId } };
+};
+
 module.exports = {
   validateCreateProject,
   validateUpdateProjectSetup,
   validateCreateOrUpdateProjectBoard,
   validateProjectIdParam,
   validateUpdateTask,
+  validateTaskHistoryParams,
 };

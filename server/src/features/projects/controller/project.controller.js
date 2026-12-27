@@ -10,6 +10,12 @@ const getProjects = asyncHandler(async (req, res) => {
   return sendSuccess(res, projects);
 });
 
+const getProjectById = asyncHandler(async (req, res) => {
+  const project = await projectService.getProjectById(req.sanitizedData.projectId);
+  if (isLegacyProjectRequest(req)) return res.status(200).json(project);
+  return sendSuccess(res, project);
+});
+
 const createProject = asyncHandler(async (req, res) => {
   const project = await projectService.createProject(req.sanitizedData);
   if (isLegacyProjectRequest(req)) return res.status(201).json(project);
@@ -34,4 +40,4 @@ const getMyProjects = asyncHandler(async (req, res) => {
   return sendSuccess(res, projects);
 });
 
-module.exports = { getProjects, createProject, updateProjectSetup, getMyProjects, deleteProject };
+module.exports = { getProjects, getProjectById, createProject, updateProjectSetup, getMyProjects, deleteProject };

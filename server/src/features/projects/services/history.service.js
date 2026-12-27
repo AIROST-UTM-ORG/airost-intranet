@@ -170,8 +170,8 @@ const decorateHistory = async (entries) => {
   });
 };
 
-const getTaskHistory = async (taskId) =>
-  decorateHistory(await repository.findTaskHistory(taskId));
+const getTaskHistory = async (taskId, projectId) =>
+  decorateHistory(await repository.findTaskHistory(taskId, projectId));
 
 const getProjectHistory = async (projectId) =>
   decorateHistory(await repository.findProjectHistory(projectId));
