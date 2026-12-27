@@ -1,6 +1,6 @@
 import { useQuery } from "@tanstack/react-query";
 import { FiArrowRight, FiBookOpen, FiEdit2 } from "react-icons/fi";
-import { Link, useNavigate } from "react-router-dom";
+import { Link } from "react-router-dom";
 import { listSpaces } from "../../documentation/spaces/api/spaceApi";
 import useAuth from "../../../hooks/useAuth";
 import { getDashboardProjects } from "../api/dashboardApi";
@@ -14,7 +14,6 @@ import { getProjectTaskCounts, getRoleLabel, getTotalTasks } from "../utils/proj
 
 function Dashboard() {
   const { user } = useAuth();
-  const navigate = useNavigate();
   const projectsQuery = useQuery({
     queryKey: PROJECTS_QUERY_KEY,
     queryFn: ({ signal }) => getDashboardProjects({ signal }),
@@ -39,24 +38,23 @@ function Dashboard() {
       : `${projects.length} ${projects.length === 1 ? "project" : "projects"} where you are a lead, advisor, or member`;
 
   return (
-    <main className="dashboard-page">
+    <div className="dashboard-page">
       <section className="dashboard-hero" aria-labelledby="dashboard-title">
         <div className="dashboard-hero-greeting ">
           <div className="dashboard-hero-labels">
             <span className="dashboard-hero-role">{getRoleLabel(user?.positions)}</span>
           </div>
-          <h1 id="dashboard-title">
-            Welcome back, {user?.name || "Airost member"}
-            <button
+          <div className="dashboard-profile-heading">
+            <h1 id="dashboard-title">Welcome back, {user?.name || "Airost member"}</h1>
+            <Link
               className="dashboard-profile-edit"
-              type="button"
+              to="/profile/edit"
               aria-label="Edit profile"
               title="Edit profile"
-              onClick={() => navigate("/profile/edit")}
             >
               <FiEdit2 aria-hidden="true" />
-            </button>
-          </h1>
+            </Link>
+          </div>
           <dl className="dashboard-profile-info">
             <div>
               <dt>Year</dt>
@@ -68,7 +66,7 @@ function Dashboard() {
             </div>
           </dl>
           <p className="dashboard-profile-description">
-            {user?.description || `${user?.name || "You"} are part of the Airost club.`}
+            {user?.description || (user?.name ? `${user.name} is part of the Airost club.` : "You are part of the Airost club.")}
           </p>
         </div>
         <div className="dashboard-hero-metrics">
@@ -201,7 +199,7 @@ function Dashboard() {
           </div>
         </DashboardSection>
       </div>
-    </main>
+    </div>
   );
 }
 

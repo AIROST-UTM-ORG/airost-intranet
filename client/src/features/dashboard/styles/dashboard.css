@@ -27,6 +27,10 @@
   overflow-wrap: anywhere;
 }
 
+.dashboard-profile-heading {
+  @apply flex min-w-0 items-center;
+}
+
 .dashboard-profile-info {
   @apply flex flex-wrap gap-x-3 gap-y-1;
 }
@@ -66,10 +70,9 @@
 }
 
 .dashboard-hero-metric {
-  @apply relative flex min-h-[76px] min-w-0 flex-col justify-center rounded-[8px] border border-white/15 bg-white/[0.055] px-3 py-2 text-white no-underline transition-colors;
+  @apply relative flex min-h-[76px] min-w-0 flex-col justify-center rounded-[8px] border border-white/15 bg-white/[0.055] px-3 py-2 text-white;
 }
 
-.dashboard-hero-metric:focus-visible,
 .dashboard-panel-link:focus-visible,
 .dashboard-project-row:focus-visible,
 .dashboard-doc-row:focus-visible,

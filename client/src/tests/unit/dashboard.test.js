@@ -84,8 +84,8 @@ describe("Dashboard", () => {
   test("renders empty project and task states", async () => {
     renderDashboard();
 
-    const editProfileButton = screen.getByRole("button", { name: "Edit profile" });
-    expect(editProfileButton).toHaveAttribute("title", "Edit profile");
+    const editProfileLink = screen.getByRole("link", { name: "Edit profile" });
+    expect(editProfileLink).toHaveAttribute("href", "/profile/edit");
     expect(await screen.findByText("You’re not listed on a project yet.")).toBeInTheDocument();
     expect(screen.getByText("No project task activity to chart yet.")).toBeInTheDocument();
   });
@@ -98,10 +98,10 @@ describe("Dashboard", () => {
     expect(screen.getByText("Designing aircraft and supporting the team.")).toBeInTheDocument();
   });
 
-  test("navigates to profile editing from the inline edit button", () => {
+  test("navigates to profile editing from the edit link", () => {
     renderDashboard();
 
-    fireEvent.click(screen.getByRole("button", { name: "Edit profile" }));
+    fireEvent.click(screen.getByRole("link", { name: "Edit profile" }));
 
     expect(screen.getByText("Profile editor")).toBeInTheDocument();
   });
