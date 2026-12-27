@@ -1,43 +1,35 @@
 import React, { useState } from 'react';
 import ProjectList from '../components/ProjectList';
-import { useForm } from "react-hook-form";
+import ProjectToast from "../components/ProjectToast";
+import ProjectSetupModal from "../components/ProjectSetupModal";
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import useFetchUsers from "../../members/hooks/useFetchUsers";
 import useGetProjects from '../hooks/useGetProjects';
-import apiClient from '../../../shared/api/client';
-import Modal from '../../../shared/components/Dialog/Modal';
+import { createProject, deleteProject, updateProjectSetup } from "../api/projectApi";
 
 function Projects() {
   const [isCreateModalOpen, setIsCreateModalOpen] = useState(false);
+  const [editingProject, setEditingProject] = useState(null);
+  const [saveNotice, setSaveNotice] = useState("");
   const projects = useGetProjects();
   const queryClient = useQueryClient();
-  const {
-    register,
-    handleSubmit,
-    reset,
-  } = useForm();
 
   const users = useFetchUsers();
 
-  const createProject = async (project) => {
-      return apiClient.post('/projects', {
-          title: project.title,
-          description: project.description ? project.description : "",
-          lead: project.lead,
-      });
+  const saveProject = (project) => {
+    if (editingProject) {
+      return updateProjectSetup(editingProject.projectId, project);
+    }
+    return createProject(project);
   };
 
-  const deleteProject = async (projectId) => {
-      return apiClient.delete(`/projects/${projectId}`);
-  };
-
-  const createProjectMutation = useMutation({
-        mutationFn: createProject,
-        onSuccess: () => {
-          queryClient.invalidateQueries({ queryKey: ['projects'] });
-          setIsCreateModalOpen(false);
-          reset();
-        }
+  const saveProjectMutation = useMutation({
+        mutationFn: saveProject,
+        onSuccess: async () => {
+          await queryClient.invalidateQueries({ queryKey: ['projects'] });
+          setSaveNotice(editingProject ? "Project setup updated successfully." : "Project created successfully.");
+          handleCloseModal();
+        },
     });
 
   const deleteProjectMutation = useMutation({
@@ -52,17 +44,20 @@ function Projects() {
     });
 
   const handleOpenModal = () => {
-    createProjectMutation.reset();
+    saveProjectMutation.reset();
+    setEditingProject(null);
+    setIsCreateModalOpen(true);
+  };
+
+  const handleOpenEditModal = (project) => {
+    saveProjectMutation.reset();
+    setEditingProject(project);
     setIsCreateModalOpen(true);
   };
 
   const handleCloseModal = () => {
     setIsCreateModalOpen(false);
-    reset();
-  };
-
-  const onSubmit = (data) => {
-    createProjectMutation.mutate(data);
+    setEditingProject(null);
   };
 
   const handleDeleteProject = (projectId) => {
@@ -71,6 +66,7 @@ function Projects() {
 
   return (
     <div className='p-5'>
+      <ProjectToast message={saveNotice} onDismiss={setSaveNotice} />
       <div className='flex flex-row flex-wrap justify-between items-center gap-3 w-full lg:w-10/12'>
         <h1 className='text-[40px] text-[#FF7B7B]'>Projects</h1>
         <button className="btn btn-primary" onClick={handleOpenModal}>Add New Project</button>
@@ -80,45 +76,22 @@ function Projects() {
             <div className="skeleton h-20"></div>
             <div className="skeleton h-20"></div>
           </div>
-        : <ProjectList projects={ projects.data } onDeleteProject={handleDeleteProject}></ProjectList>
+        : <ProjectList projects={ projects.data } onDeleteProject={handleDeleteProject} onEditProject={handleOpenEditModal}></ProjectList>
       }
 
-      <Modal
-        isOpen={isCreateModalOpen}
-        onClose={handleCloseModal}
-        title="Add New Project"
-      >
-        <form action="POST" onSubmit={handleSubmit(onSubmit)} className="mt-5">
-          <div className='flex flex-col gap-3'>
-            {createProjectMutation.isError && (
-              <div className="alert alert-error text-sm" role="alert">
-                {createProjectMutation.error?.response?.data?.error?.message ||
-                  "Failed to create project. Please try again."}
-              </div>
-            )}
-            <label className="input input-bordered flex items-center gap-2">
-              Project Title
-              <input {...register("title",{required: true})} type="text" className="grow" placeholder="Airost Intranet" required/>
-            </label>
-            <label className="input input-bordered flex items-center gap-2">
-              Description
-              <input {...register("description")} type="text" className="grow" placeholder="This project is about....." />
-            </label>
-            {!users.isLoading && <select
-                  {...register("lead", { required: true })}
-                  required
-                  className="select select-bordered w-full">
-                      <option value="">Select a project lead</option>
-                      {users.data.map(user => {
-                          return (<option key={user._id} value={user._id}>{user.name}</option>);
-                      })}
-              </select>}
-            <button className='btn btn-neutral' type='submit' disabled={createProjectMutation.isPending}>
-              {createProjectMutation.isPending ? 'Creating...' : 'Submit'}
-            </button>
-          </div>
-        </form>
-      </Modal>
+      {isCreateModalOpen && (
+        <ProjectSetupModal
+          project={editingProject}
+          users={users}
+          isSaving={saveProjectMutation.isPending}
+          onClose={handleCloseModal}
+          onSubmit={(payload) => saveProjectMutation.mutate(payload)}
+          submitError={saveProjectMutation.isError
+            ? saveProjectMutation.error?.normalizedMessage
+              || "Failed to save project. Please try again."
+            : ""}
+        />
+      )}
 
     </div>
   );
