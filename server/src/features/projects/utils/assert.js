@@ -12,6 +12,7 @@ const invalid = require("../../../shared/utils/invalid");
 const { PROJECT_ROLES } = require("../../../shared/constants/roles");
 const { isValidObjectId } = require("../../../shared/utils/validators");
 const { throwConcurrentModification } = require("./concurrentError");
+const { storedCalendarDate, todayInKualaLumpur } = require("./calendarDate");
 
 const { Types } = mongoose;
 const userIdOf = (user) => user?._id || user?.id;
@@ -119,7 +120,7 @@ const assertExactlyOneProjectLead = (memberships) => {
 const assertTaskDateRange = (tasks) => {
   for (const task of tasks) {
     if (task.startDate == null || task.dueDate == null) continue;
-    if (new Date(task.startDate).getTime() > new Date(task.dueDate).getTime()) {
+    if (storedCalendarDate(task.startDate) > storedCalendarDate(task.dueDate)) {
       invalid("Task startDate cannot be after dueDate.");
     }
   }
@@ -127,11 +128,7 @@ const assertTaskDateRange = (tasks) => {
 
 const assertStartDateNotInPast = (startDate) => {
   if (startDate == null) return;
-  const now = new Date();
-  const todayUtc = Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate());
-  const parsed = new Date(startDate);
-  const newDayUtc = Date.UTC(parsed.getUTCFullYear(), parsed.getUTCMonth(), parsed.getUTCDate());
-  if (newDayUtc < todayUtc) {
+  if (storedCalendarDate(startDate) < todayInKualaLumpur()) {
     invalid("Task startDate cannot be in the past.");
   }
 };

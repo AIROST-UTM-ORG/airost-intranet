@@ -4,7 +4,7 @@ import { motion } from "framer-motion";
 import useFetchUsers from "../../members/hooks/useFetchUsers";
 import Datepicker from "react-tailwindcss-datepicker"; 
 import { useForm } from "react-hook-form";
-import { startOfDay, startOfToday } from "date-fns";
+import { calendarDate, pickerDate, todayInKualaLumpur } from "./calendarDate";
 import {v4 as uuidv4} from 'uuid'
 import { message } from "antd";
 
@@ -41,7 +41,7 @@ const AddCard = ({ column, cards, setCards, addNewCard }) => {
             if (!data.title.trim().length) return;
             if (
                 startDate?.startDate &&
-                startOfDay(new Date(startDate.startDate)) < startOfToday()
+                calendarDate(startDate.startDate) < todayInKualaLumpur()
             ) {
                 setDateError("Start date cannot be in the past.");
                 return;
@@ -49,7 +49,7 @@ const AddCard = ({ column, cards, setCards, addNewCard }) => {
             if (
                 startDate?.startDate &&
                 dueDate?.startDate &&
-                new Date(startDate.startDate) > new Date(dueDate.startDate)
+                calendarDate(startDate.startDate) > calendarDate(dueDate.startDate)
             ) {
                 setDateError("Start date cannot be after due date.");
                 return;
@@ -62,8 +62,8 @@ const AddCard = ({ column, cards, setCards, addNewCard }) => {
                 assignee: data.assignee || null,
                 description: data.description,
                 priority: data.priority,
-                startDate: startDate?.startDate || null,
-                dueDate: dueDate?.startDate || null,
+                startDate: calendarDate(startDate?.startDate),
+                dueDate: calendarDate(dueDate?.startDate),
                 task_id: task_id,
             };
             
@@ -112,8 +112,8 @@ const AddCard = ({ column, cards, setCards, addNewCard }) => {
                             useRange={false}
                             placeholder="Start date"
                             value={startDate} 
-                            minDate={startOfToday()}
-                            maxDate={dueDate?.startDate ? new Date(dueDate.startDate) : undefined}
+                            minDate={pickerDate(todayInKualaLumpur())}
+                            maxDate={pickerDate(dueDate?.startDate)}
                             onChange={(newValue) => {
                                 setDateError("");
                                 setStartDate(newValue || { startDate: null, endDate: null }); 
@@ -127,7 +127,7 @@ const AddCard = ({ column, cards, setCards, addNewCard }) => {
                             useRange={false}
                             placeholder="Due date"
                             value={dueDate} 
-                            minDate={startDate?.startDate ? new Date(startDate.startDate) : undefined}
+                            minDate={pickerDate(startDate?.startDate)}
                             onChange={(newValue) => {
                                 setDateError("");
                                 setDueDate(newValue || { startDate: null, endDate: null }); 

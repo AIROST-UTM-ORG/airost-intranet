@@ -17,6 +17,7 @@ const {
 } = require("../utils/assert");
 const { TASK_EDITABLE_FIELDS } = require("../utils/taskFields");
 const { taskOwner, toStoredTask } = require("../utils/taskHelpers");
+const { storedCalendarDate } = require("../utils/calendarDate");
 const { isValidObjectId } = require("../../../shared/utils/validators");
 
 
@@ -111,6 +112,8 @@ const decorateBoard = async (board) => {
     ...plainBoard,
     tasks: (plainBoard.tasks || []).map((task) => ({
       ...task,
+      startDate: storedCalendarDate(task.startDate),
+      dueDate: storedCalendarDate(task.dueDate),
       assigneeDisplay: task.assignee
         ? byId.get(String(task.assignee))?.name ||
           (isValidObjectId(String(task.assignee))

@@ -1,18 +1,14 @@
 import React from "react";
 import { motion } from "framer-motion";
 import { BsPersonCircle } from "react-icons/bs";
-import { format, isValid, parseISO } from "date-fns";
+import { formatCalendarDate } from "./calendarDate";
 import consts from "../../../consts/consts";
 import usePBMUpdate from "../hooks/usePBMUpdate";
 import useFetchUsers from "../../members/hooks/useFetchUsers";
 import DropIndicator from "./DropIndicator";
 import CardDetailsModal from "./CardDetailsModal";
 
-const formatCardDate = (value) => {
-  if (!value) return "";
-  const parsed = typeof value === "string" ? parseISO(value) : new Date(value);
-  return isValid(parsed) ? format(parsed, "dd/MM/yyyy") : "";
-};
+const formatCardDate = (value) => formatCalendarDate(value, "dd/MM/yyyy");
 
 const getCardDateLabel = (card) => {
   const start = formatCardDate(card.startDate);

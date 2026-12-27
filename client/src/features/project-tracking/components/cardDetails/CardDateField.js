@@ -1,24 +1,12 @@
 import { useEffect, useState } from "react";
 import Datepicker from "react-tailwindcss-datepicker";
 import { FiCalendar } from "react-icons/fi";
-import { format, isValid, parseISO, startOfDay, startOfToday } from "date-fns";
+import { calendarDate, formatCalendarDate, pickerDate, todayInKualaLumpur } from "../calendarDate";
 
 const pickerValue = (value) => ({
-  startDate: value ?? null,
-  endDate: value ?? null,
+  startDate: calendarDate(value),
+  endDate: calendarDate(value),
 });
-
-const formatDateValue = (value) => {
-  if (!value) return "";
-  const parsed = typeof value === "string" ? parseISO(value) : new Date(value);
-  return isValid(parsed) ? format(parsed, "d MMM yyyy") : "";
-};
-
-const toDateOrUndefined = (value) => {
-  if (!value) return undefined;
-  const parsed = typeof value === "string" ? parseISO(value) : new Date(value);
-  return isValid(parsed) ? parsed : undefined;
-};
 
 export default function CardDateField({
   field,
@@ -42,9 +30,9 @@ export default function CardDateField({
     setError("");
   }, [value]);
 
-  const formatted = formatDateValue(dateValue.startDate);
+  const formatted = formatCalendarDate(dateValue.startDate, "d MMM yyyy");
 
-  const effectiveMinDate = disallowPast ? startOfToday() : toDateOrUndefined(minDate);
+  const effectiveMinDate = pickerDate(disallowPast ? todayInKualaLumpur() : minDate);
 
   return (
     <div className="flex flex-col gap-1">
@@ -68,22 +56,21 @@ export default function CardDateField({
                 id={id}
                 placeholder={placeholder}
                 minDate={effectiveMinDate}
-                maxDate={toDateOrUndefined(maxDate)}
+                maxDate={pickerDate(maxDate)}
                 onChange={(nextDate) => {
-                  const nextValue = nextDate?.startDate ?? null;
-                  const parsedNext = toDateOrUndefined(nextValue);
-                  const parsedMin = effectiveMinDate;
-                  const parsedMax = toDateOrUndefined(maxDate);
+                  const nextValue = calendarDate(nextDate?.startDate);
+                  const min = disallowPast ? todayInKualaLumpur() : calendarDate(minDate);
+                  const max = calendarDate(maxDate);
 
-                  if (disallowPast && parsedNext && startOfDay(parsedNext) < startOfToday()) {
+                  if (disallowPast && nextValue && nextValue < min) {
                     setError("Start date cannot be in the past.");
                     return;
                   }
-                  if (parsedNext && parsedMin && startOfDay(parsedNext) < startOfDay(parsedMin)) {
+                  if (nextValue && min && nextValue < min) {
                     setError("Due date cannot be before start date.");
                     return;
                   }
-                  if (parsedNext && parsedMax && startOfDay(parsedNext) > startOfDay(parsedMax)) {
+                  if (nextValue && max && nextValue > max) {
                     setError("Start date cannot be after due date.");
                     return;
                   }

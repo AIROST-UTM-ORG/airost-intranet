@@ -2,6 +2,7 @@ const repository = require("../repository/project.repository");
 const mongoose = require("mongoose");
 const { isValidObjectId } = require("../../../shared/utils/validators");
 const { TASK_EDITABLE_FIELDS } = require("../utils/taskFields");
+const { storedCalendarDate } = require("../utils/calendarDate");
 
 const DATE_FIELD_LABELS = {
   dueDate: "Due date",
@@ -30,10 +31,10 @@ const describeChange = (field, oldValue, newValue, changeType) => {
     case "startDate": {
       const label = DATE_FIELD_LABELS[field];
       return !oldValue
-        ? `${label} set to ${new Date(newValue).toLocaleDateString()}`
+        ? `${label} set to ${storedCalendarDate(newValue)}`
         : !newValue
           ? `${label} removed`
-          : `${label} changed from ${new Date(oldValue).toLocaleDateString()} to ${new Date(newValue).toLocaleDateString()}`;
+          : `${label} changed from ${storedCalendarDate(oldValue)} to ${storedCalendarDate(newValue)}`;
     }
     default:
       return `${field} updated`;
@@ -45,7 +46,7 @@ const valuesAreEqual = (oldValue, newValue, field) => {
   if (oldValue == null || newValue == null) return false;
   if (field === "dueDate" || field === "startDate")
     return (
-      new Date(oldValue).toISOString() === new Date(newValue).toISOString()
+      storedCalendarDate(oldValue) === storedCalendarDate(newValue)
     );
   if (field === "assignee") return String(oldValue) === String(newValue);
   if (typeof oldValue === "string" && typeof newValue === "string")

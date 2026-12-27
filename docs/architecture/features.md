@@ -223,6 +223,12 @@ Ling Lee Hom, Tony Hoe Zhi Wan, Ahmad, Zi Ping
 
 ### Task management
 
+Task start and due dates use `YYYY-MM-DD` calendar dates at the API boundary.
+The current day for new task start-date validation is determined in
+`Asia/Kuala_Lumpur`. MongoDB stores these dates at UTC midnight, and board
+responses return the calendar date without a time or offset. Existing task
+start dates may be corrected to a past date.
+
 | Feature | Description | Priority |
 |---|---|---|
 | Create Task | Create work items | Essential |
