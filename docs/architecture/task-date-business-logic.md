@@ -27,6 +27,8 @@ calendar date as `YYYY-MM-DD` or `null`.
 - A single-task update preserves fields omitted from the request. Send
   `null` to clear a date. The resulting task is checked against both dates,
   including any date already stored.
+- The date editor stays open while saving. If the request fails, it displays
+  an inline error and lets the user retry or cancel the change.
 - Board updates preserve omitted fields on retained tasks. Tasks absent from
   the submitted board list are treated as deletions, subject to authorization.
   Existing tasks without dates remain usable.
