@@ -146,6 +146,7 @@ const ProjectSetupModal = ({
             </span>
             <select
               {...leadField}
+              value={projectLeadId}
               onChange={(event) => changeProjectLead(event, leadField.onChange)}
               aria-label="Project lead"
               aria-invalid={Boolean(errors.lead)}
