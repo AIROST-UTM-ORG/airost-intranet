@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 
 const ProjectMembersFieldset = ({
   project,
@@ -14,9 +14,14 @@ const ProjectMembersFieldset = ({
 }) => {
   const [newMemberId, setNewMemberId] = useState("");
   const [newMemberRole, setNewMemberRole] = useState("member");
-  const visibleMembers = selectedMembers.filter(({ userId }) => userId !== String(projectLeadId || ""));
+  const normalizedLeadId = String(projectLeadId || "");
+  const visibleMembers = selectedMembers.filter(({ userId }) => userId !== normalizedLeadId);
+  useEffect(() => {
+    if (newMemberId && newMemberId === normalizedLeadId) setNewMemberId("");
+  }, [newMemberId, normalizedLeadId]);
+
   const addProjectMember = () => {
-    if (!newMemberId || selectedMembers.some(({ userId }) => userId === newMemberId)) return;
+    if (!newMemberId || newMemberId === normalizedLeadId || selectedMembers.some(({ userId }) => userId === newMemberId)) return;
     setSelectedMembers((current) => [...current, { userId: newMemberId, role: newMemberRole }]);
     setNewMemberId("");
     setNewMemberRole("member");
@@ -107,7 +112,7 @@ const ProjectMembersFieldset = ({
         >
           <option value="">Choose a member</option>
           {availableUsers
-            .filter((user) => String(user._id || user.id) !== String(projectLeadId || "")
+            .filter((user) => String(user._id || user.id) !== normalizedLeadId
               && !selectedMembers.some(({ userId }) => userId === String(user._id || user.id)))
             .map((user) => <option key={user._id || user.id} value={user._id || user.id}>{user.name}</option>)}
         </select>
@@ -121,7 +126,7 @@ const ProjectMembersFieldset = ({
           <option value="member">Member</option>
           <option value="advisor">Advisor</option>
         </select>
-        <button className="btn btn-sm btn-outline text-sm" type="button" onClick={addProjectMember} disabled={!newMemberId || users.isLoading || users.isError}>Add</button>
+        <button className="btn btn-sm btn-outline text-sm" type="button" onClick={addProjectMember} disabled={!newMemberId || newMemberId === normalizedLeadId || users.isLoading || users.isError}>Add</button>
       </div>
       {outgoingLeadTaskError && (
         <div className="rounded-lg border border-red-200 bg-red-50 p-3 text-sm text-red-800" role="alert">
