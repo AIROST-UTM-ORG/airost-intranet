@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import Datepicker from "react-tailwindcss-datepicker";
 import { FiCalendar } from "react-icons/fi";
-import { calendarDate, formatCalendarDate, pickerDate, todayInKualaLumpur } from "../calendarDate";
+todaimport { calendarDate, formatCalendarDate, pickerDate } from "../calendarDate";
 
 const pickerValue = (value) => ({
   startDate: calendarDate(value),
@@ -19,7 +19,6 @@ export default function CardDateField({
   placeholder = "YYYY-MM-DD",
   minDate,
   maxDate,
-  disallowPast = false,
 }) {
   const [dateValue, setDateValue] = useState(() => pickerValue(value));
   const [isEditing, setIsEditing] = useState(false);
@@ -36,7 +35,7 @@ export default function CardDateField({
 
   const formatted = formatCalendarDate(dateValue.startDate, "d MMM yyyy");
 
-  const effectiveMinDate = pickerDate(disallowPast ? todayInKualaLumpur() : minDate);
+  const effectiveMinDate = pickerDate(minDate);
 
   const saveDate = async (nextValue) => {
     if (saving.current) return;
@@ -86,13 +85,9 @@ export default function CardDateField({
                   if (saving.current) return;
                   setSaveFailed(false);
                   const nextValue = calendarDate(nextDate?.startDate);
-                  const min = disallowPast ? todayInKualaLumpur() : calendarDate(minDate);
+                  const min = calendarDate(minDate);
                   const max = calendarDate(maxDate);
 
-                  if (disallowPast && nextValue && nextValue < min) {
-                    setError("Start date cannot be in the past.");
-                    return;
-                  }
                   if (nextValue && min && nextValue < min) {
                     setError("Due date cannot be before start date.");
                     return;
