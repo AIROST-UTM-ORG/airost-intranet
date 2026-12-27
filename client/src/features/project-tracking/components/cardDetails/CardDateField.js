@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import Datepicker from "react-tailwindcss-datepicker";
 import { FiCalendar } from "react-icons/fi";
-todaimport { calendarDate, formatCalendarDate, pickerDate } from "../calendarDate";
+import { calendarDate, formatCalendarDate, pickerDate } from "../calendarDate";
 
 const pickerValue = (value) => ({
   startDate: calendarDate(value),
