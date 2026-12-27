@@ -125,13 +125,11 @@ const assertTaskDateRange = (tasks) => {
   }
 };
 
-const assertStartDateNotInPast = (newStartDate, oldStartDate) => {
-  if (newStartDate == null) return;
-  const newTime = new Date(newStartDate).getTime();
-  if (oldStartDate != null && new Date(oldStartDate).getTime() === newTime) return;
+const assertStartDateNotInPast = (startDate) => {
+  if (startDate == null) return;
   const now = new Date();
   const todayUtc = Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate());
-  const parsed = new Date(newStartDate);
+  const parsed = new Date(startDate);
   const newDayUtc = Date.UTC(parsed.getUTCFullYear(), parsed.getUTCMonth(), parsed.getUTCDate());
   if (newDayUtc < todayUtc) {
     invalid("Task startDate cannot be in the past.");

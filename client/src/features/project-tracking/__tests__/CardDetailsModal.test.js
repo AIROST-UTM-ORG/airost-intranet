@@ -94,21 +94,20 @@ describe('CardDetailsModal task updates', () => {
     expect(onTaskUpdate).toHaveBeenCalledWith('dueDate', '2099-01-12');
   });
 
-  test('prevents setting startDate in the past or after dueDate', () => {
+  test('allows correcting startDate to a past date and prevents setting startDate after dueDate', () => {
     renderModal({ startDate: '2099-01-01', dueDate: '2099-01-10' });
 
     fireEvent.click(screen.getByText('1 Jan 2099'));
-    fireEvent.change(screen.getByPlaceholderText('Start date (YYYY-MM-DD)'), {
-      target: { value: '2020-01-01' },
-    });
-    expect(onTaskUpdate).not.toHaveBeenCalled();
-    expect(screen.getByText('Start date cannot be in the past.')).toBeInTheDocument();
-
     fireEvent.change(screen.getByPlaceholderText('Start date (YYYY-MM-DD)'), {
       target: { value: '2099-01-15' },
     });
 
     expect(onTaskUpdate).not.toHaveBeenCalled();
     expect(screen.getByText('Start date cannot be after due date.')).toBeInTheDocument();
+
+    fireEvent.change(screen.getByPlaceholderText('Start date (YYYY-MM-DD)'), {
+      target: { value: '2020-01-01' },
+    });
+    expect(onTaskUpdate).toHaveBeenCalledWith('startDate', '2020-01-01');
   });
 });

@@ -38,7 +38,7 @@ const prepareBoardChanges = (oldTasks, submittedTasks, user) => {
     const oldTask = oldTasksById.get(submittedTask.task_id);
     if (!oldTask) {
       const task = toStoredTask(submittedTask, null, user);
-      assertStartDateNotInPast(task.startDate, null);
+      assertStartDateNotInPast(task.startDate);
       changes.created.push(task);
       return task;
     }
@@ -51,7 +51,6 @@ const prepareBoardChanges = (oldTasks, submittedTasks, user) => {
     if (hasChanges) {
       assertCanChangeTask(oldTask, user);
       const task = toStoredTask(submittedTask, oldTask, user);
-      assertStartDateNotInPast(task.startDate, oldTask.startDate);
       changes.updated.push({ oldTask, newTask: task });
       return task;
     }

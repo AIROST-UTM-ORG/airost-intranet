@@ -69,7 +69,6 @@ const CardDetailsModal = ({card, onTaskUpdate}) => {
                             emptyText="Set start date"
                             placeholder="Start date (YYYY-MM-DD)"
                             value={card.startDate}
-                            disallowPast={true}
                             maxDate={card.dueDate}
                             id={`${card._id}-start`}
                             onTaskUpdate={onTaskUpdate}
