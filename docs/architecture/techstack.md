@@ -151,10 +151,13 @@ The project functions as an independent two-tier repository without monorepo too
 * **`npm test`:** Runs unit and integration test suites using Jest and React Testing Library.
 
 ### Containerization and deployment
-* **Dockerfile:** Located at [`server/Dockerfile`](../../server/Dockerfile).
-* **Target environment:** Google Cloud Run.
-* **Base image:** `node:18`.
-* **Production port:** `8080`.
+* **Dockerfiles:** [`server/Dockerfile`](../../server/Dockerfile) (`node:20-alpine`, API on port `8080`) and [`client/Dockerfile`](../../client/Dockerfile) (`node:20-alpine` build, `nginx:alpine` runtime on port `80`). Nginx serves the SPA and proxies `/api/` and `/auth/` to `http://server:8080` ([`client/nginx.conf`](../../client/nginx.conf)).
+* **Host and Compose stacks:** Self-hosted Docker Compose on `ideacentre-a`, using [`docker-compose.prod.yml`](../../docker-compose.prod.yml) as the base layout. Two stacks run side by side:
+  * **Staging:** `intranet-staging` at `intranet-staging.airost.dev`
+  * **Production:** `intranet-prod` at `intranet.airost.dev`
+* **Ingress:** Cloudflare Tunnel terminates public HTTPS and routes traffic to each stack's Nginx container.
+* **Image publishing and updates:** [`.github/workflows/docker-publish.yml`](../../.github/workflows/docker-publish.yml) builds and pushes `ghcr.io/airost-utm-org/airost-intranet-server` and `ghcr.io/airost-utm-org/airost-intranet-client` to GHCR. Pushes to `main` publish `latest` and `staging` tags; `v*.*.*` release tags publish `prod`. Watchtower on `ideacentre-a` pulls new images and recreates containers.
+* **Secret sync:** Dopbase runs on `ideacentre-a` via `dopbase-sync.timer` to sync runtime `.env` values into each stack. Never commit host secrets, tokens, or `.env` files to this repository.
 
 ---
 

@@ -5,7 +5,7 @@ Instructions for AI coding agents working on the Airost Intranet. Read this file
 ## Project overview
 - **Description:** A club-internal platform where team members collaborate: member directory and profiles, project management with Kanban task tracking, documentation sharing, and an event calendar, with role-based and project-level access control.
 - **Team:** 4 developers (Lee, Tony, Ahmad, Zi Ping) working in parallel. Expect other branches to be changing the repository at the same time.
-- **Current stack:** React 19 (Create React App) + Tailwind CSS/DaisyUI/Ant Design + Redux Toolkit + TanStack Query on the client; Node.js + Express + Mongoose (MongoDB Atlas) + Passport Google OAuth on the server; Google Calendar API via `googleapis`; server deployed with Docker to Google Cloud Run.
+- **Current stack:** React 19 (Create React App) + Tailwind CSS/DaisyUI/Ant Design + Redux Toolkit + TanStack Query on the client; Node.js + Express + Mongoose (MongoDB Atlas) + Passport Google OAuth on the server; Google Calendar API via `googleapis`; deployed with self-hosted Docker Compose on `ideacentre-a` behind Cloudflare Tunnel (images in GHCR, updated with Watchtower, secrets synced via Dopbase).
 - **Planned direction:** The team has decided to migrate from MongoDB to Supabase (PostgreSQL + Auth + Storage + RLS). This migration is planned in phases. See "Migration status" below. Do not assume which backend a given file uses; check the file and the assigned issue.
 
 ## Core directives and AI context
@@ -177,7 +177,7 @@ Only address these when an assigned issue explicitly asks:
 - Remaining zero-reference `client/src/pages/Admin/` re-export shims (`AdminDocumentationPanel.js`, `utils/formatters.js`) tracked as a follow-up cleanup.
 
 ## Agent guardrails and constraints
-- Do not touch `.env` files, production credentials, deployment configuration (`server/Dockerfile`, Cloud Run settings), CI settings, or lockfiles by hand without explicit user approval.
+- Do not touch `.env` files, production credentials, deployment configuration (`server/Dockerfile`, `docker-compose*.yml`, Cloudflare Tunnel or Dopbase host settings), CI settings, or lockfiles by hand without explicit user approval.
 - Do not run destructive commands (dropping collections or tables, `git reset --hard`, `git push --force`, deleting branches) or touch the production database.
 - Ask clarifying questions before editing multiple files if requirements, scope, or the target data layer (MongoDB vs Supabase) are ambiguous.
 - Stay in scope: Implement only what the assigned issue asks. Mention adjacent problems in your summary instead of fixing them.
