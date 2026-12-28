@@ -1,45 +1,10 @@
-import apiClient from "../../../../shared/api/client";
+import {
+  apiRequest,
+  normalizeResponse,
+  normalizeError,
+} from "../../../../shared/api";
 
 const DOC_TIMEOUT_MS = 10000;
-
-const normalizeDocumentationError = (error) => {
-  // Standardize error envelope
-  if (error?.response?.data?.error) {
-    return error;
-  }
-
-  const status = error?.status || error?.response?.status || 500;
-  const message =
-    error?.normalizedMessage ||
-    error?.response?.data?.message ||
-    error?.message ||
-    "An unexpected server error occurred.";
-  const code =
-    status === 400
-      ? "VALIDATION_ERROR"
-      : status === 401
-      ? "UNAUTHENTICATED"
-      : status === 403
-      ? "FORBIDDEN"
-      : status === 404
-      ? "NOT_FOUND"
-      : "INTERNAL_ERROR";
-
-  const customErr = new Error(message);
-  customErr.status = status;
-  customErr.normalizedMessage = message;
-  customErr.response = {
-    status,
-    data: {
-      error: {
-        code,
-        message,
-        details: error?.response?.data?.details || [],
-      },
-    },
-  };
-  return customErr;
-};
 
 const withDocConfig = (config = {}) => ({
   timeout: DOC_TIMEOUT_MS,
@@ -50,36 +15,46 @@ const withDocConfig = (config = {}) => ({
   },
 });
 
-const delegate = async (requestFn) => {
-  try {
-    return await requestFn();
-  } catch (error) {
-    return Promise.reject(normalizeDocumentationError(error));
-  }
-};
+/**
+ * Shared documentation request helper backed by #129's centralized apiRequest.
+ * Applies documentation defaults (timeout + Accept header), returns `{ data, meta }`
+ * on success, preserves Axios/AbortSignal cancellations, and rejects with normalized
+ * ApiError instances on failure.
+ */
+export const docApiRequest = (config) => apiRequest(withDocConfig(config));
 
 /**
- * Shared real API client for documentation services, backed by the centralized apiClient.
+ * Convenience method wrapper over `docApiRequest` for documentation subdomain APIs.
+ * Every method resolves to `{ data, meta }`.
  */
 export const realApiClient = {
-  get: (url, config) => delegate(() => apiClient.get(url, withDocConfig(config))),
-  delete: (url, config) => delegate(() => apiClient.delete(url, withDocConfig(config))),
-  post: (url, data, config) => delegate(() => apiClient.post(url, data, withDocConfig(config))),
-  put: (url, data, config) => delegate(() => apiClient.put(url, data, withDocConfig(config))),
-  patch: (url, data, config) => delegate(() => apiClient.patch(url, data, withDocConfig(config))),
-  request: (config) => delegate(() => apiClient.request(withDocConfig(config))),
+  get: (url, config) => docApiRequest({ ...config, method: "get", url }),
+  delete: (url, config) => docApiRequest({ ...config, method: "delete", url }),
+  post: (url, data, config) => docApiRequest({ ...config, method: "post", url, data }),
+  put: (url, data, config) => docApiRequest({ ...config, method: "put", url, data }),
+  patch: (url, data, config) => docApiRequest({ ...config, method: "patch", url, data }),
+  request: (config) => docApiRequest(config),
 };
 
-export const unwrapApiData = (response) => response.data?.data ?? response.data;
+export { normalizeResponse, normalizeError };
 
 export const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 
+/**
+ * Creates a normalized ApiError-compatible error object for mock mode and local validation.
+ */
 export const createError = (status, code, message, details = []) => {
   const err = new Error(message);
+  err.name = "ApiError";
   err.status = status;
+  err.code = code;
+  err.details = details;
+  err.normalizedMessage = message;
+  err.isNormalizedApiError = true;
   err.response = {
     status,
     data: {
+      success: false,
       error: {
         code,
         message,
@@ -90,18 +65,33 @@ export const createError = (status, code, message, details = []) => {
   return err;
 };
 
+/**
+ * Extracts a consistent `{ message, code, details }` shape from normalized ApiError
+ * instances while remaining compatible with legacy/mock error objects.
+ */
 export const extractError = (err, defaultMsg = "Operation failed") => {
   const errData = err?.response?.data?.error;
+  const message =
+    (typeof err?.normalizedMessage === "string" && err.normalizedMessage.trim()) ||
+    (typeof errData?.message === "string" && errData.message.trim()) ||
+    (typeof err?.message === "string" && err.message.trim()) ||
+    defaultMsg;
+  const code = err?.code || errData?.code;
+  const rawDetails = err?.details ?? errData?.details;
+  const details = Array.isArray(rawDetails) ? rawDetails : [];
+
   return {
-    message: errData?.message || err?.message || defaultMsg,
-    code: errData?.code,
-    details: errData?.details || [],
+    message,
+    code,
+    details,
   };
 };
 
 export const fetchActiveMembers = async () => {
-  const res = await realApiClient.get("/user/users");
-  const users = unwrapApiData(res);
+  const { data: users } = await docApiRequest({
+    method: "get",
+    url: "/user/users",
+  });
   if (!Array.isArray(users)) {
     throw createError(500, "INTERNAL_ERROR", "Failed to fetch members: invalid response format");
   }
