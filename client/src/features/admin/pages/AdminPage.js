@@ -1,7 +1,7 @@
 import { useState, useEffect } from "react";
 import "../styles/Admin.css";
 import { FaCheck } from "react-icons/fa6";
-import { fetchUsers, createVerifiedUser } from "features/members/services";
+import { fetchUsers, createVerifiedUser } from "features/members/api/memberApi";
 import UserAvatar from "features/members/components/UserAvatar";
 import useAuth from "../../../hooks/useAuth";
 import AdminDocumentationPanel from "features/documentation/admin";
@@ -30,16 +30,16 @@ const AdminPage = () => {
 
   const getUsers = async () => {
     try {
-      const userList = await fetchUsers();
+      const { data: userList } = await fetchUsers();
       setUsers(Array.isArray(userList) ? userList : []);
     } catch (err) {
-      console.log(err);
+      console.error(err?.normalizedMessage || err?.message || "Failed to load users");
     }
   };
 
   const approveUser = async (user) => {
     try {
-      const result = await createVerifiedUser({
+      const { data: result } = await createVerifiedUser({
         name: user.name,
         email: user.email,
         position: "member",
@@ -50,7 +50,10 @@ const AdminPage = () => {
         getUsers();
       }
     } catch (error) {
-      console.error("Error approving user:", error);
+      console.error(
+        "Error approving user:",
+        error?.normalizedMessage || error?.message || "Failed to approve user"
+      );
     }
   };
 
@@ -58,7 +61,7 @@ const AdminPage = () => {
     e.preventDefault();
 
     try {
-      const result = await createVerifiedUser({
+      const { data: result } = await createVerifiedUser({
         name: name,
         email: email,
         position: position,
@@ -72,7 +75,10 @@ const AdminPage = () => {
         document.getElementById("add-user-modal")?.close?.();
       }
     } catch (error) {
-      console.error("Error creating verified user:", error);
+      console.error(
+        "Error creating verified user:",
+        error?.normalizedMessage || error?.message || "Failed to create verified user"
+      );
     }
   };
 

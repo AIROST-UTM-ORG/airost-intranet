@@ -1,1 +1,1 @@
-export * from './memberApi';
+export * from '../api/memberApi';

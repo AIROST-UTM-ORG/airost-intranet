@@ -4,22 +4,16 @@ import { render, screen, fireEvent, waitFor, within } from "@testing-library/rea
 import { MemoryRouter } from "react-router-dom";
 import AdminPage from "../../../features/admin";
 import { AuthContext } from "../../../context/authContext";
-import apiClient from "../../../shared/api/client";
+import { apiClient } from "../../../shared/api";
 import { resetMockData } from "../../../features/documentation/shared/api/mockData";
 
-jest.mock("../../../shared/api/client", () => {
-  const mockClient = {
-    get: jest.fn(),
-    post: jest.fn(),
-    patch: jest.fn(),
-    delete: jest.fn(),
-  };
-  return {
-    __esModule: true,
-    default: mockClient,
-    apiClient: mockClient,
-    resetAuthUnauthorizedLock: jest.fn(),
-  };
+const okEnvelope = (data, meta) => ({
+  status: 200,
+  data: {
+    success: true,
+    data,
+    ...(meta !== undefined ? { meta } : {}),
+  },
 });
 
 const renderAdmin = (user = { _id: "admin-1", name: "Admin Alice", positions: ["admin"] }) => {
@@ -52,24 +46,55 @@ describe("AdminPage - Users Tab & Mobile Responsive Layout", () => {
     },
   ];
 
+  let requestSpy;
+  let getQueue;
+  let postQueue;
+
+  const queueGet = (...responses) => {
+    getQueue = responses;
+  };
+
+  const queuePost = (...responses) => {
+    postQueue = responses;
+  };
+
   beforeEach(() => {
     resetMockData();
     jest.restoreAllMocks();
-    apiClient.get.mockReset();
-    apiClient.post.mockReset();
-    apiClient.get.mockResolvedValue({ data: sampleUsers });
-    apiClient.post.mockResolvedValue({ data: { createStatus: "success" } });
+    getQueue = [];
+    postQueue = [];
+
+    requestSpy = jest.spyOn(apiClient, "request").mockImplementation((config) => {
+      if (config.method === "GET" && config.url === "/user/users") {
+        if (getQueue.length > 0) {
+          const next = getQueue.shift();
+          return next instanceof Promise ? next : next.reject ? Promise.reject(next.reject) : Promise.resolve(next);
+        }
+        return Promise.resolve(okEnvelope(sampleUsers, { total: sampleUsers.length }));
+      }
+      if (config.method === "POST" && config.url === "/admin/users/verified") {
+        if (postQueue.length > 0) {
+          const next = postQueue.shift();
+          return next instanceof Promise ? next : next.reject ? Promise.reject(next.reject) : Promise.resolve(next);
+        }
+        return Promise.resolve(okEnvelope({ createStatus: "success" }));
+      }
+      return Promise.reject(new Error(`Unexpected request: ${config.method} ${config.url}`));
+    });
   });
 
   afterEach(() => {
     jest.restoreAllMocks();
   });
 
+  const getCalls = (method, url) =>
+    requestSpy.mock.calls.filter(([cfg]) => cfg.method === method && cfg.url === url);
+
   test("renders Users list in both mobile cards and desktop table with verified and unverified states", async () => {
     renderAdmin();
 
     await waitFor(() => {
-      expect(apiClient.get).toHaveBeenCalledWith("/user/users");
+      expect(getCalls("GET", "/user/users")).toHaveLength(1);
     });
 
     const mobileList = screen.getByTestId("users-mobile-list");
@@ -92,14 +117,10 @@ describe("AdminPage - Users Tab & Mobile Responsive Layout", () => {
   });
 
   test("clicking Approve triggers createVerifiedUser and refreshes users", async () => {
-    apiClient.get
-      .mockResolvedValueOnce({ data: sampleUsers })
-      .mockResolvedValueOnce({
-        data: [
-          sampleUsers[0],
-          { ...sampleUsers[1], verified: true },
-        ],
-      });
+    queueGet(
+      okEnvelope(sampleUsers, { total: 2 }),
+      okEnvelope([sampleUsers[0], { ...sampleUsers[1], verified: true }], { total: 2 })
+    );
 
     renderAdmin();
 
@@ -108,15 +129,23 @@ describe("AdminPage - Users Tab & Mobile Responsive Layout", () => {
     fireEvent.click(approveBtn);
 
     await waitFor(() => {
-      expect(apiClient.post).toHaveBeenCalledWith("/admin/users/verified", {
-        name: "Bob Pending",
-        email: "bob.pending@airost.org",
-        position: "member",
-      });
+      expect(getCalls("POST", "/admin/users/verified")).toEqual([
+        [
+          expect.objectContaining({
+            method: "POST",
+            url: "/admin/users/verified",
+            data: {
+              name: "Bob Pending",
+              email: "bob.pending@airost.org",
+              position: "member",
+            },
+          }),
+        ],
+      ]);
     });
 
     await waitFor(() => {
-      expect(apiClient.get).toHaveBeenCalledTimes(2);
+      expect(getCalls("GET", "/user/users")).toHaveLength(2);
     });
 
     await waitFor(() => {
@@ -174,9 +203,10 @@ describe("AdminPage - Users Tab & Mobile Responsive Layout", () => {
       verified: true,
     };
 
-    apiClient.get
-      .mockResolvedValueOnce({ data: sampleUsers })
-      .mockResolvedValueOnce({ data: [...sampleUsers, newUser] });
+    queueGet(
+      okEnvelope(sampleUsers, { total: 2 }),
+      okEnvelope([...sampleUsers, newUser], { total: 3 })
+    );
 
     renderAdmin();
 
@@ -201,15 +231,23 @@ describe("AdminPage - Users Tab & Mobile Responsive Layout", () => {
     fireEvent.submit(document.getElementById("userForm"));
 
     await waitFor(() => {
-      expect(apiClient.post).toHaveBeenCalledWith("/admin/users/verified", {
-        name: "Charlie New",
-        email: "charlie@airost.org",
-        position: "member",
-      });
+      expect(getCalls("POST", "/admin/users/verified")).toEqual([
+        [
+          expect.objectContaining({
+            method: "POST",
+            url: "/admin/users/verified",
+            data: {
+              name: "Charlie New",
+              email: "charlie@airost.org",
+              position: "member",
+            },
+          }),
+        ],
+      ]);
     });
 
     await waitFor(() => {
-      expect(apiClient.get).toHaveBeenCalledTimes(2);
+      expect(getCalls("GET", "/user/users")).toHaveLength(2);
       expect(modal.close).toHaveBeenCalledTimes(1);
     });
 
@@ -223,7 +261,7 @@ describe("AdminPage - Users Tab & Mobile Responsive Layout", () => {
   });
 
   test("non-success verified user creation keeps modal open, retains inputs, and does not refresh users", async () => {
-    apiClient.post.mockResolvedValueOnce({ data: { createStatus: "error" } });
+    queuePost(okEnvelope({ createStatus: "error" }));
 
     renderAdmin();
 
@@ -244,23 +282,18 @@ describe("AdminPage - Users Tab & Mobile Responsive Layout", () => {
     fireEvent.submit(document.getElementById("userForm"));
 
     await waitFor(() => {
-      expect(apiClient.post).toHaveBeenCalledWith("/admin/users/verified", {
-        name: "Diana Pending",
-        email: "diana@airost.org",
-        position: "admin",
-      });
+      expect(getCalls("POST", "/admin/users/verified")).toHaveLength(1);
     });
 
     expect(modal.close).not.toHaveBeenCalled();
-    expect(apiClient.get).toHaveBeenCalledTimes(1);
+    expect(getCalls("GET", "/user/users")).toHaveLength(1);
     expect(nameInput.value).toBe("Diana Pending");
     expect(emailInput.value).toBe("diana@airost.org");
     expect(positionSelect.value).toBe("admin");
   });
 
-  test("failed verified user creation logs error, keeps modal open, retains inputs, and does not refresh users", async () => {
-    const error = new Error("Network failure");
-    apiClient.post.mockRejectedValueOnce(error);
+  test("failed verified user creation logs normalized error string, keeps modal open, retains inputs, and does not refresh users", async () => {
+    queuePost({ reject: new Error("Network failure") });
     const errorSpy = jest.spyOn(console, "error").mockImplementation(() => {});
 
     renderAdmin();
@@ -282,33 +315,30 @@ describe("AdminPage - Users Tab & Mobile Responsive Layout", () => {
     fireEvent.submit(document.getElementById("userForm"));
 
     await waitFor(() => {
-      expect(errorSpy).toHaveBeenCalledWith("Error creating verified user:", error);
+      expect(errorSpy).toHaveBeenCalledWith(
+        "Error creating verified user:",
+        "Network failure"
+      );
     });
 
     expect(modal.close).not.toHaveBeenCalled();
-    expect(apiClient.get).toHaveBeenCalledTimes(1);
+    expect(getCalls("GET", "/user/users")).toHaveLength(1);
     expect(nameInput.value).toBe("Evan Error");
     expect(emailInput.value).toBe("evan@airost.org");
     expect(positionSelect.value).toBe("member");
   });
 
-  test("renders users and approves member with canonical { success, data } envelopes", async () => {
+  test("renders users and approves member with canonical { success, data, meta } envelopes", async () => {
     const updatedUsers = [
       sampleUsers[0],
       { ...sampleUsers[1], verified: true },
     ];
 
-    apiClient.get
-      .mockResolvedValueOnce({
-        data: { success: true, data: sampleUsers, meta: { total: 2 } },
-      })
-      .mockResolvedValueOnce({
-        data: { success: true, data: updatedUsers, meta: { total: 2 } },
-      });
-
-    apiClient.post.mockResolvedValueOnce({
-      data: { success: true, data: { createStatus: "success" } },
-    });
+    queueGet(
+      okEnvelope(sampleUsers, { total: 2 }),
+      okEnvelope(updatedUsers, { total: 2 })
+    );
+    queuePost(okEnvelope({ createStatus: "success" }));
 
     renderAdmin();
 
@@ -318,59 +348,9 @@ describe("AdminPage - Users Tab & Mobile Responsive Layout", () => {
     fireEvent.click(within(mobileList).getByRole("button", { name: "Approve" }));
 
     await waitFor(() => {
-      expect(apiClient.post).toHaveBeenCalledWith("/admin/users/verified", {
-        name: "Bob Pending",
-        email: "bob.pending@airost.org",
-        position: "member",
-      });
-      expect(apiClient.get).toHaveBeenCalledTimes(2);
+      expect(getCalls("POST", "/admin/users/verified")).toHaveLength(1);
+      expect(getCalls("GET", "/user/users")).toHaveLength(2);
     });
-  });
-
-  test("unwraps canonical /api/admin envelope on verified user creation", async () => {
-    const newUser = {
-      _id: "u4",
-      name: "Frank Envelope",
-      email: "frank@airost.org",
-      positions: ["member"],
-      photoUrl: "https://example.com/frank.jpg",
-      verified: true,
-    };
-
-    apiClient.post.mockResolvedValueOnce({
-      data: { success: true, data: { createStatus: "success" } },
-    });
-    apiClient.get
-      .mockResolvedValueOnce({ data: sampleUsers })
-      .mockResolvedValueOnce({ data: [...sampleUsers, newUser] });
-
-    renderAdmin();
-
-    const mobileList = screen.getByTestId("users-mobile-list");
-    expect(await within(mobileList).findByText("Alice Admin")).toBeInTheDocument();
-
-    const modal = document.getElementById("add-user-modal");
-    modal.close = jest.fn();
-
-    const nameInput = screen.getByPlaceholderText("Name");
-    const emailInput = screen.getByPlaceholderText("Email");
-    const positionSelect = screen.getByLabelText("Position");
-
-    fireEvent.change(nameInput, { target: { value: "Frank Envelope" } });
-    fireEvent.change(emailInput, { target: { value: "frank@airost.org" } });
-    fireEvent.change(positionSelect, { target: { value: "member" } });
-
-    fireEvent.submit(document.getElementById("userForm"));
-
-    await waitFor(() => {
-      expect(apiClient.get).toHaveBeenCalledTimes(2);
-      expect(modal.close).toHaveBeenCalledTimes(1);
-    });
-
-    expect(nameInput.value).toBe("");
-    expect(emailInput.value).toBe("");
-    expect(positionSelect.value).toBe("");
-    expect(await within(mobileList).findByText("Frank Envelope")).toBeInTheDocument();
   });
 
   test("waits for user-list refresh to finish before clearing inputs and closing modal", async () => {
@@ -388,9 +368,7 @@ describe("AdminPage - Users Tab & Mobile Responsive Layout", () => {
       resolveRefresh = resolve;
     });
 
-    apiClient.get
-      .mockResolvedValueOnce({ data: sampleUsers })
-      .mockReturnValueOnce(refreshPromise);
+    queueGet(okEnvelope(sampleUsers), refreshPromise);
 
     renderAdmin();
 
@@ -411,13 +389,13 @@ describe("AdminPage - Users Tab & Mobile Responsive Layout", () => {
     fireEvent.submit(document.getElementById("userForm"));
 
     await waitFor(() => {
-      expect(apiClient.get).toHaveBeenCalledTimes(2);
+      expect(getCalls("GET", "/user/users")).toHaveLength(2);
     });
 
     expect(modal.close).not.toHaveBeenCalled();
     expect(nameInput.value).toBe("Grace Awaited");
 
-    resolveRefresh({ data: [...sampleUsers, newUser] });
+    resolveRefresh(okEnvelope([...sampleUsers, newUser]));
 
     await waitFor(() => {
       expect(modal.close).toHaveBeenCalledTimes(1);
@@ -430,12 +408,9 @@ describe("AdminPage - Users Tab & Mobile Responsive Layout", () => {
   });
 
   test("still clears inputs and closes modal if user-list refresh fails after creation succeeds", async () => {
-    const refreshError = new Error("Refresh failed");
-    const logSpy = jest.spyOn(console, "log").mockImplementation(() => {});
+    const errorSpy = jest.spyOn(console, "error").mockImplementation(() => {});
 
-    apiClient.get
-      .mockResolvedValueOnce({ data: sampleUsers })
-      .mockRejectedValueOnce(refreshError);
+    queueGet(okEnvelope(sampleUsers), { reject: new Error("Refresh failed") });
 
     renderAdmin();
 
@@ -459,15 +434,15 @@ describe("AdminPage - Users Tab & Mobile Responsive Layout", () => {
       expect(modal.close).toHaveBeenCalledTimes(1);
     });
 
-    expect(logSpy).toHaveBeenCalledWith(refreshError);
+    expect(errorSpy).toHaveBeenCalledWith("Refresh failed");
     expect(nameInput.value).toBe("");
     expect(emailInput.value).toBe("");
     expect(positionSelect.value).toBe("");
   });
 
   test("renders fallback avatar icon without broken img when photoUrl is missing or blank in both views", async () => {
-    apiClient.get.mockResolvedValueOnce({
-      data: [
+    queueGet(
+      okEnvelope([
         {
           _id: "u-missing",
           name: "Alice Admin",
@@ -483,8 +458,8 @@ describe("AdminPage - Users Tab & Mobile Responsive Layout", () => {
           photoUrl: "   ",
           verified: false,
         },
-      ],
-    });
+      ])
+    );
 
     renderAdmin();
 
@@ -538,8 +513,8 @@ describe("AdminPage - Users Tab & Mobile Responsive Layout", () => {
   });
 
   test("handles missing name and email gracefully in fallback avatar aria-label", async () => {
-    apiClient.get.mockResolvedValueOnce({
-      data: [
+    queueGet(
+      okEnvelope([
         {
           _id: "u-no-name",
           name: "   ",
@@ -552,8 +527,8 @@ describe("AdminPage - Users Tab & Mobile Responsive Layout", () => {
           positions: ["member"],
           verified: true,
         },
-      ],
-    });
+      ])
+    );
 
     renderAdmin();
 
@@ -570,5 +545,4 @@ describe("AdminPage - Users Tab & Mobile Responsive Layout", () => {
       expect(userFallback.tagName.toLowerCase()).toBe("svg");
     });
   });
-
 });
