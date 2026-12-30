@@ -4,6 +4,7 @@ import {
   listProjects,
   listMembers,
 } from "../api/spaceApi";
+import { extractError as sharedExtractError } from "../../shared/api/client";
 import {
   SEED_PROJECTS,
   SEED_USERS,
@@ -22,22 +23,23 @@ export const useSpaceList = () => {
   const [projectsError, setProjectsError] = useState(null);
   const [membersError, setMembersError] = useState(null);
 
-  const handleAuthError = (err) => {
-    if (err.response?.status === 401 || err.response?.data?.error?.code === "UNAUTHENTICATED") {
+  const handleAuthError = useCallback((err) => {
+    if (
+      err?.status === 401 ||
+      err?.code === "UNAUTHENTICATED" ||
+      err?.response?.status === 401 ||
+      err?.response?.data?.error?.code === "UNAUTHENTICATED"
+    ) {
       window.location.href = "/login";
       return true;
     }
     return false;
-  };
+  }, []);
 
-  const extractError = (err, defaultMsg = "Operation failed") => {
-    const errData = err.response?.data?.error;
-    return {
-      message: errData?.message || err.message || defaultMsg,
-      code: errData?.code,
-      details: errData?.details || [],
-    };
-  };
+  const extractError = useCallback(
+    (err, defaultMsg = "Operation failed") => sharedExtractError(err, defaultMsg),
+    []
+  );
 
   const loadAuxData = useCallback(async () => {
     setProjectsError(null);
@@ -50,9 +52,7 @@ export const useSpaceList = () => {
         })
         .catch((err) => {
           setProjects([]);
-          setProjectsError(
-            err.response?.data?.error?.message || err.message || "Failed to load projects"
-          );
+          setProjectsError(sharedExtractError(err, "Failed to load projects").message);
         });
 
       const memberPromise = listMembers()
@@ -62,9 +62,7 @@ export const useSpaceList = () => {
         })
         .catch((err) => {
           setMembers([]);
-          setMembersError(
-            err.response?.data?.error?.message || err.message || "Failed to load members"
-          );
+          setMembersError(sharedExtractError(err, "Failed to load members").message);
         });
 
       await Promise.all([projPromise, memberPromise]);
@@ -82,15 +80,11 @@ export const useSpaceList = () => {
       const [spaceData, projData, memberData] = await Promise.all([
         listSpaces(),
         listProjects().catch((err) => {
-          setProjectsError(
-            err.response?.data?.error?.message || err.message || "Failed to load projects"
-          );
+          setProjectsError(sharedExtractError(err, "Failed to load projects").message);
           throw err;
         }),
         listMembers().catch((err) => {
-          setMembersError(
-            err.response?.data?.error?.message || err.message || "Failed to load members"
-          );
+          setMembersError(sharedExtractError(err, "Failed to load members").message);
           throw err;
         }),
       ]);
@@ -100,13 +94,12 @@ export const useSpaceList = () => {
       return true;
     } catch (err) {
       if (handleAuthError(err)) return false;
-      const msg = err.response?.data?.error?.message || err.message || "Failed to load spaces";
-      setError(msg);
+      setError(sharedExtractError(err, "Failed to load spaces").message);
       return false;
     } finally {
       setLoading(false);
     }
-  }, []);
+  }, [handleAuthError]);
 
   return {
     spaces,

@@ -27,7 +27,7 @@ COPY --chown=node:node . .
 
 USER node
 
-# Expose standard Cloud Run / Container port
+# Expose API container port
 EXPOSE 8080
 
 # Start production server

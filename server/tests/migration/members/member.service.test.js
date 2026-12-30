@@ -25,7 +25,10 @@ describe('member service behavior', () => {
       data: [expect.objectContaining({ name: 'Ada', positions: ['member'] })],
       meta: { page: 1, limit: 20, total: 41 },
     });
-    expect(repository.findDirectoryUsers).toHaveBeenCalledWith({ isActive: true }, { skip: 0, limit: 20 });
+    expect(repository.findDirectoryUsers).toHaveBeenCalledWith(
+      { isActive: true },
+      { skip: 0, limit: 20, sort: { name: 1, _id: 1 } },
+    );
   });
 
   test('returns the default directory page when called without options', async () => {
@@ -36,24 +39,52 @@ describe('member service behavior', () => {
       data: [],
       meta: { page: 1, limit: 20, total: 0 },
     });
-    expect(repository.findDirectoryUsers).toHaveBeenCalledWith({ isActive: true }, { skip: 0, limit: 20 });
+    expect(repository.findDirectoryUsers).toHaveBeenCalledWith(
+      { isActive: true },
+      { skip: 0, limit: 20, sort: { name: 1, _id: 1 } },
+    );
   });
 
-  test('applies search, role, year, and requested page to the directory result', async () => {
+  test('applies search across all directory fields, role, year, sort, and requested page', async () => {
     repository.findDirectoryUsers.mockResolvedValue([]);
     repository.countDirectoryUsers.mockResolvedValue(0);
 
-    const result = await service.getUsers({ search: 'a.*', role: 'admin', year: 'Year 3', page: 3, limit: 7 });
+    const result = await service.getUsers({
+      search: 'a.*',
+      role: 'admin',
+      year: 'Year 3',
+      sort: 'year-desc',
+      page: 3,
+      limit: 7,
+    });
 
     const [filter, pagination] = repository.findDirectoryUsers.mock.calls[0];
     expect(filter.isActive).toBe(true);
     expect(filter.positions).toBe('admin');
     expect(filter.year).toBe('Year 3');
-    expect(filter.$or).toHaveLength(4);
+    expect(filter.$or.map((condition) => Object.keys(condition)[0])).toEqual([
+      'name',
+      'email',
+      'course',
+      'year',
+      'positions',
+    ]);
     expect(filter.$or.every((condition) => Object.values(condition)[0].test('a.*'))).toBe(true);
     expect(filter.$or.every((condition) => !Object.values(condition)[0].test('aaaa'))).toBe(true);
-    expect(pagination).toEqual({ skip: 14, limit: 7 });
+    expect(pagination).toEqual({ skip: 14, limit: 7, sort: { year: -1, name: 1, _id: 1 } });
     expect(result.meta).toEqual({ page: 3, limit: 7, total: 0 });
+  });
+
+  test('falls back to the default sort when an unknown or prototype sort key reaches the service', async () => {
+    repository.findDirectoryUsers.mockResolvedValue([]);
+    repository.countDirectoryUsers.mockResolvedValue(0);
+
+    await service.getUsers({ sort: 'constructor' });
+
+    expect(repository.findDirectoryUsers).toHaveBeenCalledWith(
+      { isActive: true },
+      { skip: 0, limit: 20, sort: { name: 1, _id: 1 } },
+    );
   });
 
   test('propagates repository failures so the HTTP error middleware can handle them', async () => {

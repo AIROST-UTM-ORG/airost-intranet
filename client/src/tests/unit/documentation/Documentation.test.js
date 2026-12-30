@@ -16,6 +16,8 @@ import {
 } from "../../../features/documentation/spaces/api/spaceApi";
 
 jest.mock("../../../shared/api/client", () => {
+  const { normalizeResponse } = jest.requireActual("../../../shared/api/normalizeResponse");
+  const { normalizeError } = jest.requireActual("../../../shared/api/normalizeError");
   const mockClient = {
     get: jest.fn(),
     post: jest.fn(),
@@ -24,10 +26,26 @@ jest.mock("../../../shared/api/client", () => {
     delete: jest.fn(),
     request: jest.fn(),
   };
+  const apiRequest = async (config) => {
+    try {
+      const method = (config?.method || "get").toLowerCase();
+      const response =
+        typeof mockClient[method] === "function"
+          ? await mockClient[method](config.url, config)
+          : await mockClient.request(config);
+      return normalizeResponse(response);
+    } catch (error) {
+      if (error?.__CANCEL__ || error?.code === "ERR_CANCELED") {
+        throw error;
+      }
+      throw normalizeError(error);
+    }
+  };
   return {
     __esModule: true,
     default: mockClient,
     apiClient: mockClient,
+    apiRequest,
     resetAuthUnauthorizedLock: jest.fn(),
   };
 });
@@ -605,9 +623,9 @@ describe("Documentation Feature - All 14 Screens", () => {
           return Promise.reject(new Error("Network Error: Failed to fetch projects"));
         }
         if (url === "/user/users") {
-          return Promise.resolve({ data: [] });
+          return Promise.resolve({ status: 200, data: { success: true, data: [] } });
         }
-        return Promise.resolve({ data: [] });
+        return Promise.resolve({ status: 200, data: { success: true, data: [] } });
       });
 
       render(
@@ -638,12 +656,12 @@ describe("Documentation Feature - All 14 Screens", () => {
       setUseMock(false);
       apiClient.get.mockImplementation((url) => {
         if (url === "/projects") {
-          return Promise.resolve({ data: [] });
+          return Promise.resolve({ status: 200, data: { success: true, data: [] } });
         }
         if (url === "/user/users") {
           return Promise.reject(new Error("Server Error: Failed to fetch members"));
         }
-        return Promise.resolve({ data: [] });
+        return Promise.resolve({ status: 200, data: { success: true, data: [] } });
       });
 
       render(
@@ -667,7 +685,7 @@ describe("Documentation Feature - All 14 Screens", () => {
         if (url === "/projects") {
           return Promise.reject(new Error("Failed to load projects"));
         }
-        return Promise.resolve({ data: [] });
+        return Promise.resolve({ status: 200, data: { success: true, data: [] } });
       });
 
       render(
@@ -691,15 +709,23 @@ describe("Documentation Feature - All 14 Screens", () => {
       apiClient.get.mockImplementation((url) => {
         if (url === "/projects") {
           return Promise.resolve({
-            data: [{ _id: "65f29d20c571c48201a99999", title: "Real Project Beta" }],
+            status: 200,
+            data: {
+              success: true,
+              data: [{ _id: "65f29d20c571c48201a99999", title: "Real Project Beta" }],
+            },
           });
         }
         if (url === "/user/users") {
           return Promise.resolve({
-            data: [{ _id: "65f29d20c571c48201a88888", name: "Real User", email: "user@airost.com" }],
+            status: 200,
+            data: {
+              success: true,
+              data: [{ _id: "65f29d20c571c48201a88888", name: "Real User", email: "user@airost.com" }],
+            },
           });
         }
-        return Promise.resolve({ data: [] });
+        return Promise.resolve({ status: 200, data: { success: true, data: [] } });
       });
 
       render(
@@ -729,7 +755,7 @@ describe("Documentation Feature - All 14 Screens", () => {
     test("listMembers rejects with a normalized error when real API returns a non-array response", async () => {
       setUseMock(false);
       apiClient.get.mockImplementationOnce(() =>
-        Promise.resolve({ data: { message: "Invalid payload format" } })
+        Promise.resolve({ status: 200, data: { success: true, data: { message: "Invalid payload format" } } })
       );
       await expect(listMembers()).rejects.toThrow("Failed to fetch members: invalid response format");
     });
@@ -737,7 +763,7 @@ describe("Documentation Feature - All 14 Screens", () => {
     test("listMembers returns an empty array when real API returns an empty array (does not return seed data)", async () => {
       setUseMock(false);
       apiClient.get.mockImplementationOnce(() =>
-        Promise.resolve({ data: [] })
+        Promise.resolve({ status: 200, data: { success: true, data: [] } })
       );
       const members = await listMembers();
       expect(members).toEqual([]);
@@ -751,27 +777,31 @@ describe("Documentation Feature - All 14 Screens", () => {
       apiClient.get.mockImplementation((url) => {
         if (url === "/airost/doc/spaces") {
           return Promise.resolve({
-            data: [
-              {
-                _id: "space-target-1",
-                title: "Alpha Space",
-                description: "Alpha Space Description",
-                canManage: true,
-                canUpdate: true,
-              },
-            ],
+            status: 200,
+            data: {
+              success: true,
+              data: [
+                {
+                  _id: "space-target-1",
+                  title: "Alpha Space",
+                  description: "Alpha Space Description",
+                  canManage: true,
+                  canUpdate: true,
+                },
+              ],
+            },
           });
         }
         if (url === "/projects") {
-          return Promise.resolve({ data: [] });
+          return Promise.resolve({ status: 200, data: { success: true, data: [] } });
         }
         if (url === "/user/users") {
-          return Promise.resolve({ data: [] });
+          return Promise.resolve({ status: 200, data: { success: true, data: [] } });
         }
         if (url === "/airost/doc/spaces/space-target-1") {
           return Promise.reject(new Error("Network Error: Failed to fetch full space details"));
         }
-        return Promise.resolve({ data: [] });
+        return Promise.resolve({ status: 200, data: { success: true, data: [] } });
       });
 
       render(
@@ -804,16 +834,20 @@ describe("Documentation Feature - All 14 Screens", () => {
       apiClient.get.mockImplementation((url) => {
         if (url === "/airost/doc/spaces/space-target-1") {
           return Promise.resolve({
+            status: 200,
             data: {
-              _id: "space-target-1",
-              title: "Alpha Space",
-              description: "Alpha Space Description",
-              canManage: true,
-              canUpdate: true,
+              success: true,
+              data: {
+                _id: "space-target-1",
+                title: "Alpha Space",
+                description: "Alpha Space Description",
+                canManage: true,
+                canUpdate: true,
+              },
             },
           });
         }
-        return Promise.resolve({ data: [] });
+        return Promise.resolve({ status: 200, data: { success: true, data: [] } });
       });
 
       const retryBtn = within(errorBanner).getByTestId("retry-edit-space-btn");
@@ -845,46 +879,58 @@ describe("Documentation Feature - All 14 Screens", () => {
       apiClient.get.mockImplementation((url) => {
         if (url === "/airost/doc/spaces") {
           return Promise.resolve({
-            data: [
-              {
+            status: 200,
+            data: {
+              success: true,
+              data: [
+                {
+                  _id: "space-long-1",
+                  title: longSpaceTitle,
+                  description: longSpaceDesc,
+                  activeDocumentCount: 1,
+                  canManage: true,
+                  canUpdate: true,
+                },
+              ],
+            },
+          });
+        }
+        if (url === "/airost/doc/spaces/space-long-1") {
+          return Promise.resolve({
+            status: 200,
+            data: {
+              success: true,
+              data: {
                 _id: "space-long-1",
                 title: longSpaceTitle,
                 description: longSpaceDesc,
                 activeDocumentCount: 1,
                 canManage: true,
                 canUpdate: true,
+                areaCounts: { development: 1 },
               },
-            ],
-          });
-        }
-        if (url === "/airost/doc/spaces/space-long-1") {
-          return Promise.resolve({
-            data: {
-              _id: "space-long-1",
-              title: longSpaceTitle,
-              description: longSpaceDesc,
-              activeDocumentCount: 1,
-              canManage: true,
-              canUpdate: true,
-              areaCounts: { development: 1 },
             },
           });
         }
         if (url === "/airost/doc/spaces/space-long-1/documents") {
           return Promise.resolve({
-            data: [
-              {
-                _id: "doc-long-1",
-                title: longDocTitle,
-                provider: "google_docs",
-                url: "https://docs.google.com/document/d/long-doc",
-                area: "development",
-                archived: false,
-              },
-            ],
+            status: 200,
+            data: {
+              success: true,
+              data: [
+                {
+                  _id: "doc-long-1",
+                  title: longDocTitle,
+                  provider: "google_docs",
+                  url: "https://docs.google.com/document/d/long-doc",
+                  area: "development",
+                  archived: false,
+                },
+              ],
+            },
           });
         }
-        return Promise.resolve({ data: [] });
+        return Promise.resolve({ status: 200, data: { success: true, data: [] } });
       });
 
       render(
