@@ -49,7 +49,7 @@ export default function CardDateField({
       setIsEditing(false);
     } catch (requestError) {
       setSaveFailed(true);
-      setError(requestError?.response?.data?.error?.message ||
+      setError(requestError?.normalizedMessage || requestError?.response?.data?.error?.message ||
         requestError?.response?.data?.message || "Could not save the date. Please try again.");
     } finally {
       saving.current = false;
