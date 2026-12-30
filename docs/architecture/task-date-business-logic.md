@@ -46,23 +46,23 @@ Legacy UTC date values are read using their UTC calendar day.
 
 ## API usage
 
-Under `/api/projects`, `POST /tracking` and `PUT /tracking` accept a
-`projectId` and a `tasks` array. `PUT /update` accepts a `projectId` and a
-single `tasks` object containing the `task_id` and changed fields. For example,
-the body of a single-task update can be
+The canonical routes in PR #264 use `POST /api/projects/:projectId/board`
+and `PUT /api/projects/:projectId/board` with a `tasks` array. A single-task
+update uses `PUT /api/projects/:projectId/tasks/:taskId` with the changed
+fields. For example, the body can be
 
 ```json
 {
-  "projectId": 12,
-  "tasks": {
-    "task_id": "task-1",
-    "startDate": "2026-12-28",
-    "dueDate": "2027-01-05"
-  }
+  "startDate": "2026-12-28",
+  "dueDate": "2027-01-05"
 }
 ```
 
-Board reads use `GET /tracking/:uid`. The backend validates date input and
+Board reads use `GET /api/projects/:projectId/board`. The existing client
+uses `GET /api/projects/tracking/:projectId` and the `/api/projects/tracking`
+and `/api/projects/update` mutation routes with the project ID in the request
+body. PR #264 retains these as compatibility aliases.
+The backend validates date input and
 range constraints before saving. Existing task modification permissions
 continue to apply.
 
