@@ -103,7 +103,7 @@ graph TD
 ### Runtime, server, and routing
 | Package | Version | Description |
 | :--- | :--- | :--- |
-| **Node.js** | `>=18.0.0` | JavaScript runtime (Docker uses Node 18; local env runs Node 24). |
+| **Node.js** | `>=20.0.0` | JavaScript runtime (Docker and CI use Node 20; local env may run newer versions such as Node 24). |
 | **express** | `^4.18.2` | Fast, unopinionated minimalist web framework for REST API endpoints. |
 | **cors** | `^2.8.5` | Cross-Origin Resource Sharing middleware for client-server communication. |
 | **dotenv** | `^16.3.1` | Environment variable loader from `.env` file. |
@@ -152,7 +152,7 @@ The project functions as an independent two-tier repository without monorepo too
 
 ### Containerization and deployment
 * **Dockerfiles:** [`server/Dockerfile`](../../server/Dockerfile) (`node:20-alpine`, API on port `8080`) and [`client/Dockerfile`](../../client/Dockerfile) (`node:20-alpine` build, `nginx:alpine` runtime on port `80`). Nginx serves the SPA and proxies `/api/` and `/auth/` to `http://server:8080` ([`client/nginx.conf`](../../client/nginx.conf)).
-* **Host and Compose stacks:** Self-hosted Docker Compose on `ideacentre-a`, using [`docker-compose.prod.yml`](../../docker-compose.prod.yml) as the base layout. Two stacks run side by side:
+* **Host and Compose stacks:** Self-hosted Docker Compose on `ideacentre-a`, using [`docker-compose.prod.yml`](../../docker-compose.prod.yml) as the base layout (the tracked template hardcodes `:latest` tags, `airost-*-prod` container names, port `80:80`, and a local `mongo:7.0` service; host stack configs supply environment-specific names and image tags). Two stacks run side by side:
   * **Staging:** `intranet-staging` at `intranet-staging.airost.dev`
   * **Production:** `intranet-prod` at `intranet.airost.dev`
 * **Ingress:** Cloudflare Tunnel terminates public HTTPS and routes traffic to each stack's Nginx container.
@@ -174,4 +174,4 @@ The project functions as an independent two-tier repository without monorepo too
    Both `date-fns` and `moment` are installed. Because `moment` is in maintenance mode, migrating remaining date calls to `date-fns` eliminates bundle overhead.
 
 4. **Node.js version alignment:**
-   Local development uses newer Node versions, while the production container targets Node 18. Aligning local engines or upgrading the Dockerfile to an updated LTS release (such as Node 20 LTS) ensures consistent behavior across environments.
+   Dockerfiles and CI target Node 20 (`node:20-alpine`), while local development machines may run newer Node releases (such as Node 24). Aligning local Node versions (for example via `.nvmrc` or `engines` in `package.json`) prevents environment-only drift.
