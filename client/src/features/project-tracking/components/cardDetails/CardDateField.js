@@ -66,6 +66,7 @@ export default function CardDateField({
           onKeyDown={(event) => {
             if (event.key === "Escape" && !saving.current) {
               setError("");
+              setSaveFailed(false);
               setDateValue(pickerValue(value));
               setIsEditing(false);
             }
@@ -110,6 +111,7 @@ export default function CardDateField({
               disabled={isSaving}
               onClick={() => {
                 setError("");
+                setSaveFailed(false);
                 setDateValue(pickerValue(value));
                 setIsEditing(false);
               }}
