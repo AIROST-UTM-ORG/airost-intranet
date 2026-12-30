@@ -15,6 +15,7 @@ const makeQuery = (result) => {
   const query = {
     select: jest.fn(() => query),
     populate: jest.fn(() => query),
+    collation: jest.fn(() => query),
     sort: jest.fn(() => query),
     skip: jest.fn(() => query),
     limit: jest.fn(() => query),
@@ -37,10 +38,25 @@ describe('member persistence behavior', () => {
     expect(User.find).toHaveBeenCalledWith({ isActive: true });
     expect(query.select).toHaveBeenCalledWith('_id email name photoUrl positions year course origin description instagramUrl linkedinUrl githubUrl featuredProjectIds googleId isActive');
     expect(query.populate).toHaveBeenCalledWith({ path: 'featuredProjectIds', select: '_id projectId title description lead' });
-    expect(query.sort).toHaveBeenCalledWith({ name: 1 });
+    expect(query.collation).toHaveBeenCalledWith({ locale: 'en', strength: 2 });
+    expect(query.sort).toHaveBeenCalledWith({ name: 1, _id: 1 });
     expect(query.skip).toHaveBeenCalledWith(10);
     expect(query.limit).toHaveBeenCalledWith(5);
     expect(query.lean).toHaveBeenCalledTimes(1);
+  });
+
+  test('forwards an explicit sort specification to the directory query', async () => {
+    const rows = [{ _id: 'member-id', name: 'Zara' }];
+    const query = makeQuery(rows);
+    User.find.mockReturnValue(query);
+
+    await expect(repository.findDirectoryUsers(
+      { isActive: true },
+      { skip: 0, limit: 10, sort: { name: -1, _id: 1 } },
+    )).resolves.toBe(rows);
+
+    expect(query.collation).toHaveBeenCalledWith({ locale: 'en', strength: 2 });
+    expect(query.sort).toHaveBeenCalledWith({ name: -1, _id: 1 });
   });
 
   test('propagates a directory query failure', async () => {
@@ -52,9 +68,11 @@ describe('member persistence behavior', () => {
   });
 
   test('counts matching active directory users', async () => {
-    User.countDocuments.mockResolvedValue(9);
+    const query = makeQuery(9);
+    User.countDocuments.mockReturnValue(query);
     await expect(repository.countDirectoryUsers({ isActive: true, positions: 'member' })).resolves.toBe(9);
     expect(User.countDocuments).toHaveBeenCalledWith({ isActive: true, positions: 'member' });
+    expect(query.collation).toHaveBeenCalledWith({ locale: 'en', strength: 2 });
   });
 
   test('loads a profile document for an authorized update', async () => {

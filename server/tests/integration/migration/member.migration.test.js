@@ -106,6 +106,174 @@ describe('members feature migration integration', () => {
         message: 'Invalid page parameter.',
       });
     });
+
+    test('matches search case-insensitively across name, email, course, year, and positions and escapes regex characters', async () => {
+      const viewer = await createUser({ isActive: false });
+      await createUser({
+        name: 'Grace Hopper',
+        email: 'grace.compiler@example.com',
+        course: 'Software Engineering',
+        year: 'Year 4',
+        positions: ['project lead'],
+      });
+      await createUser({
+        name: 'Alan (C++) Turing',
+        email: 'alan.math@example.com',
+        course: 'Computer Science',
+        year: 'Year 1',
+        positions: ['researcher'],
+      });
+      const agent = await createAuthenticatedAgent(viewer);
+
+      const byName = await agent.get('/api/user/users?search=HOPPER').expect(200);
+      expect(byName.body.data.map((u) => u.name)).toEqual(['Grace Hopper']);
+
+      const byEmail = await agent.get('/api/user/users?search=COMPILER@EXAMPLE').expect(200);
+      expect(byEmail.body.data.map((u) => u.name)).toEqual(['Grace Hopper']);
+
+      const byCourse = await agent.get('/api/user/users?search=software').expect(200);
+      expect(byCourse.body.data.map((u) => u.name)).toEqual(['Grace Hopper']);
+
+      const byYear = await agent.get('/api/user/users?search=year%204').expect(200);
+      expect(byYear.body.data.map((u) => u.name)).toEqual(['Grace Hopper']);
+
+      const byPositions = await agent.get('/api/user/users?search=RESEARCHER').expect(200);
+      expect(byPositions.body.data.map((u) => u.name)).toEqual(['Alan (C++) Turing']);
+
+      const byEscapedRegex = await agent.get('/api/user/users?search=(C%2B%2B)').expect(200);
+      expect(byEscapedRegex.body.data.map((u) => u.name)).toEqual(['Alan (C++) Turing']);
+      expect(byEscapedRegex.body.meta).toEqual({ page: 1, limit: 20, total: 1 });
+
+      await createUser({
+        name: 'Ada Lovelace',
+        email: 'ada@example.com',
+        course: 'Mathematics',
+        year: 'Year 2',
+        positions: ['member'],
+        description: 'unique-bio-only-token',
+      });
+      const byDescriptionOnly = await agent.get('/api/user/users?search=unique-bio-only-token').expect(200);
+      expect(byDescriptionOnly.body.data).toEqual([]);
+      expect(byDescriptionOnly.body.meta).toEqual({ page: 1, limit: 20, total: 0 });
+    });
+
+    test('applies allowlisted global sorting before pagination across page boundaries', async () => {
+      const viewer = await createUser({ isActive: false });
+      await createUser({ name: 'Charlie', email: 'c@example.com', course: 'Robotics', year: 'Year 3', positions: ['member', 'admin'] });
+      await createUser({ name: 'alice', email: 'z@example.com', course: 'AI', year: 'Year 1', positions: ['Lead', 'member'] });
+      await createUser({ name: 'Bob', email: 'a@example.com', course: 'Cybersecurity', year: 'Year 2', positions: ['admin'] });
+      await createUser({ name: 'Dana', email: 'd@example.com', course: 'Data Science', year: 'Year 4', positions: [] });
+      const agent = await createAuthenticatedAgent(viewer);
+
+      const nameDescPage1 = await agent.get('/api/user/users?sort=name-desc&page=1&limit=2').expect(200);
+      const nameDescPage2 = await agent.get('/api/user/users?sort=name-desc&page=2&limit=2').expect(200);
+      expect(nameDescPage1.body.data.map((u) => u.name)).toEqual(['Dana', 'Charlie']);
+      expect(nameDescPage2.body.data.map((u) => u.name)).toEqual(['Bob', 'alice']);
+      expect(nameDescPage1.body.meta).toEqual({ page: 1, limit: 2, total: 4 });
+      expect(nameDescPage2.body.meta).toEqual({ page: 2, limit: 2, total: 4 });
+
+      const byRole = await agent.get('/api/user/users?sort=role').expect(200);
+      expect(byRole.body.data.map((u) => u.name)).toEqual(['Dana', 'Bob', 'alice', 'Charlie']);
+
+      const byRoleDesc = await agent.get('/api/user/users?sort=role-desc').expect(200);
+      expect(byRoleDesc.body.data.map((u) => u.name)).toEqual(['Charlie', 'alice', 'Bob', 'Dana']);
+
+      const byYearDesc = await agent.get('/api/user/users?sort=year-desc').expect(200);
+      expect(byYearDesc.body.data.map((u) => u.name)).toEqual(['Dana', 'Charlie', 'Bob', 'alice']);
+
+      const byEmailAsc = await agent.get('/api/user/users?sort=email-asc').expect(200);
+      expect(byEmailAsc.body.data.map((u) => u.name)).toEqual(['Bob', 'Charlie', 'Dana', 'alice']);
+
+      const byCourseAsc = await agent.get('/api/user/users?sort=course-asc').expect(200);
+      expect(byCourseAsc.body.data.map((u) => u.name)).toEqual(['alice', 'Bob', 'Dana', 'Charlie']);
+    });
+
+    test('supports timestamp sorting, deterministic _id tie-breaking, and combined filter + sort + pagination', async () => {
+      const viewer = await createUser({ isActive: false });
+      const firstId = new mongoose.Types.ObjectId('507f1f77bcf86cd799439011');
+      const secondId = new mongoose.Types.ObjectId('507f1f77bcf86cd799439012');
+      const thirdId = new mongoose.Types.ObjectId('507f1f77bcf86cd799439013');
+
+      await User.collection.insertMany([
+        {
+          _id: thirdId,
+          name: 'Sam',
+          email: 'sam-3@example.com',
+          course: 'Robotics',
+          year: 'Year 2',
+          positions: ['member'],
+          featuredProjectIds: [],
+          isActive: true,
+          createdAt: new Date('2025-01-03T00:00:00.000Z'),
+          updatedAt: new Date('2025-02-01T00:00:00.000Z'),
+        },
+        {
+          _id: firstId,
+          name: 'Sam',
+          email: 'sam-1@example.com',
+          course: 'Robotics',
+          year: 'Year 2',
+          positions: ['Member'],
+          featuredProjectIds: [],
+          isActive: true,
+          createdAt: new Date('2025-01-01T00:00:00.000Z'),
+          updatedAt: new Date('2025-02-03T00:00:00.000Z'),
+        },
+        {
+          _id: secondId,
+          name: 'Sam',
+          email: 'sam-2@example.com',
+          course: 'Robotics',
+          year: 'Year 2',
+          positions: ['member'],
+          featuredProjectIds: [],
+          isActive: true,
+          createdAt: new Date('2025-01-02T00:00:00.000Z'),
+          updatedAt: new Date('2025-02-02T00:00:00.000Z'),
+        },
+      ]);
+      const agent = await createAuthenticatedAgent(viewer);
+
+      const tiePage1 = await agent.get('/api/user/users?sort=name-asc&page=1&limit=2').expect(200);
+      const tiePage2 = await agent.get('/api/user/users?sort=name-asc&page=2&limit=2').expect(200);
+      expect(tiePage1.body.data.map((u) => u._id)).toEqual([firstId.toString(), secondId.toString()]);
+      expect(tiePage2.body.data.map((u) => u._id)).toEqual([thirdId.toString()]);
+
+      const byCreatedDesc = await agent.get('/api/user/users?sort=createdAt-desc').expect(200);
+      expect(byCreatedDesc.body.data.map((u) => u._id)).toEqual([thirdId.toString(), secondId.toString(), firstId.toString()]);
+
+      const byUpdatedDesc = await agent.get('/api/user/users?sort=updatedAt-desc').expect(200);
+      expect(byUpdatedDesc.body.data.map((u) => u._id)).toEqual([firstId.toString(), secondId.toString(), thirdId.toString()]);
+
+      const combined = await agent
+        .get('/api/user/users?search=robotics&role=member&year=Year%202&sort=email-desc&page=2&limit=1')
+        .expect(200);
+      expect(combined.body.meta).toEqual({ page: 2, limit: 1, total: 3 });
+      expect(combined.body.data.map((u) => u.email)).toEqual(['sam-2@example.com']);
+    });
+
+    test.each([
+      '/api/user/users?sort=googleId',
+      '/api/user/users?sort=constructor',
+      '/api/user/users?sort=',
+      '/api/user/users?sort=-name',
+      '/api/user/users?sort=name-asc&sort=name-desc',
+      '/api/user/users?limit=101',
+      '/api/user/users?limit=0x10',
+      '/api/user/users?role=',
+      '/api/user/users?role[]=member',
+      '/api/user/users?year=',
+      '/api/user/users?page[]=1',
+      '/api/user/users?page=1e2',
+    ])('rejects malformed or unallowlisted query %s with 400 VALIDATION_ERROR', async (url) => {
+      const viewer = await createUser({ isActive: false });
+      const agent = await createAuthenticatedAgent(viewer);
+
+      const response = await agent.get(url).expect(400);
+
+      expect(response.body.success).toBe(false);
+      expect(response.body.error.code).toBe('VALIDATION_ERROR');
+    });
   });
 
   describe('profile update routes', () => {
