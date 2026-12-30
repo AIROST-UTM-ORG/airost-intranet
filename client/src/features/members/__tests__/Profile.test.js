@@ -5,15 +5,11 @@ import { MemoryRouter, Route, Routes } from 'react-router-dom';
 import { useQueryClient } from '@tanstack/react-query';
 import Profile from '../pages/Profile/Profile';
 import EditProfile from '../pages/Profile/EditProfile';
-import apiClient from '../../../shared/api/client';
+import { apiClient } from '../../../shared/api';
 import useAuth from '../../../hooks/useAuth';
 import useFetchUsers from '../hooks/useFetchUsers';
 import { makeSquarePhoto } from '../utils/photo';
 
-jest.mock('../../../shared/api/client', () => ({
-  __esModule: true,
-  default: { get: jest.fn(), patch: jest.fn() },
-}));
 jest.mock('@tanstack/react-query', () => ({
   ...jest.requireActual('@tanstack/react-query'),
   useQueryClient: jest.fn(),
@@ -58,16 +54,22 @@ const renderProfileRoutes = (initialEntry = '/profile', state) => render(
 describe('Member profile', () => {
   const setUser = jest.fn();
   const invalidateQueries = jest.fn();
+  let getSpy;
+  let requestSpy;
 
   beforeEach(() => {
     jest.clearAllMocks();
-    apiClient.patch.mockReset();
-    apiClient.get.mockReset();
-    apiClient.get.mockReturnValue(new Promise(() => {}));
+    getSpy = jest.spyOn(apiClient, 'get').mockReturnValue(new Promise(() => {}));
+    requestSpy = jest.spyOn(apiClient, 'request');
     useAuth.mockReturnValue({ user: member, setUser });
     useFetchUsers.mockReturnValue({ data: [member] });
     invalidateQueries.mockResolvedValue(undefined);
     useQueryClient.mockReturnValue({ invalidateQueries });
+  });
+
+  afterEach(() => {
+    getSpy.mockRestore();
+    requestSpy.mockRestore();
   });
 
   test('renders profile details, social links, location, and featured project', () => {
@@ -175,8 +177,14 @@ describe('Member profile', () => {
       user: { ...member, featuredProjectIds: [featuredProjects[0]] },
       setUser,
     });
-    apiClient.get.mockResolvedValueOnce({ data: featuredProjects });
-    apiClient.patch.mockResolvedValue({ data: { ...member, name: 'Alice Tan Updated' } });
+    getSpy.mockResolvedValueOnce({ data: featuredProjects });
+    requestSpy.mockResolvedValueOnce({
+      status: 200,
+      data: {
+        success: true,
+        data: { ...member, name: 'Alice Tan Updated' },
+      },
+    });
     renderProfileRoutes('/profile');
 
     await userEvent.click(screen.getByRole('button', { name: 'Edit profile' }));
@@ -188,17 +196,20 @@ describe('Member profile', () => {
     await userEvent.click(screen.getByRole('button', { name: 'Save changes' }));
 
     await waitFor(() => {
-      expect(apiClient.patch).toHaveBeenCalledWith(
-        '/user/member-1',
-        expect.objectContaining({
+      expect(setUser).toHaveBeenCalledWith(expect.any(Function));
+    });
+    expect(requestSpy).toHaveBeenCalledWith(
+      expect.objectContaining({
+        method: 'PATCH',
+        url: '/user/member-1',
+        data: expect.objectContaining({
           name: 'Alice Tan Updated',
           featuredProjectIds: ['project-1', 'project-2'],
           origin: { state: 'Selangor', country: 'Malaysia' },
           instagramUrl: 'https://instagram.com/alice',
         }),
-      );
-    });
-    expect(setUser).toHaveBeenCalledWith(expect.any(Function));
+      }),
+    );
     expect(invalidateQueries).toHaveBeenCalledWith({ queryKey: ['users'] });
     expect(setUser.mock.calls[0][0](member)).toEqual({
       ...member,
@@ -209,7 +220,8 @@ describe('Member profile', () => {
 
   test('unwraps canonical { success: true, data } responses without polluting user state', async () => {
     const updatedMember = { ...member, name: 'Alice Canonical' };
-    apiClient.patch.mockResolvedValueOnce({
+    requestSpy.mockResolvedValueOnce({
+      status: 200,
       data: {
         success: true,
         data: updatedMember,
@@ -232,8 +244,30 @@ describe('Member profile', () => {
     expect(await screen.findByRole('heading', { name: 'Alice Tan' })).toBeInTheDocument();
   });
 
+  test.each([
+    ['null data', { status: 200, data: { success: true, data: null } }],
+    ['undefined data', { status: 200, data: { success: true, data: undefined } }],
+    ['array data', { status: 200, data: { success: true, data: [member] } }],
+    ['primitive data', { status: 200, data: { success: true, data: 'invalid' } }],
+    ['object missing _id and id', { status: 200, data: { success: true, data: { name: 'Alice' } } }],
+    ['object with blank id', { status: 200, data: { success: true, data: { id: '   ', name: 'Alice' } } }],
+  ])('rejects invalid successful profile payload (%s) without updating state or navigating', async (_label, response) => {
+    requestSpy.mockResolvedValueOnce(response);
+    const consoleError = jest.spyOn(console, 'error').mockImplementation(() => {});
+    renderProfileRoutes('/profile/edit');
+
+    await userEvent.click(screen.getByRole('button', { name: 'Save changes' }));
+
+    expect(await screen.findByRole('alert')).toHaveTextContent('Invalid profile response.');
+    expect(screen.getByRole('heading', { name: 'Edit profile' })).toBeInTheDocument();
+    expect(setUser).not.toHaveBeenCalled();
+    expect(invalidateQueries).not.toHaveBeenCalled();
+    consoleError.mockRestore();
+  });
+
   test('displays error and skips state updates when a 200 response contains a { success: false } envelope', async () => {
-    apiClient.patch.mockResolvedValueOnce({
+    requestSpy.mockResolvedValueOnce({
+      status: 200,
       data: {
         success: false,
         error: { code: 'VALIDATION_ERROR', message: 'Profile envelope rejected.' },
@@ -245,13 +279,31 @@ describe('Member profile', () => {
     await userEvent.click(screen.getByRole('button', { name: 'Save changes' }));
 
     expect(await screen.findByRole('alert')).toHaveTextContent('Profile envelope rejected.');
+    expect(screen.getByRole('heading', { name: 'Edit profile' })).toBeInTheDocument();
+    expect(setUser).not.toHaveBeenCalled();
+    expect(invalidateQueries).not.toHaveBeenCalled();
+    consoleError.mockRestore();
+  });
+
+  test('displays error and skips state updates when a 200 response is malformed', async () => {
+    requestSpy.mockResolvedValueOnce({
+      status: 200,
+      data: { name: 'Unwrapped payload' },
+    });
+    const consoleError = jest.spyOn(console, 'error').mockImplementation(() => {});
+    renderProfileRoutes('/profile/edit');
+
+    await userEvent.click(screen.getByRole('button', { name: 'Save changes' }));
+
+    expect(await screen.findByRole('alert')).toHaveTextContent(/Malformed API response/i);
+    expect(screen.getByRole('heading', { name: 'Edit profile' })).toBeInTheDocument();
     expect(setUser).not.toHaveBeenCalled();
     expect(invalidateQueries).not.toHaveBeenCalled();
     consoleError.mockRestore();
   });
 
   test('displays the API error when saving fails', async () => {
-    apiClient.patch.mockRejectedValue({
+    requestSpy.mockRejectedValueOnce({
       response: { data: { message: 'Profile update rejected.' } },
     });
     const consoleError = jest.spyOn(console, 'error').mockImplementation(() => {});
@@ -283,21 +335,15 @@ describe('Member profile', () => {
 
     // eslint-disable-next-line testing-library/no-node-access
     fireEvent.submit(saveButton.closest('form'));
-    expect(apiClient.patch).not.toHaveBeenCalled();
+    expect(requestSpy).not.toHaveBeenCalled();
     expect(screen.getByText('Correct the highlighted social links before saving.')).toBeInTheDocument();
   });
 
   test.each([
     [
-      'uses error.normalizedMessage when available',
+      'uses error.normalizedMessage when no response error message is present',
       {
         normalizedMessage: 'Normalized profile error.',
-        response: {
-          data: {
-            success: false,
-            error: { code: 'VALIDATION_ERROR', message: 'Raw envelope error.' },
-          },
-        },
       },
       'Normalized profile error.',
     ],
@@ -341,7 +387,7 @@ describe('Member profile', () => {
       'Your profile could not be saved.',
     ],
   ])('%s', async (_description, error, expectedMessage) => {
-    apiClient.patch.mockRejectedValueOnce(error);
+    requestSpy.mockRejectedValueOnce(error);
     const consoleError = jest.spyOn(console, 'error').mockImplementation(() => {});
     renderProfileRoutes('/profile/edit');
 
@@ -375,7 +421,7 @@ describe('Member profile', () => {
     fireEvent.change(fileInput, { target: { files: [invalidFile] } });
 
     expect(screen.getByRole('alert')).toHaveTextContent('Choose an image file to upload.');
-    expect(apiClient.patch).not.toHaveBeenCalled();
+    expect(requestSpy).not.toHaveBeenCalled();
   });
 
   test('rejects profile image files larger than 10 MB', () => {
@@ -425,7 +471,7 @@ describe('Member profile', () => {
 
     await userEvent.click(screen.getByRole('button', { name: 'Save changes' }));
     expect(screen.getByRole('alert')).toHaveTextContent('Your account could not be identified.');
-    expect(apiClient.patch).not.toHaveBeenCalled();
+    expect(requestSpy).not.toHaveBeenCalled();
     unmount();
 
     useAuth.mockReturnValue({ user: { ...member, name: '   ' }, setUser });
@@ -433,7 +479,7 @@ describe('Member profile', () => {
     await userEvent.click(screen.getByRole('button', { name: 'Save changes' }));
 
     expect(screen.getByRole('alert')).toHaveTextContent('Enter your name before saving.');
-    expect(apiClient.patch).not.toHaveBeenCalled();
+    expect(requestSpy).not.toHaveBeenCalled();
   });
 
   test('clears all featured projects when saving an empty selection', async () => {
@@ -441,15 +487,18 @@ describe('Member profile', () => {
       user: { ...member, featuredProjectIds: [] },
       setUser,
     });
-    apiClient.patch.mockResolvedValue({ data: member });
+    requestSpy.mockResolvedValueOnce({ status: 200, data: { success: true, data: member } });
     renderProfileRoutes('/profile/edit');
 
     await userEvent.click(screen.getByRole('button', { name: 'Save changes' }));
 
     await waitFor(() => {
-      expect(apiClient.patch).toHaveBeenCalledWith(
-        '/user/member-1',
-        expect.objectContaining({ featuredProjectIds: [] }),
+      expect(requestSpy).toHaveBeenCalledWith(
+        expect.objectContaining({
+          method: 'PATCH',
+          url: '/user/member-1',
+          data: expect.objectContaining({ featuredProjectIds: [] }),
+        }),
       );
     });
   });
@@ -459,15 +508,18 @@ describe('Member profile', () => {
       user: { ...member, _id: undefined, id: 'fallback-id' },
       setUser,
     });
-    apiClient.patch.mockResolvedValue({ data: member });
+    requestSpy.mockResolvedValueOnce({ status: 200, data: { success: true, data: member } });
     renderProfileRoutes('/profile/edit');
 
     await userEvent.click(screen.getByRole('button', { name: 'Save changes' }));
 
     await waitFor(() => {
-      expect(apiClient.patch).toHaveBeenCalledWith(
-        '/user/fallback-id',
-        expect.any(Object),
+      expect(requestSpy).toHaveBeenCalledWith(
+        expect.objectContaining({
+          method: 'PATCH',
+          url: '/user/fallback-id',
+          data: expect.any(Object),
+        }),
       );
     });
   });

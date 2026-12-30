@@ -1,50 +1,26 @@
 import React, { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useQueryClient } from '@tanstack/react-query';
-import apiClient from '../../../../shared/api/client.js';
+import { apiClient, apiRequest, normalizeError } from '../../../../shared/api';
 import useAuth from '../../../../hooks/useAuth.js';
 import EditProfileForm from '../../components/Profile/EditProfileForm.js';
 import { makeSquarePhoto } from '../../utils/photo.js';
 import { getInitialForm } from '../../utils/profileForm.js';
 import { getSocialErrors } from '../../utils/socialUrl.js';
 
-const getNonEmptyString = (value) =>
-  typeof value === 'string' && value.trim().length > 0 ? value.trim() : null;
+const DEFAULT_SAVE_ERROR = 'Your profile could not be saved.';
 
-const unwrapUserResponse = (payload) => {
-  if (
-    payload &&
-    typeof payload === 'object' &&
-    !Array.isArray(payload) &&
-    'success' in payload
-  ) {
-    if (payload.success !== true) {
-      const errorMessage =
-        getNonEmptyString(
-          typeof payload.error === 'string' ? payload.error : payload.error?.message
-        ) ||
-        getNonEmptyString(payload.message) ||
-        'Your profile could not be saved.';
-      throw new Error(errorMessage);
-    }
-    return payload.data;
-  }
-  return payload;
-};
+const hasValidId = (id) =>
+  (typeof id === 'string' && id.trim().length > 0) ||
+  (typeof id === 'number' && Number.isFinite(id));
 
-const getErrorMessage = (error, fallback) => {
-  const data = error?.response?.data;
-  const nestedError =
-    typeof data?.error === 'string' ? data.error : data?.error?.message;
-
-  return (
-    getNonEmptyString(error?.normalizedMessage) ||
-    getNonEmptyString(data?.message) ||
-    getNonEmptyString(nestedError) ||
-    getNonEmptyString(error?.message) ||
-    fallback
+const isValidUpdatedUser = (value) =>
+  Boolean(
+    value &&
+    typeof value === 'object' &&
+    !Array.isArray(value) &&
+    (hasValidId(value._id) || hasValidId(value.id))
   );
-};
 
 const EditProfile = () => {
   const { user, setUser } = useAuth();
@@ -140,16 +116,25 @@ const EditProfile = () => {
     setIsSaving(true);
     setErrorMessage('');
     try {
-      const response = await apiClient.patch(`/user/${userId}`, payload);
-      const updatedUser = unwrapUserResponse(response.data);
-      if (updatedUser && typeof updatedUser === 'object' && !Array.isArray(updatedUser)) {
-        setUser((current) => ({ ...current, ...updatedUser }));
+      const { data: updatedUser } = await apiRequest({
+        method: 'PATCH',
+        url: `/user/${userId}`,
+        data: payload,
+      });
+      if (!isValidUpdatedUser(updatedUser)) {
+        throw new Error('Invalid profile response.');
       }
+      setUser((current) => ({ ...current, ...updatedUser }));
       await queryClient.invalidateQueries({ queryKey: ['users'] });
       navigate('/profile');
     } catch (error) {
       console.error('Error updating user profile:', error);
-      setErrorMessage(getErrorMessage(error, 'Your profile could not be saved.'));
+      const normalized = normalizeError(error);
+      setErrorMessage(
+        normalized.message === 'An unexpected error occurred'
+          ? DEFAULT_SAVE_ERROR
+          : normalized.message
+      );
     } finally {
       setIsSaving(false);
     }
