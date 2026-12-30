@@ -1,52 +1,49 @@
-import { useEffect, useState } from "react";
-import { useDispatch, useSelector } from "react-redux";
-import { setValue,setTitle } from "app/store";
+import { useEffect, useRef, useState } from "react";
 
+export default function CardTitle({ value, id, onTaskUpdate }) {
+  const [details, setDetails] = useState(value ?? "");
+  const [isEditing, setIsEditing] = useState(false);
+  const committed = useRef(false);
 
-export default function CardTitle({value,id}){
-    const [details,setDetail]=useState(value)
-    const [isEditing, setIsEditing] = useState(false);
-    const dispatch=useDispatch();
-    
-     const handleKeyDown=(e)=>{
-        if(e.key==="Enter"){
-            dispatch(setTitle({id,title:details})) //Write to redux store 
-            setIsEditing(false);
-            e.preventDefault()
-        }
-        //console.log(details)
-    }
+  useEffect(() => setDetails(value ?? ""), [value]);
 
-    const handleBlur=()=>{
-        dispatch(setTitle({id,title:details})) //Write to redux store 
-        setIsEditing(false);
-        //console.log("Modal close")
-    }
+  const commit = () => {
+    if (committed.current) return;
+    committed.current = true;
+    if (details === (value ?? "")) return;
+    onTaskUpdate("title", details);
+  };
 
+  if (!isEditing) {
     return (
-        <>
-        {
-            isEditing===true?
-            (
-                <input
-                type="text"
-                id={id}
-                value={details}
-                autoFocus
-                onChange={(e)=>{
-                    setDetail(e.target.value)
-                    // dispatch(setTitle({id,title:e.target.value})) //Write to redux store 
+      <h3 className="font-bold text-lg" onClick={() => {
+        committed.current = false;
+        setIsEditing(true);
+      }}>
+        {details}
+      </h3>
+    );
+  }
 
-                }} //dispatch(setValue(e.target))
-                style={{color: "white"}}
-                onKeyDown={handleKeyDown}
-                onBlur={handleBlur}
-                className="font-bold text-lg bg-neutral-800"
-                
-                />
-            )
-            : <h3 className="font-bold text-lg" onClick={()=>setIsEditing(true)}>{details}</h3> 
-        }
-        </>
-    )
+  return (
+    <input
+      type="text"
+      id={id}
+      value={details}
+      autoFocus
+      onChange={(event) => setDetails(event.target.value)}
+      onKeyDown={(event) => {
+        if (event.key !== "Enter") return;
+        event.preventDefault();
+        commit();
+        setIsEditing(false);
+      }}
+      onBlur={() => {
+        commit();
+        setIsEditing(false);
+      }}
+      className="font-bold text-lg bg-neutral-800"
+      style={{ color: "white" }}
+    />
+  );
 }

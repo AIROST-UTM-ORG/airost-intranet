@@ -1,6 +1,6 @@
 import "./App.css";
 import { Routes, Route, Navigate } from "react-router-dom";
-import Dashboard from "./pages/Dashboard/Dashboard.js";
+import Dashboard from "./features/dashboard/pages/Dashboard.js";
 import Projects from "./features/projects/pages/Projects";
 import ProjectDetails from "./features/projects/pages/ProjectDetails";
 import Login from "./pages/Login/Login";
@@ -9,7 +9,7 @@ import RequireAuth from "./app/router/RequireAuth";
 import { useState } from "react";
 import { AuthProvider } from "./context/authContext";
 import useAuth from "./hooks/useAuth";
-import Admin from "./pages/Admin/Admin.js";
+import Admin from "./features/admin";
 import Unauthorized from "./pages/Unauthorized/Unauthorized";
 import Documentation from "features/documentation";
 import Events from "./pages/Events/Events";

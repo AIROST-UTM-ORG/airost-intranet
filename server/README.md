@@ -4,12 +4,17 @@ Express + Mongoose backend organized into modular vertical feature slices under 
 
 ## Architecture Overview
 
+Backend contributor and AI coding rules are documented in
+[AGENTS.md](../AGENTS.md).
+
 ```
 server/
-├── app.js                     # Express app factory (session, Passport, CORS, routes, error handling)
-├── server.js                  # HTTP server entry point and database bootstrap
+├── app.js                     # Compatibility export for src/app.js
+├── server.js                  # Compatibility entry point for src/server.js
 ├── passport.js                # Google OAuth 2.0 strategy and session serialization
 ├── src/
+│   ├── app.js                 # Express app factory and middleware
+│   ├── server.js              # Connects to MongoDB and starts the HTTP server
 │   ├── config/                # Environment validation, CORS, MongoDB connection, Google Calendar client
 │   ├── middleware/            # Shared authenticate, authorize, validate, notFound, errorHandler
 │   ├── routes/
@@ -50,7 +55,13 @@ For production:
 ```bash
 cd server
 npm start              # starts node server.js
+# Or run the Docker entry point directly
+node src/server.js
 ```
+
+## Session lifetime
+
+Express stores sessions in MongoDB. Each request with a valid session renews both the browser cookie and the MongoDB expiry for seven days. After seven days of inactivity, the session no longer authenticates, even if MongoDB has yet to remove the expired record.
 
 ## Running Tests
 

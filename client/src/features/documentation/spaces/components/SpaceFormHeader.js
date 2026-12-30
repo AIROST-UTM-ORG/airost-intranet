@@ -21,7 +21,7 @@ const SpaceFormHeader = ({ isEditing, hasProject, initialTitle }) => {
       <h1 className="doc-page-title" data-testid="space-form-title">
         {isEditing ? "Edit Documentation Space" : "Create Documentation Space"}
       </h1>
-      <p className="font-varela text-[14px] text-[#686868] mt-[12px]" data-testid="space-form-subtitle">
+      <p className="font-varela text-[14px] text-[#686868] mt-[12px] break-words" data-testid="space-form-subtitle">
         {subtitleText}
       </p>
     </div>

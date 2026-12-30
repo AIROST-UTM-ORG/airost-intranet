@@ -17,6 +17,7 @@ jobs:
   publish-server:
     name: Build & Publish Server Image
     runs-on: ubuntu-latest
+    timeout-minutes: 30
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
@@ -58,6 +59,7 @@ jobs:
   publish-client:
     name: Build & Publish Client Image
     runs-on: ubuntu-latest
+    timeout-minutes: 30
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4

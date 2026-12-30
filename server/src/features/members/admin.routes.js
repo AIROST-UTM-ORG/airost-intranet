@@ -7,7 +7,6 @@ const controller = require('./admin.controller');
 
 const router = express.Router();
 
-router.get('/users', authenticate, requireAdmin, controller.getUsers);
 router.post(
   '/users/verified',
   authenticate,

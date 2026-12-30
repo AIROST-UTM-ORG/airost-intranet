@@ -31,4 +31,4 @@ USER node
 EXPOSE 8080
 
 # Start production server
-CMD ["node", "server.js"]
+CMD ["node", "src/server.js"]

@@ -4,7 +4,6 @@
  *
  * Routes tested:
  *   GET  /api/user/users
- *   GET  /admin/users
  *   POST /admin/users/verified
  */
 
@@ -15,7 +14,6 @@ const cookieSignature = require('cookie-signature');
 const { connect, clearDatabase, closeDatabase } = require('../setup/mongoSetup');
 const { createApp } = require('../../app');
 const User = require('../../src/features/members/models/member.model');
-const VerifiedUser = require('../../src/features/members/models/verifiedUser.model');
 require('../../src/features/projects/models/project.model');
 
 let app;
@@ -114,7 +112,7 @@ describe('GET /api/user/users', () => {
     expect(charlie).not.toHaveProperty('googleId');
   });
 
-  test('marks a logged-in user as not verified when no VerifiedUser record exists', async () => {
+  test('marks a logged-in user as not verified when positions is empty', async () => {
     const loggedInUser = await seedUser({ email: 'unverified@airost.com', googleId: 'gid-002', positions: [] });
     const cookie = await authenticatedCookie(loggedInUser._id);
 
@@ -122,46 +120,6 @@ describe('GET /api/user/users', () => {
     const user = res.body.data.find((u) => u.email === 'unverified@airost.com');
     expect(user.verified).toBe(false);
     expect(user.loggedIn).toBe(true);
-  });
-});
-
-// ── GET /admin/users (Legacy) ────────────────────────────────────────────────
-
-describe('GET /admin/users', () => {
-  test('returns 401 when the requester is unauthenticated', async () => {
-    const res = await request(app).get('/admin/users');
-    expect(res.status).toBe(401);
-  });
-
-  test('returns 403 when authenticated caller is not an admin', async () => {
-    const member = await seedUser({ email: 'non-admin@airost.com', positions: ['member'] });
-    const cookie = await authenticatedCookie(member._id);
-
-    const res = await request(app).get('/admin/users').set('Cookie', cookie);
-    expect(res.status).toBe(403);
-  });
-
-  test('returns raw array of merged users for authenticated admin', async () => {
-    const adminCookie = await authenticatedAdminCookie();
-    await seedUser({ email: 'member1@airost.com', positions: ['member'] });
-    await VerifiedUser.create({
-      name: 'Verified Unregistered',
-      email: 'verified.unregistered@airost.com',
-      position: ['member'],
-    });
-
-    const res = await request(app).get('/admin/users').set('Cookie', adminCookie);
-    expect(res.status).toBe(200);
-    expect(Array.isArray(res.body)).toBe(true);
-
-    const registered = res.body.find((u) => u.email === 'member1@airost.com');
-    expect(registered).toBeDefined();
-    expect(registered.loggedIn).toBe(true);
-
-    const unreg = res.body.find((u) => u.email === 'verified.unregistered@airost.com');
-    expect(unreg).toBeDefined();
-    expect(unreg.loggedIn).toBe(false);
-    expect(unreg.verified).toBe(true);
   });
 });
 
@@ -215,6 +173,37 @@ describe('POST /admin/users/verified', () => {
       .send({ name: 'n'.repeat(101), email: 'dave@airost.com', position: 'member' });
     expect(res3.status).toBe(400);
     expect(res3.body.error.code).toBe('VALIDATION_ERROR');
+
+    // Unassignable position
+    const res4 = await request(app)
+      .post('/admin/users/verified')
+      .set('Cookie', cookie)
+      .send({ name: 'Dave', email: 'dave@airost.com', position: 'superadmin' });
+    expect(res4.status).toBe(400);
+    expect(res4.body.error.code).toBe('VALIDATION_ERROR');
+  });
+
+  test('handles concurrent requests for the same email atomically without duplicate users', async () => {
+    const cookie = await authenticatedAdminCookie();
+
+    const [res1, res2] = await Promise.all([
+      request(app)
+        .post('/admin/users/verified')
+        .set('Cookie', cookie)
+        .send({ name: 'Concurrent User', email: 'CONCURRENT@AIROST.COM', position: 'member' }),
+      request(app)
+        .post('/admin/users/verified')
+        .set('Cookie', cookie)
+        .send({ name: 'Concurrent User', email: 'concurrent@airost.com', position: 'admin' }),
+    ]);
+
+    expect([res1.status, res2.status].sort()).toEqual([200, 201]);
+    expect(res1.body.createStatus).toBe('success');
+    expect(res2.body.createStatus).toBe('success');
+
+    const docs = await User.find({ email: 'concurrent@airost.com' });
+    expect(docs).toHaveLength(1);
+    expect(docs[0].positions.sort()).toEqual(['admin', 'member']);
   });
 
   test('creates a placeholder User for a verified member with normalized email and trims', async () => {

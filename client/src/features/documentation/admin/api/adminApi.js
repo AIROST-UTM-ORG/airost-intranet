@@ -1,4 +1,4 @@
-import { realApiClient, createError, sleep, fetchActiveMembers, unwrapApiData } from "../../shared/api/client";
+import { docApiRequest, createError, sleep, fetchActiveMembers } from "../../shared/api/client";
 import { MockScenarios } from "../../shared/constants";
 import {
   USE_MOCK,
@@ -97,10 +97,18 @@ export const getAdminSpaces = async ({ page = 1, limit = 25, q = "" } = {}) => {
     };
   }
 
-  const response = await realApiClient.get("/airost/doc/admin/spaces", {
+  const { data, meta } = await docApiRequest({
+    method: "get",
+    url: "/airost/doc/admin/spaces",
     params: { page, limit, q: q || undefined },
   });
-  return unwrapApiData(response);
+  const spaces = Array.isArray(data) ? data : data?.spaces || [];
+  return {
+    spaces,
+    page: data?.page ?? meta?.page ?? page,
+    limit: data?.limit ?? meta?.limit ?? limit,
+    total: data?.total ?? meta?.total ?? spaces.length,
+  };
 };
 
 /**
@@ -143,10 +151,12 @@ export const reassignSpaceOwner = async (spaceId, userId) => {
     };
   }
 
-  const response = await realApiClient.patch(`/airost/doc/admin/spaces/${spaceId}/owner`, {
-    userId,
+  const { data } = await docApiRequest({
+    method: "patch",
+    url: `/airost/doc/admin/spaces/${spaceId}/owner`,
+    data: { userId },
   });
-  return unwrapApiData(response);
+  return data;
 };
 
 /**
@@ -160,8 +170,11 @@ export const deleteSpace = async (spaceId) => {
     return deleteMockSpace(spaceId);
   }
 
-  const response = await realApiClient.delete(`/airost/doc/spaces/${spaceId}`);
-  return response.data;
+  const { data } = await docApiRequest({
+    method: "delete",
+    url: `/airost/doc/spaces/${spaceId}`,
+  });
+  return data;
 };
 
 /**

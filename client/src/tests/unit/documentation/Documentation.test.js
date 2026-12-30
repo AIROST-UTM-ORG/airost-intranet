@@ -16,6 +16,8 @@ import {
 } from "../../../features/documentation/spaces/api/spaceApi";
 
 jest.mock("../../../shared/api/client", () => {
+  const { normalizeResponse } = jest.requireActual("../../../shared/api/normalizeResponse");
+  const { normalizeError } = jest.requireActual("../../../shared/api/normalizeError");
   const mockClient = {
     get: jest.fn(),
     post: jest.fn(),
@@ -24,10 +26,26 @@ jest.mock("../../../shared/api/client", () => {
     delete: jest.fn(),
     request: jest.fn(),
   };
+  const apiRequest = async (config) => {
+    try {
+      const method = (config?.method || "get").toLowerCase();
+      const response =
+        typeof mockClient[method] === "function"
+          ? await mockClient[method](config.url, config)
+          : await mockClient.request(config);
+      return normalizeResponse(response);
+    } catch (error) {
+      if (error?.__CANCEL__ || error?.code === "ERR_CANCELED") {
+        throw error;
+      }
+      throw normalizeError(error);
+    }
+  };
   return {
     __esModule: true,
     default: mockClient,
     apiClient: mockClient,
+    apiRequest,
     resetAuthUnauthorizedLock: jest.fn(),
   };
 });
@@ -147,7 +165,7 @@ describe("Documentation Feature - All 14 Screens", () => {
   // -------------------------------------------------------------------------
   // Screen 4: Documentation — Manager space menu
   // -------------------------------------------------------------------------
-  test("Screen 4: Clicking overflow menu on space card opens Edit space and Manage permissions", async () => {
+  test("Screen 4: Clicking overflow menu on space card shows a single Edit space & permissions action", async () => {
     await renderDocumentation();
 
     const menuTrigger = await screen.findByTestId(
@@ -156,10 +174,11 @@ describe("Documentation Feature - All 14 Screens", () => {
     fireEvent.click(menuTrigger);
 
     const editMenuItem = await screen.findByTestId("edit-space-menu-item");
-    const managePermsMenuItem = screen.getByTestId("manage-permissions-menu-item");
 
-    expect(editMenuItem).toHaveTextContent("Edit space");
-    expect(managePermsMenuItem).toHaveTextContent("Manage permissions");
+    expect(editMenuItem).toHaveTextContent("Edit space & permissions");
+    // The duplicate Manage permissions action no longer exists (Issue #188)
+    expect(screen.queryByTestId("manage-permissions-menu-item")).not.toBeInTheDocument();
+    expect(screen.queryByText("Manage permissions")).not.toBeInTheDocument();
 
     // Clicking Edit space navigates to Screen 7 (Edit Documentation Space)
     fireEvent.click(editMenuItem);
@@ -339,6 +358,21 @@ describe("Documentation Feature - All 14 Screens", () => {
     fireEvent.click(addDocBtn);
     expect(await screen.findByTestId("doc-form-title")).toHaveTextContent("Add Document");
     expect(screen.getByTestId("area-select-trigger")).toHaveTextContent("Deployment");
+  });
+
+  // -------------------------------------------------------------------------
+  // Space header: Add Document button shows a single plus sign (Issue #187)
+  // -------------------------------------------------------------------------
+  test("Space header Add Document button renders a single plus icon and no literal plus in the label", async () => {
+    await renderDocumentation();
+
+    const openBtn = await screen.findByTestId("open-space-btn-65f29d20c571c48201a00001");
+    fireEvent.click(openBtn);
+
+    const addDocBtn = await screen.findByTestId("add-document-btn");
+    expect(addDocBtn).toHaveTextContent(/^Add Document$/);
+    expect(addDocBtn.textContent).not.toContain("+");
+    expect(addDocBtn.querySelectorAll("svg")).toHaveLength(1);
   });
 
   // -------------------------------------------------------------------------
@@ -589,9 +623,9 @@ describe("Documentation Feature - All 14 Screens", () => {
           return Promise.reject(new Error("Network Error: Failed to fetch projects"));
         }
         if (url === "/user/users") {
-          return Promise.resolve({ data: [] });
+          return Promise.resolve({ status: 200, data: { success: true, data: [] } });
         }
-        return Promise.resolve({ data: [] });
+        return Promise.resolve({ status: 200, data: { success: true, data: [] } });
       });
 
       render(
@@ -622,12 +656,12 @@ describe("Documentation Feature - All 14 Screens", () => {
       setUseMock(false);
       apiClient.get.mockImplementation((url) => {
         if (url === "/projects") {
-          return Promise.resolve({ data: [] });
+          return Promise.resolve({ status: 200, data: { success: true, data: [] } });
         }
         if (url === "/user/users") {
           return Promise.reject(new Error("Server Error: Failed to fetch members"));
         }
-        return Promise.resolve({ data: [] });
+        return Promise.resolve({ status: 200, data: { success: true, data: [] } });
       });
 
       render(
@@ -651,7 +685,7 @@ describe("Documentation Feature - All 14 Screens", () => {
         if (url === "/projects") {
           return Promise.reject(new Error("Failed to load projects"));
         }
-        return Promise.resolve({ data: [] });
+        return Promise.resolve({ status: 200, data: { success: true, data: [] } });
       });
 
       render(
@@ -675,15 +709,23 @@ describe("Documentation Feature - All 14 Screens", () => {
       apiClient.get.mockImplementation((url) => {
         if (url === "/projects") {
           return Promise.resolve({
-            data: [{ _id: "65f29d20c571c48201a99999", title: "Real Project Beta" }],
+            status: 200,
+            data: {
+              success: true,
+              data: [{ _id: "65f29d20c571c48201a99999", title: "Real Project Beta" }],
+            },
           });
         }
         if (url === "/user/users") {
           return Promise.resolve({
-            data: [{ _id: "65f29d20c571c48201a88888", name: "Real User", email: "user@airost.com" }],
+            status: 200,
+            data: {
+              success: true,
+              data: [{ _id: "65f29d20c571c48201a88888", name: "Real User", email: "user@airost.com" }],
+            },
           });
         }
-        return Promise.resolve({ data: [] });
+        return Promise.resolve({ status: 200, data: { success: true, data: [] } });
       });
 
       render(
@@ -713,7 +755,7 @@ describe("Documentation Feature - All 14 Screens", () => {
     test("listMembers rejects with a normalized error when real API returns a non-array response", async () => {
       setUseMock(false);
       apiClient.get.mockImplementationOnce(() =>
-        Promise.resolve({ data: { message: "Invalid payload format" } })
+        Promise.resolve({ status: 200, data: { success: true, data: { message: "Invalid payload format" } } })
       );
       await expect(listMembers()).rejects.toThrow("Failed to fetch members: invalid response format");
     });
@@ -721,7 +763,7 @@ describe("Documentation Feature - All 14 Screens", () => {
     test("listMembers returns an empty array when real API returns an empty array (does not return seed data)", async () => {
       setUseMock(false);
       apiClient.get.mockImplementationOnce(() =>
-        Promise.resolve({ data: [] })
+        Promise.resolve({ status: 200, data: { success: true, data: [] } })
       );
       const members = await listMembers();
       expect(members).toEqual([]);
@@ -735,27 +777,31 @@ describe("Documentation Feature - All 14 Screens", () => {
       apiClient.get.mockImplementation((url) => {
         if (url === "/airost/doc/spaces") {
           return Promise.resolve({
-            data: [
-              {
-                _id: "space-target-1",
-                title: "Alpha Space",
-                description: "Alpha Space Description",
-                canManage: true,
-                canUpdate: true,
-              },
-            ],
+            status: 200,
+            data: {
+              success: true,
+              data: [
+                {
+                  _id: "space-target-1",
+                  title: "Alpha Space",
+                  description: "Alpha Space Description",
+                  canManage: true,
+                  canUpdate: true,
+                },
+              ],
+            },
           });
         }
         if (url === "/projects") {
-          return Promise.resolve({ data: [] });
+          return Promise.resolve({ status: 200, data: { success: true, data: [] } });
         }
         if (url === "/user/users") {
-          return Promise.resolve({ data: [] });
+          return Promise.resolve({ status: 200, data: { success: true, data: [] } });
         }
         if (url === "/airost/doc/spaces/space-target-1") {
           return Promise.reject(new Error("Network Error: Failed to fetch full space details"));
         }
-        return Promise.resolve({ data: [] });
+        return Promise.resolve({ status: 200, data: { success: true, data: [] } });
       });
 
       render(
@@ -788,16 +834,20 @@ describe("Documentation Feature - All 14 Screens", () => {
       apiClient.get.mockImplementation((url) => {
         if (url === "/airost/doc/spaces/space-target-1") {
           return Promise.resolve({
+            status: 200,
             data: {
-              _id: "space-target-1",
-              title: "Alpha Space",
-              description: "Alpha Space Description",
-              canManage: true,
-              canUpdate: true,
+              success: true,
+              data: {
+                _id: "space-target-1",
+                title: "Alpha Space",
+                description: "Alpha Space Description",
+                canManage: true,
+                canUpdate: true,
+              },
             },
           });
         }
-        return Promise.resolve({ data: [] });
+        return Promise.resolve({ status: 200, data: { success: true, data: [] } });
       });
 
       const retryBtn = within(errorBanner).getByTestId("retry-edit-space-btn");
@@ -806,6 +856,167 @@ describe("Documentation Feature - All 14 Screens", () => {
       // Now edit form opens successfully and error banner is cleared
       expect(await screen.findByTestId("space-form-screen")).toBeInTheDocument();
       expect(screen.queryByTestId("edit-space-error-banner")).not.toBeInTheDocument();
+    });
+  });
+
+  // -------------------------------------------------------------------------
+  // Responsive Layout & Edge Cases (Issue #157)
+  // -------------------------------------------------------------------------
+  describe("Responsive Layout & Edge Cases", () => {
+    afterEach(() => {
+      setUseMock(true);
+    });
+
+    test("SpaceCard and DocumentCard wrap long titles/descriptions cleanly and keep action triggers accessible", async () => {
+      setUseMock(false);
+      const longSpaceTitle =
+        "SuperLongDocumentationSpaceTitleForMobileViewportWrappingVerificationWithoutOverflow";
+      const longSpaceDesc =
+        "A very long description explaining the architecture, onboarding, and release procedures for narrow mobile viewports.";
+      const longDocTitle =
+        "ExtremelyLongDocumentTitleThatShouldWrapCleanlyOn360pxMobileScreensWithoutCollidingWithActions";
+
+      apiClient.get.mockImplementation((url) => {
+        if (url === "/airost/doc/spaces") {
+          return Promise.resolve({
+            status: 200,
+            data: {
+              success: true,
+              data: [
+                {
+                  _id: "space-long-1",
+                  title: longSpaceTitle,
+                  description: longSpaceDesc,
+                  activeDocumentCount: 1,
+                  canManage: true,
+                  canUpdate: true,
+                },
+              ],
+            },
+          });
+        }
+        if (url === "/airost/doc/spaces/space-long-1") {
+          return Promise.resolve({
+            status: 200,
+            data: {
+              success: true,
+              data: {
+                _id: "space-long-1",
+                title: longSpaceTitle,
+                description: longSpaceDesc,
+                activeDocumentCount: 1,
+                canManage: true,
+                canUpdate: true,
+                areaCounts: { development: 1 },
+              },
+            },
+          });
+        }
+        if (url === "/airost/doc/spaces/space-long-1/documents") {
+          return Promise.resolve({
+            status: 200,
+            data: {
+              success: true,
+              data: [
+                {
+                  _id: "doc-long-1",
+                  title: longDocTitle,
+                  provider: "google_docs",
+                  url: "https://docs.google.com/document/d/long-doc",
+                  area: "development",
+                  archived: false,
+                },
+              ],
+            },
+          });
+        }
+        return Promise.resolve({ status: 200, data: { success: true, data: [] } });
+      });
+
+      render(
+        <MemoryRouter initialEntries={["/doc"]}>
+          <Documentation />
+        </MemoryRouter>
+      );
+
+      const spaceCard = await screen.findByTestId("space-card-space-long-1");
+      const spaceHeading = within(spaceCard).getByText(longSpaceTitle);
+      const spaceDescEl = within(spaceCard).getByText(longSpaceDesc);
+      expect(spaceHeading).toHaveClass("break-words");
+      expect(spaceDescEl).toHaveClass("break-words");
+      expect(spaceHeading.closest(".min-w-0")).not.toBeNull();
+      expect(screen.getByTestId("space-menu-trigger-space-long-1")).toBeEnabled();
+
+      const openSpaceBtn = screen.getByTestId("open-space-btn-space-long-1");
+      expect(openSpaceBtn).toBeEnabled();
+      fireEvent.click(openSpaceBtn);
+
+      const docCard = await screen.findByTestId("document-card-doc-long-1");
+      const docHeading = within(docCard).getByText(longDocTitle);
+      expect(docHeading).toHaveClass("break-words");
+      expect(docHeading.closest(".min-w-0")).not.toBeNull();
+      expect(screen.getByTestId("open-document-btn-doc-long-1")).toHaveAttribute(
+        "href",
+        "https://docs.google.com/document/d/long-doc"
+      );
+      expect(screen.getByTestId("doc-menu-trigger-doc-long-1")).toBeEnabled();
+    });
+
+    test("AreaTabs renders all 6 area tabs inside a horizontally scrollable min-w-0 container and supports selection", async () => {
+      await renderDocumentation();
+
+      const openBtn = await screen.findByTestId("open-space-btn-65f29d20c571c48201a00001");
+      fireEvent.click(openBtn);
+
+      const areaKeys = [
+        "general",
+        "requirements",
+        "design",
+        "development",
+        "testing",
+        "deployment",
+      ];
+
+      const firstTab = await screen.findByTestId(`area-tab-${areaKeys[0]}`);
+      const scrollContainer = firstTab.parentElement;
+      expect(scrollContainer).toHaveClass("overflow-x-auto");
+      expect(scrollContainer).toHaveClass("min-w-0");
+
+      areaKeys.forEach((key) => {
+        expect(screen.getByTestId(`area-tab-${key}`)).toBeInTheDocument();
+      });
+
+      fireEvent.click(screen.getByTestId("area-tab-testing"));
+      expect(screen.getByTestId("current-area-title")).toHaveTextContent("Testing");
+    });
+
+    test("MemberPicker renders selected pills with min-w-0/truncate and keeps search usable with multiple selections", async () => {
+      await renderDocumentation();
+
+      fireEvent.click(await screen.findByTestId("add-space-btn"));
+      expect(await screen.findByTestId("space-form-screen")).toBeInTheDocument();
+
+      fireEvent.click(screen.getByTestId("update-radio-selected"));
+      const trigger = screen.getByTestId("member-picker-trigger");
+      expect(trigger).toHaveClass("min-w-0");
+
+      fireEvent.click(trigger);
+      const dropdown = await screen.findByTestId("member-picker-dropdown");
+      expect(dropdown).toBeInTheDocument();
+
+      fireEvent.click(await screen.findByTestId("member-checkbox-Jess"));
+      fireEvent.click(screen.getByTestId("member-checkbox-Chang Xi"));
+
+      const jessRemoveBtn = within(trigger).getByTestId("remove-member-Jess");
+      const jessPill = jessRemoveBtn.parentElement;
+      expect(jessPill).toHaveClass("min-w-0");
+      expect(within(jessPill).getByText("Jess")).toHaveClass("truncate");
+      expect(within(trigger).getByTestId("remove-member-Chang Xi")).toBeInTheDocument();
+
+      const searchInput = screen.getByTestId("member-picker-search");
+      fireEvent.change(searchInput, { target: { value: "Wesley" } });
+      expect(screen.getByTestId("member-checkbox-Wesley")).toBeInTheDocument();
+      expect(screen.queryByTestId("member-checkbox-Jess")).not.toBeInTheDocument();
     });
   });
 });

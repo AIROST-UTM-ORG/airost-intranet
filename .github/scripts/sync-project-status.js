@@ -19,39 +19,21 @@ const reviewState = (process.env.REVIEW_STATE || '').toLowerCase();
 
 const owner = process.env.REPO_OWNER || process.env.GITHUB_REPOSITORY_OWNER;
 const repo = process.env.REPO_NAME || (process.env.GITHUB_REPOSITORY ? process.env.GITHUB_REPOSITORY.split('/')[1] : null);
-const prNumber = parseInt(process.env.PR_NUMBER, 10);
+const prNumber = Number(process.env.PR_NUMBER);
 
 if (!token) {
   console.warn('::warning::No authentication token provided (PROJECT_AUTOMATION_TOKEN, GH_TOKEN, or GITHUB_TOKEN). Skipping project status sync.');
   process.exit(0);
 }
 
-if (!owner || !repo || isNaN(prNumber)) {
+if (!owner || !repo || !Number.isSafeInteger(prNumber) || prNumber <= 0) {
   console.error(`::error::Missing required repository or PR information: owner=${owner}, repo=${repo}, prNumber=${prNumber}`);
   process.exit(1);
 }
 
-async function graphql(query, variables = {}) {
-  const res = await fetch('https://api.github.com/graphql', {
-    method: 'POST',
-    headers: {
-      'Authorization': `Bearer ${token}`,
-      'Content-Type': 'application/json',
-      'User-Agent': 'sync-project-status'
-    },
-    body: JSON.stringify({ query, variables })
-  });
+const { graphql: queryGitHub, check, nonempty, nodes, findProjectItem } = require('./github-api');
 
-  const body = await res.json();
-  if (!res.ok) {
-    const errorMsg = body.message || (body.errors && body.errors.length > 0 ? body.errors.map(e => e.message).join(' | ') : `HTTP ${res.status}`);
-    throw new Error(errorMsg);
-  }
-  if (body.errors && body.errors.length > 0) {
-    throw new Error(body.errors.map(e => e.message).join(' | '));
-  }
-  return body.data;
-}
+const graphql = (query, variables) => queryGitHub(query, variables, token);
 
 async function run() {
   console.log(`Starting project status sync for PR #${prNumber} in ${owner}/${repo}...`);
@@ -65,12 +47,14 @@ async function run() {
           isDraft
           state
           latestReviews(first: 20) {
+            pageInfo { hasNextPage }
             nodes {
               state
               author { login }
             }
           }
           projectItems(first: 10) {
+            pageInfo { hasNextPage }
             nodes {
               id
               project { id }
@@ -83,12 +67,14 @@ async function run() {
             }
           }
           closingIssuesReferences(first: 20) {
+            pageInfo { hasNextPage }
             nodes {
               id
               number
               title
               state
               projectItems(first: 10) {
+                pageInfo { hasNextPage }
                 nodes {
                   id
                   project { id }
@@ -107,42 +93,19 @@ async function run() {
     }
   `;
 
-  let data;
-  try {
-    data = await graphql(query, { owner, repo, prNumber });
-  } catch (err) {
-    const msg = (err.message || '').toLowerCase();
-    const isPermissionOrTokenError =
-      msg.includes('resource not accessible') ||
-      msg.includes('token') ||
-      msg.includes('permission') ||
-      msg.includes('scope') ||
-      msg.includes('bad credentials') ||
-      msg.includes('unauthorized') ||
-      msg.includes('forbidden') ||
-      msg.includes('not have permission');
-
-    if (isPermissionOrTokenError) {
-      console.warn('::warning::Project #6 automation token not configured or lacks permissions. Skipping status sync.');
-      process.exit(0);
-    }
-
-    console.error(`::error::Failed to query PR and linked issues: ${err.message}`);
-    process.exit(1);
-  }
-
+  const data = await graphql(query, { owner, repo, prNumber });
   const pr = data?.repository?.pullRequest;
-  if (!pr) {
-    console.log(`PR #${prNumber} not found.`);
-    return;
-  }
+  check(nonempty(pr?.id) && ['OPEN', 'CLOSED', 'MERGED'].includes(pr.state), 'PR status');
 
   if (pr.state === 'CLOSED' || pr.state === 'MERGED') {
     console.log(`PR #${prNumber} is ${pr.state}. Leaving status unchanged.`);
     return;
   }
 
-  const hasChangesRequested = pr.latestReviews?.nodes?.some(r => r.state === 'CHANGES_REQUESTED');
+  check(typeof pr.isDraft === 'boolean', 'PR draft state');
+  const reviews = nodes(pr.latestReviews, 'latest reviews', review =>
+    ['APPROVED', 'CHANGES_REQUESTED', 'COMMENTED', 'DISMISSED', 'PENDING'].includes(review.state));
+  const hasChangesRequested = reviews.some(r => r.state === 'CHANGES_REQUESTED');
 
   // Determine target status
   let targetOptionId = inReviewOptionId;
@@ -185,7 +148,7 @@ async function run() {
   const targets = [];
 
   // PR target
-  const prProjectItem = pr.projectItems?.nodes?.find(item => item.project?.id === projectId);
+  const prProjectItem = findProjectItem(pr, projectId);
   targets.push({
     type: 'PR',
     number: prNumber,
@@ -194,14 +157,15 @@ async function run() {
   });
 
   // Closing issues targets
-  const closingIssues = pr.closingIssuesReferences?.nodes || [];
+  const closingIssues = nodes(pr.closingIssuesReferences, 'closing issues', issue =>
+    nonempty(issue.id) && Number.isSafeInteger(issue.number) && ['OPEN', 'CLOSED'].includes(issue.state));
   for (const issue of closingIssues) {
     if (issue.state === 'CLOSED' || issue.state !== 'OPEN') {
       console.log(`Issue #${issue.number} is ${issue.state}. Leaving status unchanged.`);
       continue;
     }
 
-    const issueProjectItem = issue.projectItems?.nodes?.find(item => item.project?.id === projectId);
+    const issueProjectItem = findProjectItem(issue, projectId);
     targets.push({
       type: 'Issue',
       number: issue.number,
@@ -257,7 +221,8 @@ async function run() {
         console.log(`✓ Successfully updated ${target.type} #${target.number} to "${targetStatusName}".`);
       }
     } catch (err) {
-      console.warn(`::warning::Could not update status for ${target.type} #${target.number}: ${err.message}. If this is a permissions error, verify PROJECT_AUTOMATION_TOKEN secret is configured with org project access.`);
+      console.warn(`::warning::Could not update status for ${target.type} #${target.number}: ${err.message}`);
+      return;
     }
   }
 
@@ -265,6 +230,5 @@ async function run() {
 }
 
 run().catch(err => {
-  console.error(`::error::Unexpected failure during project status sync: ${err.message}`);
-  process.exit(1);
+  console.warn(`::warning::Skipping Project status sync: ${err.message}`);
 });

@@ -18,8 +18,6 @@ services:
       dockerfile: Dockerfile
     container_name: airost-server-prod
     restart: always
-    ports:
-      - "4000:8080"
     env_file:
       - .env
     environment:

@@ -1,7 +1,9 @@
 const invalid = require('../../shared/utils/invalid');
+const { PLATFORM_ROLES } = require('../../shared/constants/roles');
 
 const EMAIL_REGEX = /^[^\s@]+@[^\s@.]+(?:\.[^\s@.]+)+$/;
 const ALLOWED_KEYS = ['name', 'email', 'position'];
+const ASSIGNABLE_POSITIONS = Object.freeze(Object.values(PLATFORM_ROLES));
 
 const validateCreateVerifiedUser = (req) => {
   const body = req?.body;
@@ -30,19 +32,21 @@ const validateCreateVerifiedUser = (req) => {
     invalid('Email must be a valid email address.');
   }
 
-  if (typeof position !== 'string' || !position.trim() || position.trim().length > 80) {
-    invalid('Position must be a non-empty string under 80 characters.');
+  const normalizedPosition = typeof position === 'string' ? position.trim().toLowerCase() : '';
+  if (!normalizedPosition || !ASSIGNABLE_POSITIONS.includes(normalizedPosition)) {
+    invalid(`Position must be one of: ${ASSIGNABLE_POSITIONS.join(', ')}.`);
   }
 
   return {
     sanitizedData: {
       name: name.trim(),
       email: email.trim().toLowerCase(),
-      position: position.trim(),
+      position: normalizedPosition,
     },
   };
 };
 
 module.exports = {
+  ASSIGNABLE_POSITIONS,
   validateCreateVerifiedUser,
 };

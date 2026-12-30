@@ -1,5 +1,5 @@
 .member-directory {
-    @apply h-screen min-h-0 w-full min-w-0 overflow-x-hidden overflow-y-auto px-5 pb-7 pt-[30px] text-[#17233b] md:px-[3vw] md:py-[30px];
+    @apply h-[calc(100vh-56px)] min-h-0 w-full md:h-screen min-w-0 overflow-x-hidden overflow-y-auto px-5 pb-7 pt-[30px] text-[#17233b] md:px-[3vw] md:py-[30px];
     overscroll-behavior-y: contain;
     scrollbar-gutter: stable;
     background: radial-gradient(ellipse at 90% 0%, rgba(214, 234, 240, 0.38), transparent 34%), #f4f6f6;

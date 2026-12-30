@@ -161,7 +161,7 @@ describe('MemberCard', () => {
       />,
     );
 
-    expect(screen.getByAltText('')).toHaveAttribute('src', 'https://example.com/alex.jpg');
+    expect(screen.getByRole('img', { name: 'Alex Lee avatar' })).toHaveAttribute('src', 'https://example.com/alex.jpg');
     expect(screen.getByRole('heading', { name: 'Alex Lee' })).toBeInTheDocument();
     expect(screen.getByText('Engineer')).toBeInTheDocument();
     expect(screen.getByText('Aerospace Engineering')).toBeInTheDocument();
@@ -202,5 +202,31 @@ describe('MemberCard', () => {
     expect(card.querySelector('.member-card-footer span')).toHaveTextContent('Airost member');
     expect(within(card).getByRole('button', { name: /View profile/ })).toBeDisabled();
     expect(card.querySelector('.member-avatar')).toBeInTheDocument();
+  });
+
+  test('falls back to CgProfile svg with member-avatar class when photo fails to load', () => {
+    render(
+      <MemberCard
+        member={{
+          name: 'Alex Tan',
+          email: 'alex@airost.org',
+          photoUrl: 'https://example.com/broken.jpg',
+          course: 'CS',
+          year: '3',
+          verified: true,
+        }}
+        positions={['Member']}
+      />,
+    );
+
+    const img = screen.getByRole('img', { name: 'Alex Tan avatar' });
+    expect(img.tagName).toBe('IMG');
+    expect(img).toHaveClass('member-avatar');
+
+    fireEvent.error(img);
+
+    const fallback = screen.getByRole('img', { name: 'Alex Tan avatar' });
+    expect(fallback.tagName.toLowerCase()).toBe('svg');
+    expect(fallback).toHaveClass('member-avatar');
   });
 });

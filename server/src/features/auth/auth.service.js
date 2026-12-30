@@ -86,8 +86,8 @@ const clearSessionCookie = (res) => {
   const isProduction = process.env.NODE_ENV === 'production';
   res.clearCookie('connect.sid', {
     path: '/', httpOnly: true,
-    secure: isProduction && process.env.COOKIE_SECURE !== 'false',
-    sameSite: isProduction ? 'none' : 'lax',
+    secure: isProduction,
+    sameSite: 'lax',
   });
 };
 

@@ -8,12 +8,7 @@ jest.mock('../../../src/features/members/models/member.model', () => ({
   create: jest.fn(),
 }));
 
-jest.mock('../../../src/features/members/models/verifiedUser.model', () => ({
-  find: jest.fn(),
-}));
-
 const User = require('../../../src/features/members/models/member.model');
-const VerifiedUser = require('../../../src/features/members/models/verifiedUser.model');
 const repository = require('../../../src/features/members/member.repository');
 
 const makeQuery = (result) => {
@@ -120,31 +115,6 @@ describe('member persistence behavior', () => {
     expect(query.populate).toHaveBeenCalledWith({ path: 'featuredProjectIds', select: '_id projectId title description lead' });
   });
 
-  test('findAllUsers selects specific fields and returns lean documents', async () => {
-    const mockUsers = [{ _id: '1', email: 'test@example.com' }];
-    const query = makeQuery(mockUsers);
-    User.find.mockReturnValue(query);
-
-    const result = await repository.findAllUsers();
-
-    expect(User.find).toHaveBeenCalledWith();
-    expect(query.select).toHaveBeenCalledWith('_id email name photoUrl positions googleId');
-    expect(query.lean).toHaveBeenCalledTimes(1);
-    expect(result).toBe(mockUsers);
-  });
-
-  test('findAllVerifiedUsers returns lean documents', async () => {
-    const mockVerified = [{ _id: 'v1', email: 'ver@example.com' }];
-    const query = makeQuery(mockVerified);
-    VerifiedUser.find.mockReturnValue(query);
-
-    const result = await repository.findAllVerifiedUsers();
-
-    expect(VerifiedUser.find).toHaveBeenCalledWith();
-    expect(query.lean).toHaveBeenCalledTimes(1);
-    expect(result).toBe(mockVerified);
-  });
-
   test('findUserByEmail finds one user by email with normalization', async () => {
     const user = { _id: 'u1', email: 'find@example.com' };
     User.findOne.mockResolvedValue(user);
@@ -187,13 +157,71 @@ describe('member persistence behavior', () => {
     expect(result).toEqual({ _id: 'u2', ...doc });
   });
 
-  test('propagates persistence errors on findUserByEmail, addPositionToUser, and createUser', async () => {
+  test('upsertVerifiedUser performs an atomic normalized upsert on User collection', async () => {
+    User.updateOne.mockResolvedValue({ acknowledged: true, upsertedCount: 1, matchedCount: 0 });
+
+    const result = await repository.upsertVerifiedUser({
+      name: '  Dave Miller  ',
+      email: '  DAVE@AIROST.COM  ',
+      position: '  Admin  ',
+    });
+
+    expect(User.updateOne).toHaveBeenCalledWith(
+      { email: 'dave@airost.com' },
+      {
+        $setOnInsert: { name: 'Dave Miller', email: 'dave@airost.com' },
+        $addToSet: { positions: 'admin' },
+      },
+      { upsert: true, runValidators: true }
+    );
+    expect(result).toEqual({ acknowledged: true, upsertedCount: 1, matchedCount: 0 });
+  });
+
+  test('upsertVerifiedUser retries $addToSet when a concurrent insert triggers E11000', async () => {
+    const dupError = Object.assign(new Error('E11000 duplicate key'), { code: 11000 });
+    User.updateOne
+      .mockRejectedValueOnce(dupError)
+      .mockResolvedValueOnce({ acknowledged: true, upsertedCount: 0, matchedCount: 1, modifiedCount: 1 });
+
+    const result = await repository.upsertVerifiedUser({
+      name: 'Dave',
+      email: 'dave@airost.com',
+      position: 'admin',
+    });
+
+    expect(User.updateOne).toHaveBeenCalledTimes(2);
+    expect(User.updateOne).toHaveBeenNthCalledWith(
+      2,
+      { email: 'dave@airost.com' },
+      { $addToSet: { positions: 'admin' } }
+    );
+    expect(result).toEqual({ acknowledged: true, upsertedCount: 0, matchedCount: 1, modifiedCount: 1 });
+  });
+
+  test('upsertVerifiedUser rethrows E11000 when the retry update matches no user', async () => {
+    const dupError = Object.assign(new Error('E11000 duplicate key'), { code: 11000 });
+    User.updateOne
+      .mockRejectedValueOnce(dupError)
+      .mockResolvedValueOnce({ acknowledged: true, upsertedCount: 0, matchedCount: 0, modifiedCount: 0 });
+
+    await expect(repository.upsertVerifiedUser({
+      name: 'Dave',
+      email: 'dave@airost.com',
+      position: 'admin',
+    })).rejects.toBe(dupError);
+
+    expect(User.updateOne).toHaveBeenCalledTimes(2);
+  });
+
+  test('propagates persistence errors on findUserByEmail, addPositionToUser, createUser, and upsertVerifiedUser', async () => {
     const error = new Error('Database disconnected');
     User.findOne.mockRejectedValue(error);
     await expect(repository.findUserByEmail('err@example.com')).rejects.toThrow('Database disconnected');
 
     User.updateOne.mockRejectedValue(error);
     await expect(repository.addPositionToUser('u1', 'lead')).rejects.toThrow('Database disconnected');
+    await expect(repository.upsertVerifiedUser({ name: 'Fail', email: 'fail@example.com', position: 'member' }))
+      .rejects.toThrow('Database disconnected');
 
     User.create.mockRejectedValue(error);
     await expect(repository.createUser({ name: 'Fail' })).rejects.toThrow('Database disconnected');

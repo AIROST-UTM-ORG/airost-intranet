@@ -59,9 +59,9 @@ const DocumentationPage = ({ initialView = null, initialSpaceId = null }) => {
   }, [pathname, lastPathRef, loadInitialData, loadSpaceDetail, loadArchivedDocuments, loadAuxData]);
 
   return (
-    <div className="doc-feature-root px-[22px] md:px-[40px] pt-[24px]">
+    <div className="doc-feature-root px-[16px] sm:px-[22px] md:px-[40px] pt-[16px] md:pt-[24px] overflow-x-hidden">
       {editSpaceError && (
-        <div className="alert alert-error text-[13px] py-2 mb-4 max-w-[959px] mx-auto flex items-center justify-between" data-testid="edit-space-error-banner">
+        <div className="alert alert-error text-[13px] py-2 mb-4 max-w-[959px] mx-auto flex flex-wrap items-center justify-between gap-2" data-testid="edit-space-error-banner">
           <span>{typeof editSpaceError === "string" ? editSpaceError : editSpaceError?.message}</span>
           {failedEditTarget && (
             <button type="button" onClick={() => handleStartEditSpace(failedEditTarget.space, failedEditTarget.returnMode)} className="btn btn-xs btn-outline" data-testid="retry-edit-space-btn">
@@ -71,7 +71,7 @@ const DocumentationPage = ({ initialView = null, initialSpaceId = null }) => {
         </div>
       )}
       {viewMode === ViewModes.SPACES_LIST && (
-        <SpaceListScreen spaces={spaces} loading={loading} error={error} onOpenSpace={handleOpenSpace} onCreateSpace={handleStartCreateSpace} onEditSpace={(space) => handleStartEditSpace(space, ViewModes.SPACES_LIST)} onManagePermissions={(space) => handleStartEditSpace(space, ViewModes.SPACES_LIST)} onRetry={loadInitialData} />
+        <SpaceListScreen spaces={spaces} loading={loading} error={error} onOpenSpace={handleOpenSpace} onCreateSpace={handleStartCreateSpace} onEditSpace={(space) => handleStartEditSpace(space, ViewModes.SPACES_LIST)} onRetry={loadInitialData} />
       )}
       {viewMode === ViewModes.CREATE_SPACE && (
         <SpaceFormScreen initialSpace={preselectedProjectId ? { projectId: preselectedProjectId } : null} projects={projects} members={members} projectsError={projectsError} membersError={membersError} onRetryAux={loadAuxData} onSubmit={handleCreateSpaceSubmit} onCancel={() => { setViewMode(ViewModes.SPACES_LIST); navigateSafe("/doc"); }} submitting={submitting} serverError={serverError} />

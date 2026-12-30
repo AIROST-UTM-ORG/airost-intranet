@@ -6,7 +6,7 @@ import { FiFolder } from "react-icons/fi";
  */
 const SpaceFirstUseCard = ({ onCreateSpace }) => (
   <div
-    className="doc-card w-full min-h-[330px] p-[32px] flex flex-col items-center justify-center text-center"
+    className="doc-card w-full min-h-[330px] p-[20px] sm:p-[32px] flex flex-col items-center justify-center text-center"
     data-testid="first-use-card"
   >
     <div className="w-[56px] h-[56px] rounded-full bg-[#F5F5F5] flex items-center justify-center mb-[18px]">
@@ -22,7 +22,7 @@ const SpaceFirstUseCard = ({ onCreateSpace }) => (
     <button
       type="button"
       onClick={onCreateSpace}
-      className="doc-btn-primary h-[42px] px-[24px] gap-[8px]"
+      className="doc-btn-primary w-full sm:w-auto min-h-[44px] sm:min-h-0 sm:h-[42px] px-[24px] gap-[8px]"
       data-testid="create-first-space-btn"
     >
       <span className="font-varela text-[14px] capitalize">+ Create Documentation Space</span>

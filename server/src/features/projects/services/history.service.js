@@ -1,4 +1,6 @@
-const repository = require("../project.repository");
+const repository = require("../repository/project.repository");
+const mongoose = require("mongoose");
+const { isValidObjectId } = require("../../../shared/utils/validators");
 
 const describeChange = (field, oldValue, newValue, changeType) => {
   if (changeType === "created") return "Task created";
@@ -36,6 +38,7 @@ const valuesAreEqual = (oldValue, newValue, field) => {
     return (
       new Date(oldValue).toISOString() === new Date(newValue).toISOString()
     );
+  if (field === "assignee") return String(oldValue) === String(newValue);
   if (typeof oldValue === "string" && typeof newValue === "string")
     return oldValue.trim() === newValue.trim();
   return oldValue === newValue;
@@ -51,18 +54,27 @@ const createHistoryEntry = (
   changedBy,
   session,
 ) =>
-  repository.createHistory({
-    taskId,
-    projectId,
-    changeType,
-    field,
-    oldValue,
-    newValue,
-    changedBy,
-    changeDescription: describeChange(field, oldValue, newValue, changeType),
-  }, session);
+  repository.createHistory(
+    {
+      taskId,
+      projectId,
+      changeType,
+      field,
+      oldValue,
+      newValue,
+      changedBy,
+      changeDescription: describeChange(field, oldValue, newValue, changeType),
+    },
+    session,
+  );
 
-const trackTaskChanges = async (oldTask, newTask, projectId, changedBy, session) => {
+const trackTaskChanges = async (
+  oldTask,
+  newTask,
+  projectId,
+  changedBy,
+  session,
+) => {
   const entries = [];
   for (const field of [
     "title",
@@ -114,10 +126,55 @@ const trackTaskDeletion = (task, projectId, deletedBy, session) =>
     deletedBy,
     session,
   );
-const getTaskHistory = (taskId) => repository.findTaskHistory(taskId);
+const decorateHistory = async (entries) => {
+  const values = entries
+    .flatMap((entry) => [
+      entry.changedBy,
+      entry.field === "assignee" ? entry.oldValue : null,
+      entry.field === "assignee" ? entry.newValue : null,
+    ])
+    .filter((value) => value && isValidObjectId(String(value)))
+    .map((value) => new mongoose.Types.ObjectId(String(value)));
+  const users = values.length
+    ? await repository.findUsersByIds([
+        ...new Map(values.map((id) => [String(id), id])).values(),
+      ])
+    : [];
+  const byId = new Map(users.map((user) => [String(user._id), user]));
+  const display = (value) => {
+    if (!value) return "";
+    const user = byId.get(String(value));
+    if (user?.name) return user.name;
+    return isValidObjectId(String(value))
+      ? "Unknown user"
+      : String(value);
+  };
+  return entries.map((entry) => {
+    const plain = entry.toObject ? entry.toObject() : entry;
+    const oldValueDisplay =
+      plain.field === "assignee" ? display(plain.oldValue) : plain.oldValue;
+    const newValueDisplay =
+      plain.field === "assignee" ? display(plain.newValue) : plain.newValue;
+    return {
+      ...plain,
+      changedByDisplay: display(plain.changedBy),
+      oldValueDisplay,
+      newValueDisplay,
+      changeDescriptionDisplay: describeChange(
+        plain.field,
+        oldValueDisplay,
+        newValueDisplay,
+        plain.changeType,
+      ),
+    };
+  });
+};
 
-const getProjectHistory = (projectId) =>
-  repository.findProjectHistory(projectId);
+const getTaskHistory = async (taskId) =>
+  decorateHistory(await repository.findTaskHistory(taskId));
+
+const getProjectHistory = async (projectId) =>
+  decorateHistory(await repository.findProjectHistory(projectId));
 
 module.exports = {
   createHistoryEntry,
@@ -128,4 +185,5 @@ module.exports = {
   getProjectHistory,
   generateChangeDescription: describeChange,
   valuesAreEqual,
+  decorateHistory,
 };

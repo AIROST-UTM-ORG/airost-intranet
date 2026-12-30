@@ -1,14 +1,10 @@
 import { useQuery } from '@tanstack/react-query';
-import apiClient from '../../../shared/api/client';
+import { fetchUsers } from '../services/memberApi';
 
 const useFetchUsers = () => {
-    const getUsers = async () => {
-        const res = await apiClient.get('/user/users');
-        return res.data?.data ?? res.data;
-    };
     return useQuery({
         queryKey: ['users'],
-        queryFn: getUsers,
+        queryFn: fetchUsers,
     });
 };
 

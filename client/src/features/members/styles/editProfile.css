@@ -1,5 +1,5 @@
 .profile-edit-page {
-    @apply h-screen min-h-0 w-full min-w-0 overflow-x-hidden overflow-y-auto bg-[#f7f9fc] px-4 pb-8 pt-[26px] text-[#17233b] sm:px-[2.4vw];
+    @apply h-[calc(100vh-56px)] min-h-0 w-full md:h-screen min-w-0 overflow-x-hidden overflow-y-auto bg-[#f7f9fc] px-4 pb-8 pt-[26px] text-[#17233b] sm:px-[2.4vw];
     overscroll-behavior-y: contain;
     scrollbar-gutter: stable;
   }

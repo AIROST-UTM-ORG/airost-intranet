@@ -19,8 +19,8 @@ const AreaTabs = ({
   return (
     <>
       {/* Area Filter Tabs Bar */}
-      <div className="mb-[20px]">
-        <div className="flex items-center gap-[8px] overflow-x-auto pb-[2px] doc-scrollbar">
+      <div className="mb-[20px] w-full max-w-full min-w-0">
+        <div className="flex items-center gap-[8px] w-full max-w-full min-w-0 overflow-x-auto pb-[2px] doc-scrollbar">
           {VALID_AREAS.map((areaKey) => {
             const isActive = activeArea === areaKey;
             const count = space.areaCounts ? space.areaCounts[areaKey] || 0 : 0;
@@ -47,8 +47,8 @@ const AreaTabs = ({
       </div>
 
       {/* Area Section Sub-Header */}
-      <div className="flex items-center justify-between mb-[20px]">
-        <div className="flex items-center gap-[12px]">
+      <div className="flex flex-wrap items-center justify-between gap-2 mb-[20px]">
+        <div className="flex flex-wrap items-center gap-[12px] min-w-0">
           <h2 className="font-varela text-[22px] text-[#171717] font-normal" data-testid="current-area-title">
             {AREA_LABELS[activeArea]}
           </h2>

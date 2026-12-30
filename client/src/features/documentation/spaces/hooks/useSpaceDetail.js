@@ -1,4 +1,5 @@
 import { useState, useCallback } from "react";
+import { extractError } from "../../shared/api/client";
 import { getSpace } from "../api/spaceApi";
 import {
   listDocuments,
@@ -33,8 +34,7 @@ export const useSpaceDetail = ({ setLoading, setError, handleAuthError }) => {
         return true;
       } catch (err) {
         if (handleAuthError(err)) return false;
-        const msg = err.response?.data?.error?.message || err.message || "Failed to load space";
-        setError(msg);
+        setError(extractError(err, "Failed to load space").message);
         return false;
       } finally {
         setLoading(false);
@@ -54,9 +54,7 @@ export const useSpaceDetail = ({ setLoading, setError, handleAuthError }) => {
         return true;
       } catch (err) {
         if (handleAuthError(err)) return false;
-        const msg =
-          err.response?.data?.error?.message || err.message || "Failed to load archived documents";
-        setError(msg);
+        setError(extractError(err, "Failed to load archived documents").message);
         return false;
       } finally {
         setLoading(false);
@@ -72,9 +70,7 @@ export const useSpaceDetail = ({ setLoading, setError, handleAuthError }) => {
       await loadSpaceDetail(selectedSpace._id);
     } catch (err) {
       if (handleAuthError(err)) return;
-      const msg =
-        err.response?.data?.error?.message || err.message || "Failed to archive document";
-      setError(msg);
+      setError(extractError(err, "Failed to archive document").message);
     }
   };
 
@@ -89,9 +85,7 @@ export const useSpaceDetail = ({ setLoading, setError, handleAuthError }) => {
       ]);
     } catch (err) {
       if (handleAuthError(err)) return;
-      const msg =
-        err.response?.data?.error?.message || err.message || "Failed to restore document";
-      setError(msg);
+      setError(extractError(err, "Failed to restore document").message);
     } finally {
       setRestoringId(null);
     }

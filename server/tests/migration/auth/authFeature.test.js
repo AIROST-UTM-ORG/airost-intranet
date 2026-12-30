@@ -70,8 +70,8 @@ describe('auth feature service', () => {
 
   test.each([
     ['development', undefined, { path: '/', httpOnly: true, secure: false, sameSite: 'lax' }],
-    ['production', undefined, { path: '/', httpOnly: true, secure: true, sameSite: 'none' }],
-    ['production', 'false', { path: '/', httpOnly: true, secure: false, sameSite: 'none' }],
+    ['production', undefined, { path: '/', httpOnly: true, secure: true, sameSite: 'lax' }],
+    ['production', 'false', { path: '/', httpOnly: true, secure: true, sameSite: 'lax' }],
   ])('clears connect.sid with correct cookie attributes in %s', (env, secureSetting, expected) => {
     process.env.NODE_ENV = env;
     if (secureSetting === undefined) delete process.env.COOKIE_SECURE;

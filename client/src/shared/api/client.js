@@ -1,4 +1,6 @@
 import axios from 'axios';
+import { normalizeResponse } from './normalizeResponse';
+import { normalizeError } from './normalizeError';
 
 // Production must always use relative '/api' routing so requests stay same-origin
 // behind reverse proxies (e.g., Cloudflare) and retain session cookies (connect.sid).
@@ -77,5 +79,25 @@ apiClient.interceptors.response.use(
     return Promise.reject(error);
   }
 );
+
+/**
+ * Executes an HTTP request through the shared apiClient and normalizes
+ * both successful responses (`{ data, meta }`) and error rejections.
+ * Axios cancellation errors are rethrown directly so callers can detect aborts.
+ *
+ * @param {import('axios').AxiosRequestConfig} config
+ * @returns {Promise<{ data: any, meta: any }>}
+ */
+export const apiRequest = async (config) => {
+  try {
+    const response = await apiClient.request(config);
+    return normalizeResponse(response);
+  } catch (error) {
+    if (axios.isCancel(error) || error?.code === 'ERR_CANCELED') {
+      throw error;
+    }
+    throw normalizeError(error);
+  }
+};
 
 export default apiClient;

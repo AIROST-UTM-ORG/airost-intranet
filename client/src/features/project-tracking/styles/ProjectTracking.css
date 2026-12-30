@@ -242,6 +242,32 @@
   border-color: inherit !important;
 }
 
+/* Task date picker: the catch-all [class*="dark:"] rule above makes the calendar
+   inherit the modal background without a border, so it looks transparent.
+   Restore a solid dark calendar with readable text and fit 360px viewports (Issue #223). */
+.task-datepicker .bg-white[class*="dark:"] {
+  background-color: #171717 !important;
+}
+
+.task-datepicker .border-gray-300[class*="dark:"] {
+  border-color: #404040 !important;
+}
+
+.task-datepicker [class*="dark:"] {
+  color: #f5f5f5 !important;
+}
+
+@media (max-width: 640px) {
+  .task-datepicker button.w-12.h-12 {
+    width: 2.25rem;
+    height: 2.25rem;
+  }
+
+  .task-datepicker .grid-cols-7 {
+    font-size: 0.75rem;
+  }
+}
+
 /* Override any remaining dark mode styles specifically in ProjectTracking */
 .project-tracking-white-theme * {
   color: inherit !important;
