@@ -1,15 +1,17 @@
 const User = require('./models/member.model');
 const projectProjection = { path: 'featuredProjectIds', select: '_id projectId title description lead' };
+const DIRECTORY_SORT_COLLATION = Object.freeze({ locale: 'en', strength: 2 });
 
 const findDirectoryUsers = (filter, { skip, limit, sort = { name: 1, _id: 1 } } = {}) => User.find(filter)
   .select('_id email name photoUrl positions year course origin description instagramUrl linkedinUrl githubUrl featuredProjectIds googleId isActive')
   .populate(projectProjection)
+  .collation(DIRECTORY_SORT_COLLATION)
   .sort(sort)
   .skip(skip)
   .limit(limit)
   .lean();
 
-const countDirectoryUsers = (filter) => User.countDocuments(filter);
+const countDirectoryUsers = (filter) => User.countDocuments(filter).collation(DIRECTORY_SORT_COLLATION);
 
 const findById = (id) => User.findById(id);
 

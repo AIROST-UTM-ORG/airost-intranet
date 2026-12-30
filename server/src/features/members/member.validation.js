@@ -28,9 +28,11 @@ const DIRECTORY_SORT_OPTIONS = Object.freeze({
 
 const parsePositiveIntQuery = (raw, message) => {
   if (raw === undefined) return undefined;
-  if (typeof raw !== 'string' || !raw.trim()) invalid(message);
-  const parsed = Number(raw);
-  if (!Number.isInteger(parsed) || parsed < 1) invalid(message);
+  if (typeof raw !== 'string') invalid(message);
+  const trimmed = raw.trim();
+  if (!/^\d+$/.test(trimmed)) invalid(message);
+  const parsed = Number(trimmed);
+  if (!Number.isSafeInteger(parsed) || parsed < 1) invalid(message);
   return parsed;
 };
 
