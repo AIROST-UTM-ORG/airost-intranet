@@ -5,7 +5,7 @@ Instructions for AI coding agents working on the Airost Intranet. Read this file
 ## Project overview
 - **Description:** A club-internal platform where team members collaborate: member directory and profiles, project management with Kanban task tracking, documentation sharing, and an event calendar, with role-based and project-level access control.
 - **Team:** 4 developers (Lee, Tony, Ahmad, Zi Ping) working in parallel. Expect other branches to be changing the repository at the same time.
-- **Current stack:** React 19 (Create React App) + Tailwind CSS/DaisyUI/Ant Design + Redux Toolkit + TanStack Query on the client; Node.js + Express + Mongoose (MongoDB Atlas) + Passport Google OAuth on the server; Google Calendar API via `googleapis`; server deployed with Docker to Google Cloud Run.
+- **Current stack:** React 19 (Create React App) + Tailwind CSS/DaisyUI/Ant Design + Redux Toolkit + TanStack Query on the client; Node.js + Express + Mongoose (MongoDB Atlas) + Passport Google OAuth on the server; Google Calendar API via `googleapis`; deployed with self-hosted Docker Compose on `ideacentre-a` behind Cloudflare Tunnel (images in GHCR, updated with Watchtower, secrets synced via Dopbase).
 - **Planned direction:** The team has decided to migrate from MongoDB to Supabase (PostgreSQL + Auth + Storage + RLS). This migration is planned in phases. See "Migration status" below. Do not assume which backend a given file uses; check the file and the assigned issue.
 
 ## Core directives and AI context
@@ -133,7 +133,7 @@ Rules:
 - **Build frontend:** `cd client && npm run build`
 - **Run client tests:** `cd client && npm test` (Jest + React Testing Library)
 - **Server tests:** `cd server && npm test` (runs Jest with Supertest and in-memory MongoDB via `mongodb-memory-server`; runs in-band and never connects to remote Atlas or reads `.env`).
-- **Node version:** Docker uses Node 18; local machines may run newer versions. Do not use features unavailable in Node 18 unless the Dockerfile is upgraded as part of the task.
+- **Node version:** Docker and CI use Node 20 (`node:20-alpine`); local machines may run newer versions. Do not use features unavailable in Node 20 unless the Dockerfiles and CI workflow are upgraded as part of the task.
 
 ## Code style and conventions
 - Follow existing patterns, naming, and formatting in the file you are editing.
@@ -172,12 +172,12 @@ Rules:
 Only address these when an assigned issue explicitly asks:
 - `@tanstack/react-query` and `git-filter-repo` are wrongly listed in `server/package.json`.
 - Three UI libraries coexist (DaisyUI, Ant Design, MDB); `moment` and `date-fns` both installed.
-- Node version mismatch between local development and the Docker image (Node 18).
+- Node version mismatch between local development and the Docker image (Node 20).
 - Test co-location inconsistency (`client/src/features/projects/__tests__/` and `client/src/features/project-tracking/__tests__/` vs centralized `client/src/tests/unit/documentation/`).
 - Remaining zero-reference `client/src/pages/Admin/` re-export shims (`AdminDocumentationPanel.js`, `utils/formatters.js`) tracked as a follow-up cleanup.
 
 ## Agent guardrails and constraints
-- Do not touch `.env` files, production credentials, deployment configuration (`server/Dockerfile`, Cloud Run settings), CI settings, or lockfiles by hand without explicit user approval.
+- Do not touch `.env` files, production credentials, deployment configuration (`server/Dockerfile*`, `client/Dockerfile*`, `client/nginx.conf`, `docker-compose*.yml`, Cloudflare Tunnel or Dopbase host settings), CI settings, or lockfiles by hand without explicit user approval.
 - Do not run destructive commands (dropping collections or tables, `git reset --hard`, `git push --force`, deleting branches) or touch the production database.
 - Ask clarifying questions before editing multiple files if requirements, scope, or the target data layer (MongoDB vs Supabase) are ambiguous.
 - Stay in scope: Implement only what the assigned issue asks. Mention adjacent problems in your summary instead of fixing them.
