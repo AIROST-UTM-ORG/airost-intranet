@@ -31,7 +31,9 @@ const migrateLegacyTaskIdentities = asyncHandler(async (req, res) => {
   return sendSuccess(res, report);
 });
 const getTaskHistory = asyncHandler(async (req, res) => {
-  const history = await taskService.getTaskHistory(req.params.taskId);
+  const taskId = req.sanitizedData?.taskId ?? req.params.taskId;
+  const projectId = req.sanitizedData?.projectId;
+  const history = await taskService.getTaskHistory(taskId, projectId);
   if (isLegacyProjectRequest(req)) return res.status(200).json(history);
   return sendSuccess(res, history);
 });

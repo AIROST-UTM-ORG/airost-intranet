@@ -57,6 +57,12 @@ const serializeProjects = async (documents) => {
 
 const getProjects = async () =>
   serializeProjects(await repository.findAllProjects());
+const getProjectById = async (projectId) => {
+  const project = await repository.findProjectByProjectId(projectId);
+  if (!project)
+    throw new AppError(NOT_FOUND, "NOT_FOUND", "Project not found.");
+  return (await serializeProjects([project]))[0];
+};
 const getProjectsForUser = async (userId) =>
   serializeProjects(await repository.findProjectsForUser(userId));
 
@@ -205,6 +211,7 @@ const deleteProject = async (id) => {
 
 module.exports = {
   getProjects,
+  getProjectById,
   getProjectsForUser,
   createProject,
   updateProjectSetup,

@@ -152,8 +152,10 @@ const updateBoardTasks = (projectId, tasks, expectedVersion, session) =>
     { new: true, session },
   );
 
-const findTaskHistory = (taskId) =>
-  TaskHistory.find({ taskId }).sort({ timestamp: -1 });
+const findTaskHistory = (taskId, projectId) =>
+  TaskHistory.find(
+    projectId !== undefined ? { projectId, taskId } : { taskId },
+  ).sort({ timestamp: -1 });
 
 const findProjectHistory = (projectId) =>
   TaskHistory.find({ projectId }).sort({ timestamp: -1 });

@@ -2,6 +2,8 @@ const AppError = require('../../../src/shared/errors/AppError');
 const {
   validateCreateOrUpdateProjectBoard,
   validateProjectIdParam,
+  validateTaskHistoryParams,
+  validateUpdateProjectSetup,
   validateUpdateTask,
 } = require('../../../src/features/projects/project.validation');
 
@@ -68,7 +70,84 @@ describe('project request validation', () => {
   test.each(['abc', '1.5', '0', '-2', '9007199254740992'])(
     'rejects invalid route project ID %s',
     (projectId) => {
-      expect(() => validateProjectIdParam('id')({ params: { id: projectId } })).toThrow(AppError);
+      expect(() => validateProjectIdParam('projectId')({ params: { projectId } })).toThrow(AppError);
+      expect(() => validateProjectIdParam()({ params: { projectId } })).toThrow(AppError);
     },
   );
+
+  test('reads projectId from route params for project setup updates', () => {
+    const result = validateUpdateProjectSetup({
+      params: { projectId: '15' },
+      body: { title: '  Updated Title  ' },
+    });
+    expect(result.sanitizedData).toEqual({ projectId: 15, title: 'Updated Title' });
+  });
+
+  test('supports canonical route projectId on board mutations and rejects body mismatches', () => {
+    const withoutBodyId = validateCreateOrUpdateProjectBoard({
+      params: { projectId: '9' },
+      body: { tasks: [{ task_id: 'task-1', title: 'Board task' }] },
+    });
+    expect(withoutBodyId.sanitizedData).toEqual({
+      projectId: 9,
+      tasks: [{ task_id: 'task-1', title: 'Board task' }],
+    });
+
+    const withMatchingBodyId = validateCreateOrUpdateProjectBoard({
+      params: { projectId: '9' },
+      body: { projectId: 9, tasks: [] },
+    });
+    expect(withMatchingBodyId.sanitizedData).toEqual({ projectId: 9, tasks: [] });
+
+    expect(() => validateCreateOrUpdateProjectBoard({
+      params: { projectId: '9' },
+      body: { projectId: 10, tasks: [] },
+    })).toThrow(AppError);
+  });
+
+  test('validates canonical single-task updates with flat or wrapped bodies and rejects mismatches', () => {
+    const flat = validateUpdateTask({
+      params: { projectId: '7', taskId: 'task-7' },
+      body: { title: 'Renamed', column: 'In Progress', createdBy: 'spoofed' },
+    });
+    expect(flat.sanitizedData).toEqual({
+      projectId: 7,
+      tasks: { task_id: 'task-7', title: 'Renamed', column: 'In Progress' },
+    });
+
+    const wrapped = validateUpdateTask({
+      params: { projectId: '7', taskId: 'task-7' },
+      body: { projectId: 7, tasks: { title: 'Wrapped Rename' } },
+    });
+    expect(wrapped.sanitizedData).toEqual({
+      projectId: 7,
+      tasks: { task_id: 'task-7', title: 'Wrapped Rename' },
+    });
+
+    expect(() => validateUpdateTask({
+      params: { projectId: '7', taskId: 'task-7' },
+      body: { task_id: 'other-task', title: 'Mismatch' },
+    })).toThrow(AppError);
+
+    expect(() => validateUpdateTask({
+      params: { projectId: '7', taskId: 'task-7' },
+      body: { projectId: 8, title: 'Mismatch' },
+    })).toThrow(AppError);
+
+    expect(() => validateUpdateTask({
+      params: { projectId: '7', taskId: 'task-7' },
+      body: { title: 'Bad field', positions: ['admin'] },
+    })).toThrow(AppError);
+  });
+
+  test('validates canonical and legacy task history route params', () => {
+    expect(validateTaskHistoryParams({ params: { projectId: '3', taskId: ' task-9 ' } }).sanitizedData)
+      .toEqual({ projectId: 3, taskId: 'task-9' });
+    expect(validateTaskHistoryParams({ params: { taskId: 'task-9' } }).sanitizedData)
+      .toEqual({ taskId: 'task-9' });
+    expect(() => validateTaskHistoryParams({ params: { projectId: 'bad', taskId: 'task-9' } }))
+      .toThrow(AppError);
+    expect(() => validateTaskHistoryParams({ params: { projectId: '3', taskId: '   ' } }))
+      .toThrow(AppError);
+  });
 });
