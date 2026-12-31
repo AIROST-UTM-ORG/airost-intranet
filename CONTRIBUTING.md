@@ -9,6 +9,8 @@ Before implementing changes, read [AGENTS.md](AGENTS.md) to understand project r
 Active architecture contracts are maintained under `docs/architecture/`:
 
 - [Database schema](docs/architecture/database_schema.md)
+- [Frontend design guidelines](docs/architecture/frontend-design.md)
+- [UI design system](docs/architecture/ui-design.md)
 - [Technology stack](docs/architecture/techstack.md)
 - [Feature specifications](docs/architecture/features.md)
 

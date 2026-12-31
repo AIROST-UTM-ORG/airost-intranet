@@ -11,14 +11,14 @@ Instructions for AI coding agents working on the Airost Intranet. Read this file
 ## Core directives and AI context
 ### 1. Coding standards
 - Follow existing project architecture and conventions. Inspect relevant files before making changes.
+- **Frontend changes:** Before changing frontend code or UI, read and follow [`docs/architecture/frontend-design.md`](docs/architecture/frontend-design.md) (architecture, libraries, components, testing) and [`docs/architecture/ui-design.md`](docs/architecture/ui-design.md) (design tokens, layout shell, CSS, UI states, accessibility). Prioritize existing reusable components and patterns over introducing new ones.
 - **Backend changes:** Before changing backend code, read and follow [`docs/architecture/backend-design.md`](docs/architecture/backend-design.md) for the backend's design rules. If those rules conflict with the implementation or another source-of-truth document, report the discrepancy and ask which is current.
 - Organize code into reusable, single-purpose components. Avoid duplication and unnecessary complexity.
 - Keep changes focused; do not refactor unrelated code or add dependencies without justification.
 - If requirements or architectural decisions are unclear, ask before proceeding.
 
 ### 2. UI stack
-- Use Tailwind CSS and DaisyUI for new components.
-- Do not introduce new usage of MDB React UI Kit. Use Ant Design only where the surrounding page already uses it (for example, existing modals).
+- See [`docs/architecture/frontend-design.md`](docs/architecture/frontend-design.md) for UI library policy and [`docs/architecture/ui-design.md`](docs/architecture/ui-design.md) for design tokens, CSS, layout, UI states, and accessibility rules (Tailwind CSS + DaisyUI by default; no new MDB React UI Kit; Ant Design only where surrounding code already uses it).
 - Maintain existing visual identity, accessibility, responsiveness, and functionality.
 - UI tasks must not modify backend code unless explicitly requested.
 
@@ -95,16 +95,11 @@ airost-intranet/
     └── Dockerfile
 ```
 
-### Frontend Architecture Conventions (`api/` vs `services/` & Subdomain Nesting)
-- **`api/` vs `services/`:**
-  - `api/` modules handle HTTP transport, request/response normalization, `AbortSignal` forwarding, and mock/seed adapters (e.g. `spaces/api/spaceApi.js`, `documents/api/documentApi.js`, `admin/api/adminApi.js`).
-  - `services/` modules are reserved exclusively for multi-endpoint frontend business orchestration.
-  - `features/documentation/shared/api/client.js` is the slice-level HTTP wrapper (adding `createError`, `sleep`, and `extractError`) built on top of the global `src/shared/api/client.js`.
-- **Subdomain Nesting Rule:** Decompose a feature slice into nested subdomains **ONLY** when it contains two or more domain entities (or independent role workspaces) that each possess their own dedicated `api/` module and UI screens; otherwise keep a single-level slice. Component sub-folders (such as `project-tracking/components/cardDetails/`) are UI groupings, not subdomains.
-- **Unidirectional Subdomain Dependencies (inside nested slices):** `spaces/` → may import from `spaces/`, `documents/`, `shared/`; `documents/` → `documents/`, `shared/` only; `admin/` → `admin/`, `shared/` only; `shared/` → `shared/` (slice-level or global `src/shared/`) only.
+### Frontend Architecture Conventions
+Detailed frontend directory structure, `api/` vs `services/` rules, subdomain nesting, unidirectional subdomain dependencies, reusable component inventory, and styling conventions are centralized in [`docs/architecture/frontend-design.md`](docs/architecture/frontend-design.md).
 
 ### Where new code goes
-- **One feature, one folder.** Place new feature slices under `client/src/features/<Feature>/` (or page-level views in `client/src/pages/<Feature>/` for non-migrated pages). Place backend HTTP endpoint wrappers in `<slice>/api/` (or `<slice>/<subdomain>/api/` inside a nested slice) rather than `services/`. Inside nested slices, place code in the owning subdomain (`spaces/`, `documents/`, `admin/`) and promote to `<slice>/shared/` only when shared across subdomains, or to `client/src/shared/` when shared across features.
+- **Frontend:** Follow [`docs/architecture/frontend-design.md`](docs/architecture/frontend-design.md) (one feature, one folder under `client/src/features/<feature>/`; HTTP wrappers in `api/`; promote shared code only when reused across subdomains or features).
 - **Server:** Each domain has a matching trio: `routes/<domain>Routes.js` -> `controller/<domain>Controller.js` -> model/service. Keep routes thin (wiring only), controllers free of raw DB details where practical.
 - **Do not create new top-level folders** or reorganize directories without team agreement.
 
@@ -152,7 +147,7 @@ Rules:
 - **Event attendance statuses:** `registered` / `attended` / `cancelled` / `no_show`.
 - **Documents:** Link-only architecture (Locked Decision 4): stores titles, external URLs (Google Docs/Drive, HTTPS), and metadata only. No file upload or download, no content storage, no file size metadata, and no version history. Soft delete archives documents; hard delete of documents and space deletion are admin only. Space access uses `accessType` and `updateType` (`all` / `project_members` / `selected`), with member lists stored directly on the space (`accessMembers[]`, `updateMembers[]`). 6 workflow areas: `general`, `requirements`, `design`, `development`, `testing`, `deployment`. See `docs/api/documentation.md`.
 - **Task changes:** Must be recorded in task history (see `server/utils/historyHelper.js`). Do not bypass it.
-- **Source of truth docs:** [`docs/architecture/features.md`](docs/architecture/features.md) (scope and priorities), [`docs/architecture/database_schema.md`](docs/architecture/database_schema.md) (data model), [`docs/architecture/backend-design.md`](docs/architecture/backend-design.md) (backend design rules), [`docs/architecture/techstack.md`](docs/architecture/techstack.md) (stack), and [CONTRIBUTING.md](CONTRIBUTING.md) (team workflow). If code and docs disagree, report the discrepancy instead of silently picking one.
+- **Source of truth docs:** [`docs/architecture/features.md`](docs/architecture/features.md) (scope and priorities), [`docs/architecture/database_schema.md`](docs/architecture/database_schema.md) (data model), [`docs/architecture/frontend-design.md`](docs/architecture/frontend-design.md) (frontend architecture and conventions), [`docs/architecture/ui-design.md`](docs/architecture/ui-design.md) (UI design system, layout, states, and accessibility), [`docs/architecture/backend-design.md`](docs/architecture/backend-design.md) (backend design rules), [`docs/architecture/techstack.md`](docs/architecture/techstack.md) (stack), and [CONTRIBUTING.md](CONTRIBUTING.md) (team workflow). If code and docs disagree, report the discrepancy instead of silently picking one.
 
 ## Testing strategy
 - Real tests only: Write real, working tests. Do not mock, fake, or stub implementations just to make a check pass.
