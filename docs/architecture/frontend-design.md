@@ -96,7 +96,7 @@ Inside `features/documentation/`:
 | **DaisyUI** (`^4.10.2`) | Primary | Use for standard UI primitives (`btn`, `modal`, `loading`, `badge`, form controls) with the configured `light` theme. |
 | **Ant Design** (`antd ^5.18.0`) | Legacy / restricted | Do not introduce in new features. Only use where the surrounding file already uses it (currently `project-tracking/components/AddCard.js` and `BurnBarrel.js`). |
 | **MDB React UI Kit** (`mdb-react-ui-kit`) | Prohibited | Zero active imports remain in `client/src/`. Do not introduce new usage. |
-| **react-icons** (`^4.12.0`) | Primary | Use for UI icons. Match existing stroke/size scale (`16–22px` for inline/nav icons). |
+| **react-icons** (`^4.12.0`) | Primary | Use for UI icons. Preserve existing feature styling. Icon sizes and stroke guidance are pending the [visual design review](ui-design.md#2-visual-design-system--to-be-discussed). |
 | **framer-motion** (`^11.1.7`) | Optional | Use sparingly for meaningful transitions; respect reduced-motion preferences. |
 
 ### State Management, Forms, and Dates

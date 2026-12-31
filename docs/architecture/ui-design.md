@@ -28,6 +28,7 @@ The following design decisions are pending a separate design issue, a Figma desi
 | Colors | Brand, neutral, semantic feedback, navigation, and feature palettes, including accessible color combinations. |
 | Typography | Font families, weights, type scale, line heights, and letter spacing. |
 | Spacing and sizing | Spacing scale, component padding, gaps, control sizes, and layout dimensions. |
+| Icons | Icon sizes and stroke guidance for inline, navigation, and other UI icons. |
 | Border radius | Radius scale and its application to controls, cards, dialogs, and pills. |
 | Shadows and elevation | Shadow scale and when to use each elevation level. |
 
