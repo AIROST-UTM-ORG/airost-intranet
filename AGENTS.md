@@ -20,6 +20,7 @@ Instructions for AI coding agents working on the Airost Intranet. Read this file
 ### 2. UI stack
 - See [`docs/architecture/frontend-design.md`](docs/architecture/frontend-design.md) for UI library policy and [`docs/architecture/ui-design.md`](docs/architecture/ui-design.md) for design tokens, CSS, layout, UI states, and accessibility rules (Tailwind CSS + DaisyUI by default; no new MDB React UI Kit; Ant Design only where surrounding code already uses it).
 - Maintain existing visual identity, accessibility, responsiveness, and functionality.
+- Preserve existing feature styling until the team approves the Figma design system. Do not introduce new shared visual tokens before approval.
 - UI tasks must not modify backend code unless explicitly requested.
 
 ### 3. Project rules
@@ -166,9 +167,9 @@ Rules:
 ## Known technical debt (do not fix opportunistically)
 Only address these when an assigned issue explicitly asks:
 - `@tanstack/react-query` and `git-filter-repo` are wrongly listed in `server/package.json`.
-- Three UI libraries coexist (DaisyUI, Ant Design, MDB); `moment` and `date-fns` both installed.
+- DaisyUI and Ant Design coexist; MDB usage remains prohibited. `moment` and `date-fns` are both installed.
 - Node version mismatch between local development and the Docker image (Node 20).
-- Test co-location inconsistency (`client/src/features/projects/__tests__/` and `client/src/features/project-tracking/__tests__/` vs centralized `client/src/tests/unit/documentation/`).
+- Test co-location inconsistency (`client/src/features/projects/__tests__/`, `client/src/features/project-tracking/__tests__/`, and `client/src/features/members/__tests__/` vs centralized `client/src/tests/unit/`).
 - Remaining zero-reference `client/src/pages/Admin/` re-export shims (`AdminDocumentationPanel.js`, `utils/formatters.js`) tracked as a follow-up cleanup.
 
 ## Agent guardrails and constraints

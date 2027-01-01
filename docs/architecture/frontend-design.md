@@ -11,7 +11,7 @@ These rules apply to code under `client/`. This document is the source of truth 
 
 Before creating or modifying frontend code:
 
-1. **Read this file and [`ui-design.md`](ui-design.md) first.** Follow the established architecture, tokens, layout shell, and state patterns instead of inventing new ones.
+1. **Read this file and [`ui-design.md`](ui-design.md) first.** Follow the established architecture, layout shell, and state patterns. Preserve existing feature styling until the team approves the Figma design system.
 2. **Reuse before creating.** Search `client/src/shared/` and the owning feature slice for existing components, modals, hooks, API wrappers, and styles before writing new primitives.
 3. **Stay inside scope.** Do not refactor unrelated screens, restyle adjacent modules, or modify backend code during a UI task unless explicitly asked.
 4. **Minimize edits to shared files.** Make additive, minimal changes to `client/src/App.js`, `client/src/app/layout/`, `client/tailwind.config.js`, and `client/package.json`.
@@ -60,6 +60,7 @@ client/src/
 - **`api/`** modules handle HTTP transport, request/response normalization, `AbortSignal` forwarding, and mock/seed adapters (e.g.
 `spaces/api/spaceApi.js`, `documents/api/documentApi.js`, `admin/api/adminApi.js`, `dashboard/api/dashboardApi.js`, `projects/api/projectApi.js`).
 - **`services/`** modules are reserved exclusively for multi-endpoint frontend business orchestration.
+- The existing `members/services/memberApi.js` is a legacy HTTP wrapper. Keep it working and place new HTTP wrappers in `api/`.
 - Always use `axios` through `client/src/shared/api/` (`apiClient` / `apiRequest`). Never hardcode API base URLs in components.
 - `features/documentation/shared/api/client.js` is the slice-level HTTP wrapper built on top of `src/shared/api/client.js`.
 
@@ -103,9 +104,9 @@ Inside `features/documentation/`:
 
 - **Server state:** Use **TanStack Query** (`@tanstack/react-query`) for API fetching, caching, mutations, loading, and error state.
 - **Complex client state:** Use **Redux Toolkit** only where needed (e.g., Project Tracking Kanban boards). Do not add a third state library.
-- **Auth/session state:** Read via `useAuth()` (`context/authContext.js`).
+- **Auth/session state:** Read via `useAuth()` (`client/src/hooks/useAuth.js`).
 - **Forms:** Use **`react-hook-form`** for new forms and validation.
-- **Dates:** Use **`date-fns`**. Do not add new `moment` usage (currently only present in `project-tracking/components/cardDetails/CardDueDate.js` and `ActivityTimeline.js`).
+- **Dates:** Use **`date-fns`**. Do not add new `moment` usage. Existing imports are in `project-tracking/components/Card.js`, `ActivityTimeline.js`, and `cardDetails/CardDueDate.js`.
 
 ---
 
@@ -157,6 +158,6 @@ Inside `features/documentation/`:
 Only address these when an assigned issue explicitly requests it. For visual, palette, theme, and contrast discrepancies, see
 [`ui-design.md`](ui-design.md#8-known-visual-discrepancies--review-items).
 
-1. **Multiple UI libraries in `client/package.json`:** `daisyui`, `antd`, and `mdb-react-ui-kit` are installed. `mdb-react-ui-kit` has zero imports in `client/src/`; `antd` is used only in `project-tracking/components/AddCard.js` and `BurnBarrel.js`.
-2. **Duplicate date libraries:** Both `date-fns` and `moment` are installed. `moment` is used only in `project-tracking/components/cardDetails/CardDueDate.js` and `ActivityTimeline.js`.
-3. **Test co-location inconsistency:** `features/projects/__tests__/` and `features/project-tracking/__tests__/` co-locate tests, whereas newer modules use `client/src/tests/unit/`.
+1. **Multiple UI libraries:** `daisyui` and `antd` are installed. `mdb-react-ui-kit` is absent from `client/package.json` and has zero imports in `client/src/`. `antd` is used only in `project-tracking/components/AddCard.js` and `BurnBarrel.js`.
+2. **Duplicate date libraries:** Both `date-fns` and `moment` are installed. `moment` imports occur in `project-tracking/components/Card.js`, `ActivityTimeline.js`, and `cardDetails/CardDueDate.js`.
+3. **Test co-location inconsistency:** `features/projects/__tests__/`, `features/project-tracking/__tests__/`, and `features/members/__tests__/` co-locate tests, whereas other modules use `client/src/tests/unit/`.

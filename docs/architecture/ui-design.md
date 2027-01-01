@@ -96,7 +96,7 @@ Every data-driven view and interactive control should handle relevant states exp
 - **Accessible names:** Provide `aria-label` on icon-only buttons (menu, close, edit, overflow). Mark purely decorative icons/images with `aria-hidden="true"` or `alt=""`.
 - **Keyboard support & modals:** Use `Modal.js` so dialogs trap focus, close on `Escape` (when allowed), restore focus to the triggering element on close, and set `aria-modal="true"` / `aria-labelledby`.
 - **Live announcements:** Use `role="status"` for loading/non-urgent empty states and `role="alert"` for error messages and destructive confirmations.
-- **Color contrast (WCAG AA):** Target at least **4.5:1** contrast for normal text and **3:1** for large text (`>= 18px` bold or `>= 24px`) and UI controls. Do not rely on color alone to convey status or errors.
+- **Color contrast (WCAG AA):** Target at least **4.5:1** contrast for normal text and **3:1** for large text (at least 14pt bold or 18pt regular). Required visual information identifying UI controls and their states should meet **3:1** against adjacent colors. Do not rely on color alone to convey status or errors.
 - **Form labels:** Associate every form input with a visible `<label>` (via `htmlFor` / `id`) or explicit `aria-label`. Link validation errors cleanly.
 
 ---
