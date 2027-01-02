@@ -5,10 +5,14 @@ import store from '../../../app/store';
 import CardDetailsModal from '../components/CardDetailsModal';
 
 jest.mock('../../members/hooks/useFetchUsers', () => () => ({
-  data: [{ _id: 'user-1', name: 'Alex Member' }],
+  data: [
+    { _id: 'user-1', name: 'Alex Member' },
+    { _id: 'user-2', name: 'Outside Member' },
+  ],
 }));
 
 describe('CardDetailsModal task updates', () => {
+  const projectMembers = [{ _id: 'user-1', name: 'Alex Member' }];
   const card = {
     _id: 'card-1',
     task_id: 'task-1',
@@ -24,12 +28,13 @@ describe('CardDetailsModal task updates', () => {
     onTaskUpdate = jest.fn();
   });
 
-  const renderModal = (overrides = {}) =>
+  const renderModal = (overrides = {}, members = projectMembers) =>
     render(
       <Provider store={store}>
         <CardDetailsModal
           card={{ ...card, ...overrides }}
           onTaskUpdate={onTaskUpdate}
+          projectMembers={members}
         />
       </Provider>
     );
@@ -109,5 +114,23 @@ describe('CardDetailsModal task updates', () => {
       target: { value: '2020-01-01' },
     }));
     expect(onTaskUpdate).toHaveBeenCalledWith('startDate', '2020-01-01');
+  test('lists only project members and Unassigned in the assignee dropdown', () => {
+    renderModal({ assignee: null, assigneeDisplay: '' });
+    fireEvent.click(screen.getByText('Unassigned'));
+
+    const options = Array.from(screen.getByLabelText('Task assignee').options).map(
+      (option) => option.textContent
+    );
+    expect(options).toEqual(['Unassigned', 'Alex Member']);
+  });
+
+  test('keeps non-member display name read-only without exposing them as an option', () => {
+    renderModal({ assignee: 'user-2', assigneeDisplay: 'Outside Member' });
+    fireEvent.click(screen.getByText('Outside Member'));
+
+    const select = screen.getByLabelText('Task assignee');
+    const options = Array.from(select.options).map((option) => option.textContent);
+    expect(select.value).toBe('');
+    expect(options).toEqual(['Unassigned', 'Alex Member']);
   });
 });

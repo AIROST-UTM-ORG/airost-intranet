@@ -19,7 +19,7 @@ const getCardDateLabel = (card) => {
   return "";
 };
 
-const Card = ({ handleDragStart, card, projectId }) => {
+const Card = ({ handleDragStart, card, projectId, projectMembers = [] }) => {
   const priorityConsts = consts.priorityConsts;
   const users = useFetchUsers();
   const taskUpdate = usePBMUpdate({ projectId });
@@ -64,7 +64,7 @@ const Card = ({ handleDragStart, card, projectId }) => {
           {assigneeDisplay}
         </p>
       </motion.div>
-      <CardDetailsModal card={card} onTaskUpdate={updateTaskField} />
+      <CardDetailsModal card={card} onTaskUpdate={updateTaskField} projectMembers={projectMembers} />
     </>
   );
 };

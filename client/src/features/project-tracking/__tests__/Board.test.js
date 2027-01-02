@@ -14,14 +14,28 @@ jest.mock('../../../shared/api/client', () => ({
 }));
 jest.mock('../../members/hooks/useFetchUsers', () => () => ({ data: [] }));
 jest.mock('../../projects/hooks/useGetProjects', () => () => ({
-  data: [{ projectId: 42, title: 'AIROST Platform' }],
+  data: [
+    {
+      projectId: 42,
+      title: 'AIROST Platform',
+      members: [
+        { userId: 'u-1', role: 'lead', user: { _id: 'u-1', name: 'Lead User' } },
+        { userId: 'u-1', role: 'lead', user: { _id: 'u-1', name: 'Lead User' } },
+        { userId: 'u-2', role: 'member', user: { _id: 'u-2', name: 'Project Member' } },
+        { userId: 'u-3', role: 'member', user: null },
+      ],
+    },
+  ],
 }));
 
 jest.mock('../components/Column', () => {
-  return function MockColumn({ title, column, cards }) {
+  return function MockColumn({ title, column, cards, projectMembers }) {
     const columnCards = cards.filter((c) => c.column === column);
     return (
-      <div data-testid={`column-${column}`}>
+      <div
+        data-testid={`column-${column}`}
+        data-members={JSON.stringify(projectMembers)}
+      >
         {title}: {columnCards.length} cards
         <ul>
           {columnCards.map((c) => (
@@ -113,6 +127,12 @@ describe('Board component', () => {
 
     // Ensure unscoped queryKey ["projectBoard"] does not exist
     expect(queryClient.getQueryState(['projectBoard'])).toBeUndefined();
+
+    // Verify deduplicated valid project members are forwarded to columns
+    expect(JSON.parse(screen.getByTestId('column-backlog').dataset.members)).toEqual([
+      { _id: 'u-1', name: 'Lead User' },
+      { _id: 'u-2', name: 'Project Member' },
+    ]);
   });
 
   test('continues to accept a raw board response', async () => {

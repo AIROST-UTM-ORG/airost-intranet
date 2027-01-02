@@ -1,14 +1,13 @@
 import React, { useState } from "react";
 import { FiPlus} from "react-icons/fi";
 import { motion } from "framer-motion";
-import useFetchUsers from "../../members/hooks/useFetchUsers";
 import Datepicker from "react-tailwindcss-datepicker"; 
 import { useForm } from "react-hook-form";
 import { calendarDate, pickerDate, todayInKualaLumpur } from "./calendarDate";
 import {v4 as uuidv4} from 'uuid'
 import { message } from "antd";
 
-const AddCard = ({ column, cards, setCards, addNewCard }) => {
+const AddCard = ({ column, cards, setCards, addNewCard, projectMembers = [] }) => {
     const [adding, setAdding] = useState(false);
     const [messageApi, contextHolder] = message.useMessage();
     const[task_id,setTaskId]=useState(uuidv4())
@@ -21,7 +20,6 @@ const AddCard = ({ column, cards, setCards, addNewCard }) => {
         endDate: null,
     });
     const [dateError, setDateError] = useState("");
-    const users = useFetchUsers();
     const {
         register,
         handleSubmit,
@@ -151,8 +149,8 @@ const AddCard = ({ column, cards, setCards, addNewCard }) => {
                         {...register("assignee")}
                         className="select select-bordered select-xs w-full max-w-xs bg-neutral-800 col-span-3">
                             <option value="">No assignee</option>
-                            {users.data.map(user => {
-                                return (<option key={user._id} value={user._id}>{user.name}</option>)
+                            {projectMembers.map(member => {
+                                return (<option key={member._id} value={member._id}>{member.name}</option>)
                             })}
                     </select>
                 <div className="mt-1.5 flex items-center justify-end gap-1.5 col-span-3">

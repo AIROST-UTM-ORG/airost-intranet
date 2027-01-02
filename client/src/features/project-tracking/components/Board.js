@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from "react";
+import React, { useEffect, useMemo, useState } from "react";
 import Column from "./Column";
 import BurnBarrel from "./BurnBarrel";
 import { useQuery } from '@tanstack/react-query';
@@ -13,8 +13,22 @@ const Board = () => {
     const {projectId} = useParams();
     const { user } = useAuth();
 
-    const projectTitle = useGetProjects()?.data
-        ?.find(project => String(project.projectId) === String(projectId))?.title;
+    const currentProject = useGetProjects()?.data
+        ?.find(project => String(project.projectId) === String(projectId));
+    const projectTitle = currentProject?.title;
+
+    const projectMembers = useMemo(() => {
+        if (!Array.isArray(currentProject?.members)) return [];
+        const seen = new Set();
+        return currentProject.members.reduce((list, member) => {
+            const id = member?.user?._id ?? member?.userId;
+            const name = member?.user?.name;
+            if (!id || !name || seen.has(String(id))) return list;
+            seen.add(String(id));
+            list.push({ _id: String(id), name });
+            return list;
+        }, []);
+    }, [currentProject]);
 
     const getProjectBoard = async () => {
         const response = await apiClient.get(`/projects/tracking/${projectId}`);
@@ -47,6 +61,7 @@ const Board = () => {
                     cards={cards}
                     setCards={setCards}
                     projectId={projectId}
+                    projectMembers={projectMembers}
                     user={user}
                 />
                 <Column
@@ -56,6 +71,7 @@ const Board = () => {
                     cards={cards}
                     setCards={setCards}
                     projectId={projectId}
+                    projectMembers={projectMembers}
                     user={user}
                 />
                 <Column
@@ -65,6 +81,7 @@ const Board = () => {
                     cards={cards}
                     setCards={setCards}
                     projectId={projectId}
+                    projectMembers={projectMembers}
                     user={user}
                 />
                 <Column
@@ -74,6 +91,7 @@ const Board = () => {
                     cards={cards}
                     setCards={setCards}
                     projectId={projectId}
+                    projectMembers={projectMembers}
                     user={user}
                 />
                 <BurnBarrel 

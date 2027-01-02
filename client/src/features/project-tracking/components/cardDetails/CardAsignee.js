@@ -2,7 +2,7 @@ import { useEffect, useState } from "react";
 import useFetchUsers from "../../../members/hooks/useFetchUsers";
 import { BsPersonCircle } from "react-icons/bs";
 
-export default function CardAsignee({ value, displayValue, onTaskUpdate }) {
+export default function CardAsignee({ value, displayValue, onTaskUpdate, projectMembers = [] }) {
   const [assigneeValue, setAssigneeValue] = useState(value ?? "");
   const [isEditing, setIsEditing] = useState(false);
   const users = useFetchUsers();
@@ -14,7 +14,12 @@ export default function CardAsignee({ value, displayValue, onTaskUpdate }) {
       <select
         aria-label="Task assignee"
         className="select select-bordered select-xs w-full max-w-xs bg-neutral-800 col-span-3"
-        value={assigneeValue === "no_assignee" ? "" : assigneeValue}
+        value={
+          assigneeValue === "no_assignee" ||
+          !projectMembers.some((member) => member._id === assigneeValue)
+            ? ""
+            : assigneeValue
+        }
         onChange={(event) => {
           const nextValue = event.target.value;
           setAssigneeValue(nextValue);
@@ -27,9 +32,9 @@ export default function CardAsignee({ value, displayValue, onTaskUpdate }) {
         }}
       >
         <option value="">Unassigned</option>
-        {users.data?.map((user) => (
-          <option key={user._id} value={user._id}>
-            {user.name}
+        {projectMembers.map((member) => (
+          <option key={member._id} value={member._id}>
+            {member.name}
           </option>
         ))}
       </select>
@@ -39,7 +44,8 @@ export default function CardAsignee({ value, displayValue, onTaskUpdate }) {
   const assigneeName =
     !assigneeValue || assigneeValue === "no_assignee"
       ? "Unassigned"
-      : users.data?.find((user) => user._id === assigneeValue)?.name ||
+      : projectMembers.find((member) => member._id === assigneeValue)?.name ||
+        users.data?.find((user) => user._id === assigneeValue)?.name ||
         (assigneeValue === value ? displayValue : "") ||
         assigneeValue;
 
