@@ -1,6 +1,13 @@
 const repository = require("../repository/project.repository");
 const mongoose = require("mongoose");
 const { isValidObjectId } = require("../../../shared/utils/validators");
+const { TASK_EDITABLE_FIELDS } = require("../utils/taskFields");
+const { storedCalendarDate } = require("../utils/calendarDate");
+
+const DATE_FIELD_LABELS = {
+  dueDate: "Due date",
+  startDate: "Start date",
+};
 
 const describeChange = (field, oldValue, newValue, changeType) => {
   if (changeType === "created") return "Task created";
@@ -21,11 +28,14 @@ const describeChange = (field, oldValue, newValue, changeType) => {
     case "priority":
       return `Priority changed from "${oldValue}" to "${newValue}"`;
     case "dueDate":
+    case "startDate": {
+      const label = DATE_FIELD_LABELS[field];
       return !oldValue
-        ? `Due date set to ${new Date(newValue).toLocaleDateString()}`
+        ? `${label} set to ${storedCalendarDate(newValue)}`
         : !newValue
-          ? "Due date removed"
-          : `Due date changed from ${new Date(oldValue).toLocaleDateString()} to ${new Date(newValue).toLocaleDateString()}`;
+          ? `${label} removed`
+          : `${label} changed from ${storedCalendarDate(oldValue)} to ${storedCalendarDate(newValue)}`;
+    }
     default:
       return `${field} updated`;
   }
@@ -34,9 +44,9 @@ const describeChange = (field, oldValue, newValue, changeType) => {
 const valuesAreEqual = (oldValue, newValue, field) => {
   if (oldValue == null && newValue == null) return true;
   if (oldValue == null || newValue == null) return false;
-  if (field === "dueDate")
+  if (field === "dueDate" || field === "startDate")
     return (
-      new Date(oldValue).toISOString() === new Date(newValue).toISOString()
+      storedCalendarDate(oldValue) === storedCalendarDate(newValue)
     );
   if (field === "assignee") return String(oldValue) === String(newValue);
   if (typeof oldValue === "string" && typeof newValue === "string")
@@ -76,14 +86,7 @@ const trackTaskChanges = async (
   session,
 ) => {
   const entries = [];
-  for (const field of [
-    "title",
-    "description",
-    "column",
-    "assignee",
-    "priority",
-    "dueDate",
-  ]) {
+  for (const field of TASK_EDITABLE_FIELDS) {
     const oldValue = oldTask?.[field] ?? null;
     const newValue = newTask[field] ?? null;
     if (!valuesAreEqual(oldValue, newValue, field))
@@ -137,8 +140,8 @@ const decorateHistory = async (entries) => {
     .map((value) => new mongoose.Types.ObjectId(String(value)));
   const users = values.length
     ? await repository.findUsersByIds([
-        ...new Map(values.map((id) => [String(id), id])).values(),
-      ])
+      ...new Map(values.map((id) => [String(id), id])).values(),
+    ])
     : [];
   const byId = new Map(users.map((user) => [String(user._id), user]));
   const display = (value) => {

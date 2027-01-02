@@ -1,12 +1,7 @@
 const invalid = require("../../shared/utils/invalid");
-const TASK_EDITABLE_FIELDS = [
-  "title",
-  "column",
-  "assignee",
-  "description",
-  "priority",
-  "dueDate",
-];
+const { TASK_EDITABLE_FIELDS } = require("./utils/taskFields");
+const { isCalendarDate } = require("./utils/calendarDate");
+const TASK_DATE_FIELDS = new Set(["dueDate", "startDate"]);
 const TASK_INPUT_FIELDS = new Set([
   "task_id",
   ...TASK_EDITABLE_FIELDS,
@@ -56,13 +51,12 @@ const sanitizeTask = (task) => {
   const sanitizedTask = { task_id: task.task_id.trim() };
   for (const field of TASK_EDITABLE_FIELDS) {
     if (task[field] === undefined) continue;
-    if (field === "dueDate") {
+    if (TASK_DATE_FIELDS.has(field)) {
       if (
         task[field] !== null &&
-        (typeof task[field] !== "string" ||
-          Number.isNaN(Date.parse(task[field])))
+        !isCalendarDate(task[field])
       )
-        invalid("Task dueDate must be a valid date or null.");
+        invalid(`Task ${field} must be a valid YYYY-MM-DD date or null.`);
       sanitizedTask[field] = task[field];
     } else {
       if (task[field] !== null && typeof task[field] !== "string")
@@ -80,6 +74,13 @@ const sanitizeTask = (task) => {
         sanitizedTask[field] = task[field];
       }
     }
+  }
+  if (
+    sanitizedTask.startDate != null &&
+    sanitizedTask.dueDate != null &&
+    sanitizedTask.startDate > sanitizedTask.dueDate
+  ) {
+    invalid("Task startDate cannot be after dueDate.");
   }
   return sanitizedTask;
 };

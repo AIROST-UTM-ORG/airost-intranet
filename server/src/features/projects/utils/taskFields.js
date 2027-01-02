@@ -5,6 +5,7 @@ const TASK_EDITABLE_FIELDS = [
   "description",
   "priority",
   "dueDate",
+  "startDate",
 ];
 
 module.exports = {

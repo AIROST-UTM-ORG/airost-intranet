@@ -20,7 +20,7 @@ jest.mock('../../../src/features/projects/services/history.service', () => ({
   valuesAreEqual: (oldValue, newValue, field) => {
     if (oldValue == null && newValue == null) return true;
     if (oldValue == null || newValue == null) return false;
-    if (field === 'dueDate') return new Date(oldValue).toISOString() === new Date(newValue).toISOString();
+    if (field === 'dueDate' || field === 'startDate') return new Date(oldValue).toISOString() === new Date(newValue).toISOString();
     if (field === 'assignee') return String(oldValue) === String(newValue);
     return typeof oldValue === 'string' && typeof newValue === 'string'
       ? oldValue.trim() === newValue.trim()
@@ -139,5 +139,52 @@ describe('projects task service authorization and history', () => {
       ownerId,
       expect.any(Object),
     );
+  });
+
+  test('allows correcting startDate to a past date on edit and rejects startDate after dueDate', async () => {
+    const ownerId = '64a000000000000000000007';
+    const oldTask = {
+      _id: 'subdoc-dates',
+      task_id: 'dates-task',
+      title: 'With dates',
+      dueDate: new Date('2099-03-10T00:00:00.000Z'),
+      createdBy: ownerId,
+    };
+    repository.findBoard.mockResolvedValue({ tasks: [oldTask], __v: 1 });
+    repository.updateBoardTasks.mockResolvedValue({ projectId: 6 });
+
+    await expect(taskService.updateTask({
+      projectId: 6,
+      tasks: {
+        task_id: 'dates-task',
+        startDate: '2099-03-15',
+      },
+    }, { _id: ownerId })).rejects.toMatchObject({ code: 'VALIDATION_ERROR' });
+    expect(repository.updateBoardTasks).not.toHaveBeenCalled();
+
+    await taskService.updateTask({
+      projectId: 6,
+      tasks: {
+        task_id: 'dates-task',
+        startDate: '2020-01-01',
+        dueDate: '2099-03-12',
+      },
+    }, { _id: ownerId });
+
+    expect(repository.updateBoardTasks).toHaveBeenCalledWith(6, [expect.objectContaining({
+      task_id: 'dates-task',
+      startDate: '2020-01-01',
+      dueDate: '2099-03-12',
+    })], 1, expect.any(Object));
+  });
+
+  test('rejects past startDate when creating a new task', async () => {
+    repository.findBoard.mockResolvedValue(null);
+
+    await expect(projectBoardService.createOrUpdateProjectBoard({
+      projectId: 8,
+      tasks: [{ task_id: 'new-past', title: 'Past', startDate: '2020-01-01' }],
+    }, { _id: '64a000000000000000000008' })).rejects.toMatchObject({ code: 'VALIDATION_ERROR' });
+    expect(repository.createBoard).not.toHaveBeenCalled();
   });
 });

@@ -1,5 +1,5 @@
 import React from 'react';
-import { fireEvent, render, screen } from '@testing-library/react';
+import { act, fireEvent, render, screen } from '@testing-library/react';
 import { Provider } from 'react-redux';
 import store from '../../../app/store';
 import CardDetailsModal from '../components/CardDetailsModal';
@@ -14,7 +14,6 @@ describe('CardDetailsModal task updates', () => {
     task_id: 'task-1',
     title: 'Old title',
     description: 'Old description',
-    dueDate: '2025-01-05',
     priority: 'low',
     assignee: 'user-1',
     assigneeDisplay: 'Alex Member',
@@ -55,15 +54,6 @@ describe('CardDetailsModal task updates', () => {
     expect(onTaskUpdate).toHaveBeenCalledWith('description', 'New description');
   });
 
-  test('saves a due date change', () => {
-    renderModal();
-    fireEvent.click(screen.getByText('05/01/2025'));
-    const input = screen.getByPlaceholderText('YYYY-MM-DD');
-    fireEvent.change(input, { target: { value: '2025-01-10' } });
-
-    expect(onTaskUpdate).toHaveBeenCalledWith('dueDate', '2025-01-10');
-  });
-
   test('saves a priority change', () => {
     renderModal();
     fireEvent.click(screen.getByText('Low'));
@@ -86,5 +76,38 @@ describe('CardDetailsModal task updates', () => {
     fireEvent.change(screen.getByLabelText('Task assignee'), { target: { value: '' } });
 
     expect(onTaskUpdate).toHaveBeenCalledWith('assignee', null);
+  });
+
+  test('saves a startDate and dueDate change', async () => {
+    renderModal({ startDate: '2099-01-01', dueDate: '2099-01-10' });
+
+    fireEvent.click(screen.getByText('1 Jan 2099'));
+    await act(async () => fireEvent.change(screen.getByPlaceholderText('Start date (YYYY-MM-DD)'), {
+      target: { value: '2099-01-03' },
+    }));
+    expect(onTaskUpdate).toHaveBeenCalledWith('startDate', '2099-01-03');
+
+    fireEvent.click(screen.getByText('10 Jan 2099'));
+    await act(async () => fireEvent.change(screen.getByPlaceholderText('Due date (YYYY-MM-DD)'), {
+      target: { value: '2099-01-12' },
+    }));
+    expect(onTaskUpdate).toHaveBeenCalledWith('dueDate', '2099-01-12');
+  });
+
+  test('allows correcting startDate to a past date and prevents setting startDate after dueDate', async () => {
+    renderModal({ startDate: '2099-01-01', dueDate: '2099-01-10' });
+
+    fireEvent.click(screen.getByText('1 Jan 2099'));
+    fireEvent.change(screen.getByPlaceholderText('Start date (YYYY-MM-DD)'), {
+      target: { value: '2099-01-15' },
+    });
+
+    expect(onTaskUpdate).not.toHaveBeenCalled();
+    expect(screen.getByText('Start date cannot be after due date.')).toBeInTheDocument();
+
+    await act(async () => fireEvent.change(screen.getByPlaceholderText('Start date (YYYY-MM-DD)'), {
+      target: { value: '2020-01-01' },
+    }));
+    expect(onTaskUpdate).toHaveBeenCalledWith('startDate', '2020-01-01');
   });
 });

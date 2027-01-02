@@ -12,9 +12,12 @@ const {
   assertCanChangeTask,
   assertTaskAssignees,
   assertStableTransactionVersion,
+  assertTaskDateRange,
+  assertStartDateNotInPast,
 } = require("../utils/assert");
 const { TASK_EDITABLE_FIELDS } = require("../utils/taskFields");
 const { taskOwner, toStoredTask } = require("../utils/taskHelpers");
+const { storedCalendarDate } = require("../utils/calendarDate");
 const { isValidObjectId } = require("../../../shared/utils/validators");
 
 
@@ -36,6 +39,7 @@ const prepareBoardChanges = (oldTasks, submittedTasks, user) => {
     const oldTask = oldTasksById.get(submittedTask.task_id);
     if (!oldTask) {
       const task = toStoredTask(submittedTask, null, user);
+      assertStartDateNotInPast(task.startDate);
       changes.created.push(task);
       return task;
     }
@@ -61,6 +65,7 @@ const prepareBoardChanges = (oldTasks, submittedTasks, user) => {
     changes.deleted.push(oldTask);
   }
 
+  assertTaskDateRange(nextTasks);
   return { nextTasks, changes };
 };
 
@@ -107,6 +112,8 @@ const decorateBoard = async (board) => {
     ...plainBoard,
     tasks: (plainBoard.tasks || []).map((task) => ({
       ...task,
+      startDate: storedCalendarDate(task.startDate),
+      dueDate: storedCalendarDate(task.dueDate),
       assigneeDisplay: task.assignee
         ? byId.get(String(task.assignee))?.name ||
           (isValidObjectId(String(task.assignee))

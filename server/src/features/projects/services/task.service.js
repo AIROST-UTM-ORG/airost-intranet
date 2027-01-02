@@ -8,7 +8,7 @@ const { NOT_FOUND } = require('../../../shared/constants/httpStatus');
 const boardService = require('./projectBoard.service');
 const { throwConcurrentModification } = require('../utils/concurrentError');
 const { TASK_EDITABLE_FIELDS } = require('../utils/taskFields');
-const { assertUniqueTaskIds, assertStableTransactionVersion, assertCanChangeTask, assertTaskAssignees } = require('../utils/assert');
+const { assertUniqueTaskIds, assertStableTransactionVersion, assertCanChangeTask, assertTaskAssignees, assertTaskDateRange } = require('../utils/assert');
 const { taskOwner, toStoredTask } = require('../utils/taskHelpers');
 const { isValidObjectId } = require('../../../shared/utils/validators');
 const { decorateBoard } = boardService;
@@ -37,6 +37,7 @@ const updateTask = async ({ projectId, tasks }, user) => {
       }
 
       const updatedTask = toStoredTask(tasks, oldTask, user);
+      assertTaskDateRange([updatedTask]);
       await assertTaskAssignees(projectId, [updatedTask], [oldTask], session);
       const nextTasks = board.tasks.map((task) => task.task_id === oldTask.task_id ? updatedTask : task);
       updatedBoard = await repository.updateBoardTasks(projectId, nextTasks, board.__v ?? 0, session);

@@ -18,7 +18,7 @@ const taskHistorySchema = new mongoose.Schema({
   },
   field: {
     type: String,
-    enum: ['title', 'description', 'column', 'assignee', 'priority', 'dueDate', 'task_created', 'task_deleted'],
+    enum: ['title', 'description', 'column', 'assignee', 'priority', 'dueDate', 'startDate', 'task_created', 'task_deleted'],
     required: true,
   },
   oldValue: {

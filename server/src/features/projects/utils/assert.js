@@ -12,6 +12,7 @@ const invalid = require("../../../shared/utils/invalid");
 const { PROJECT_ROLES } = require("../../../shared/constants/roles");
 const { isValidObjectId } = require("../../../shared/utils/validators");
 const { throwConcurrentModification } = require("./concurrentError");
+const { storedCalendarDate, todayInKualaLumpur } = require("./calendarDate");
 
 const { Types } = mongoose;
 const userIdOf = (user) => user?._id || user?.id;
@@ -116,10 +117,28 @@ const assertExactlyOneProjectLead = (memberships) => {
     invalid("A project must have exactly one lead.");
 };
 
+const assertTaskDateRange = (tasks) => {
+  for (const task of tasks) {
+    if (task.startDate == null || task.dueDate == null) continue;
+    if (storedCalendarDate(task.startDate) > storedCalendarDate(task.dueDate)) {
+      invalid("Task startDate cannot be after dueDate.");
+    }
+  }
+};
+
+const assertStartDateNotInPast = (startDate) => {
+  if (startDate == null) return;
+  if (storedCalendarDate(startDate) < todayInKualaLumpur()) {
+    invalid("Task startDate cannot be in the past.");
+  }
+};
+
 module.exports = {
   assertCanChangeTask,
   assertTaskAssignees,
   assertUniqueTaskIds,
   assertStableTransactionVersion,
   assertExactlyOneProjectLead,
+  assertTaskDateRange,
+  assertStartDateNotInPast,
 };

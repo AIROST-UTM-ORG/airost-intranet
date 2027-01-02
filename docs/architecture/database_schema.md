@@ -102,6 +102,11 @@ The active backend stores tasks in `PROJECT_BOARD.tasks`, keyed by the numeric `
 | `assignee` | ObjectId / null | User assigned to the task; unresolved legacy strings can remain until an admin migration report is reviewed |
 | `createdBy` | ObjectId | User who created the task, derived from the authenticated session; unresolved legacy strings can remain until reviewed |
 | `column` | String | Board column (`backlog`, `todo`, `doing`, or `done`) |
+| `startDate` | Date / null | Optional task start calendar date, stored at UTC midnight |
+| `dueDate` | Date / null | Optional task due calendar date, stored at UTC midnight |
+
+The task API exposes these fields as `YYYY-MM-DD` or `null`. See
+[Task date business logic](task-date-business-logic.md) for validation and history rules.
 
 Task API responses include `assigneeDisplay` and `createdByDisplay` separately from these stored IDs. Historical string identities can be migrated by an admin through `POST /api/projects/task-identities/migrate`; the response lists unresolved and ambiguous values without assigning them. `GET /api/projects/mine` returns projects from the caller's `PROJECT_MEMBER` records and task counts for supported columns.
 
