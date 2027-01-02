@@ -6,7 +6,7 @@ const path = require('path');
 
 describe('Nginx Configuration & SPA Deep-Link Routing', () => {
   const nginxConfPath = path.resolve(__dirname, '../../../nginx.conf');
-  const nginxConf = fs.readFileSync(nginxConfPath, 'utf8');
+  const nginxConf = fs.readFileSync(nginxConfPath, 'utf8').replace(/\r\n/g, '\n');
 
   test('does not route SPA frontend routes into backend regex proxy', () => {
     // Regex matching frontend SPA routes like /admin or /projects is prohibited
