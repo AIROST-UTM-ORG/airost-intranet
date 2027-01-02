@@ -85,6 +85,23 @@ describe('AddCard assignee selection', () => {
     expect(addNewCard.mock.calls[0][0][0].assignee).toBeNull();
   });
 
+  test('clears a removed member after membership refresh', async () => {
+    const addNewCard = jest.fn().mockResolvedValue(undefined);
+    const props = { column: 'todo', cards: [], setCards: jest.fn(), addNewCard };
+    const view = render(<AddCard {...props} projectMembers={projectMembers} />);
+    fireEvent.click(screen.getByText('Add card'));
+    fireEvent.change(screen.getByLabelText('Task assignee'), { target: { value: 'user-1' } });
+
+    view.rerender(<AddCard {...props} projectMembers={[]} membershipStatus="loading" />);
+    view.rerender(<AddCard {...props} projectMembers={[]} membershipStatus="ready" />);
+    expect(screen.getByLabelText('Task assignee')).toHaveValue('');
+
+    fireEvent.change(screen.getByPlaceholderText('Add new task...'), { target: { value: 'Task' } });
+    fireEvent.click(screen.getByText('Add'));
+    await waitFor(() => expect(addNewCard).toHaveBeenCalledTimes(1));
+    expect(addNewCard.mock.calls[0][0][0].assignee).toBeNull();
+  });
+
   test('creates a task assigned to a project member', async () => {
     const addNewCard = jest.fn().mockResolvedValue(undefined);
     const setCards = jest.fn();

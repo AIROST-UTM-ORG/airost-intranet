@@ -1,4 +1,4 @@
-import React, { useState } from "react";
+import React, { useEffect, useState } from "react";
 import { FiPlus} from "react-icons/fi";
 import { motion } from "framer-motion";
 import Datepicker from "react-tailwindcss-datepicker"; 
@@ -24,6 +24,8 @@ const AddCard = ({ column, cards, setCards, addNewCard, projectMembers = [], mem
         register,
         handleSubmit,
         reset,
+        getValues,
+        setValue,
         formState: { errors },
       } = useForm({
         defaultValues:{
@@ -33,6 +35,13 @@ const AddCard = ({ column, cards, setCards, addNewCard, projectMembers = [], mem
             priority: "low",
         }
       })
+
+    useEffect(() => {
+        const assignee = getValues("assignee");
+        if (membershipStatus === "ready" && assignee && !projectMembers.some(member => member._id === assignee)) {
+            setValue("assignee", "");
+        }
+    }, [membershipStatus, projectMembers, getValues, setValue]);
       
     const onSubmit = async (data) => {
         try{
