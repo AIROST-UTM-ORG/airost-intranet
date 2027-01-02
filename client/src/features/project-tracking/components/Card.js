@@ -31,7 +31,7 @@ const Card = ({ handleDragStart, card, projectId, projectMembers = [], membershi
 
   const updateTaskField = (field, value) => {
     const task = { task_id: card.task_id, [field]: value };
-    if (field === "startDate" || field === "dueDate") {
+    if (field === "startDate" || field === "dueDate" || field === "assignee") {
       return taskUpdate.mutateAsync(task);
     }
     taskUpdate.mutate(task);

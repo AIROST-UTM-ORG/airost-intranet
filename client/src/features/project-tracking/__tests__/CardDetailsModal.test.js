@@ -67,18 +67,18 @@ describe('CardDetailsModal task updates', () => {
     expect(onTaskUpdate).toHaveBeenCalledWith('priority', 'high');
   });
 
-  test('assigns a user', () => {
+  test('assigns a user', async () => {
     renderModal({ assignee: null, assigneeDisplay: '' });
     fireEvent.click(screen.getByText('Unassigned'));
-    fireEvent.change(screen.getByLabelText('Task assignee'), { target: { value: 'user-1' } });
+    await act(async () => fireEvent.change(screen.getByLabelText('Task assignee'), { target: { value: 'user-1' } }));
 
     expect(onTaskUpdate).toHaveBeenCalledWith('assignee', 'user-1');
   });
 
-  test('unassigns a user', () => {
+  test('unassigns a user', async () => {
     renderModal();
     fireEvent.click(screen.getByText('Alex Member'));
-    fireEvent.change(screen.getByLabelText('Task assignee'), { target: { value: '' } });
+    await act(async () => fireEvent.change(screen.getByLabelText('Task assignee'), { target: { value: '' } }));
 
     expect(onTaskUpdate).toHaveBeenCalledWith('assignee', null);
   });
@@ -124,7 +124,7 @@ describe('CardDetailsModal task updates', () => {
     expect(options).toEqual(['Unassigned', 'Alex Member']);
   });
 
-  test('allows clearing an existing non-member assignment without offering it for selection', () => {
+  test('allows clearing an existing non-member assignment without offering it for selection', async () => {
     renderModal({ assignee: 'user-2', assigneeDisplay: 'Outside Member' });
     fireEvent.click(screen.getByText('Outside Member'));
 
@@ -133,7 +133,23 @@ describe('CardDetailsModal task updates', () => {
     expect(select.value).toBe('__current_assignee__');
     expect(options).toEqual(['Current assignee (outside project)', 'Unassigned', 'Alex Member']);
     expect(select.selectedOptions[0].disabled).toBe(true);
-    fireEvent.change(select, { target: { value: '' } });
+    await act(async () => fireEvent.change(select, { target: { value: '' } }));
     expect(onTaskUpdate).toHaveBeenCalledWith('assignee', null);
+  });
+
+  test('keeps the previous assignee and reports a rejected update', async () => {
+    let rejectSave;
+    onTaskUpdate.mockReturnValueOnce(new Promise((_, reject) => { rejectSave = reject; }));
+    renderModal({}, [...projectMembers, { _id: 'user-3', name: 'Sam Member' }]);
+    screen.getByText('Old title').closest('dialog').setAttribute('open', '');
+    fireEvent.click(screen.getByText('Alex Member'));
+    fireEvent.change(screen.getByLabelText('Task assignee'), { target: { value: 'user-3' } });
+    expect(screen.getByRole('status')).toHaveTextContent('Saving assignee');
+    expect(screen.getByLabelText('Task assignee')).toBeDisabled();
+
+    await act(async () => rejectSave({ response: { data: { error: { message: 'Member was removed.' } } } }));
+    expect(screen.getByRole('alert')).toHaveTextContent('Member was removed.');
+    expect(screen.getByLabelText('Task assignee')).toHaveValue('user-1');
+    expect(screen.getByLabelText('Task assignee')).toBeEnabled();
   });
 });
