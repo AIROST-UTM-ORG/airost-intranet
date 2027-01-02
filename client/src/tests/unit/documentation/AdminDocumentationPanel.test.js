@@ -2,7 +2,7 @@ import React from "react";
 import "@testing-library/jest-dom";
 import { render, screen, fireEvent, waitFor, within } from "@testing-library/react";
 import { MemoryRouter } from "react-router-dom";
-import apiClient from "../../../shared/api/client";
+import apiClient, { apiRequest } from "../../../shared/api/client";
 import Admin from "../../../features/admin";
 import AdminDocumentationPanel from "../../../features/documentation/admin";
 import { AuthContext } from "../../../context/authContext";
@@ -20,6 +20,7 @@ jest.mock("../../../shared/api/client", () => {
     __esModule: true,
     default: mockClient,
     apiClient: mockClient,
+    apiRequest: jest.fn().mockResolvedValue({ data: [], meta: undefined }),
     resetAuthUnauthorizedLock: jest.fn(),
   };
 });
@@ -49,6 +50,7 @@ describe("Admin Console - Documentation Oversight Panel", () => {
     resetMockData();
     jest.restoreAllMocks();
     apiClient.get.mockResolvedValue({ data: [] });
+    apiRequest.mockResolvedValue({ data: [], meta: undefined });
   });
 
   // ---------------------------------------------------------------------------

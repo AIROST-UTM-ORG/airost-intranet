@@ -2,77 +2,108 @@ import React from 'react';
 import { render, screen, waitFor } from '@testing-library/react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import useFetchUsers from '../hooks/useFetchUsers';
-import apiClient from '../../../shared/api/client';
+import { apiClient } from '../../../shared/api';
 
-jest.mock('../../../shared/api/client', () => {
-  const mockClient = {
-    defaults: { baseURL: '/api', withCredentials: true },
-    get: jest.fn(),
-  };
-  return {
-    __esModule: true,
-    default: mockClient,
-    apiClient: mockClient,
-  };
-});
+const renderWithQuery = (ui) => {
+  const queryClient = new QueryClient({
+    defaultOptions: { queries: { retry: false } },
+  });
+  return render(
+    <QueryClientProvider client={queryClient}>{ui}</QueryClientProvider>
+  );
+};
 
-const UsersConsumer = () => {
-  const { data, isLoading } = useFetchUsers();
+const UsersConsumer = ({ params }) => {
+  const { data, meta, isLoading, isError, error } = useFetchUsers(params);
   if (isLoading) return <div>Loading...</div>;
-  return <div>{data?.map((u) => u.name).join(', ')}</div>;
+  if (isError) {
+    return (
+      <div data-testid="error">
+        {error?.code}: {error?.normalizedMessage || error?.message}
+      </div>
+    );
+  }
+  return (
+    <div>
+      <div data-testid="users">{data?.map((u) => u.name).join(', ')}</div>
+      <div data-testid="count">{Array.isArray(data) ? data.length : 'none'}</div>
+      <div data-testid="meta">{meta !== undefined ? JSON.stringify(meta) : 'no-meta'}</div>
+    </div>
+  );
 };
 
 describe('useFetchUsers', () => {
+  let requestSpy;
+
   beforeEach(() => {
-    jest.clearAllMocks();
+    requestSpy = jest.spyOn(apiClient, 'request');
   });
 
-  test('requests /user/users through centralized apiClient (relative to baseURL "/api")', async () => {
-    apiClient.get.mockResolvedValueOnce({
-      data: [{ _id: '1', name: 'Alice' }, { _id: '2', name: 'Bob' }],
-    });
-
-    const queryClient = new QueryClient({
-      defaultOptions: { queries: { retry: false } },
-    });
-
-    render(
-      <QueryClientProvider client={queryClient}>
-        <UsersConsumer />
-      </QueryClientProvider>
-    );
-
-    await waitFor(() => {
-      expect(screen.getByText('Alice, Bob')).toBeInTheDocument();
-    });
-
-    expect(apiClient.get).toHaveBeenCalledTimes(1);
-    expect(apiClient.get).toHaveBeenCalledWith('/user/users');
-    expect(apiClient.defaults.baseURL).toBe('/api');
+  afterEach(() => {
+    jest.restoreAllMocks();
   });
 
-  test('unwraps the { success, data } response envelope', async () => {
-    apiClient.get.mockResolvedValueOnce({
+  test('returns data as user array, preserves meta, and forwards params and AbortSignal', async () => {
+    const meta = { page: 1, limit: 10, total: 2 };
+    requestSpy.mockResolvedValueOnce({
+      status: 200,
       data: {
         success: true,
-        data: [{ _id: '1', name: 'Alice' }, { _id: '2', name: 'Bob' }],
+        data: [
+          { _id: '1', name: 'Alice' },
+          { _id: '2', name: 'Bob' },
+        ],
+        meta,
       },
     });
 
-    const queryClient = new QueryClient({
-      defaultOptions: { queries: { retry: false } },
-    });
-
-    render(
-      <QueryClientProvider client={queryClient}>
-        <UsersConsumer />
-      </QueryClientProvider>
-    );
+    renderWithQuery(<UsersConsumer params={{ page: 1, limit: 10 }} />);
 
     await waitFor(() => {
-      expect(screen.getByText('Alice, Bob')).toBeInTheDocument();
+      expect(screen.getByTestId('users')).toHaveTextContent('Alice, Bob');
     });
 
-    expect(apiClient.get).toHaveBeenCalledWith('/user/users');
+    expect(screen.getByTestId('meta')).toHaveTextContent(JSON.stringify(meta));
+    expect(requestSpy).toHaveBeenCalledTimes(1);
+    expect(requestSpy).toHaveBeenCalledWith(
+      expect.objectContaining({
+        method: 'GET',
+        url: '/user/users',
+        params: { page: 1, limit: 10 },
+        signal: expect.any(AbortSignal),
+      })
+    );
+  });
+
+  test('handles HTTP 204 No Content as empty user array with undefined meta', async () => {
+    requestSpy.mockResolvedValueOnce({
+      status: 204,
+      data: '',
+    });
+
+    renderWithQuery(<UsersConsumer />);
+
+    await waitFor(() => {
+      expect(screen.getByTestId('count')).toHaveTextContent('0');
+    });
+
+    expect(screen.getByTestId('meta')).toHaveTextContent('no-meta');
+  });
+
+  test('surfaces normalized errors cleanly', async () => {
+    const err = new Error('Forbidden');
+    err.response = {
+      status: 403,
+      data: { success: false, error: { message: 'Not allowed to list users' } },
+    };
+    requestSpy.mockRejectedValueOnce(err);
+
+    renderWithQuery(<UsersConsumer />);
+
+    await waitFor(() => {
+      expect(screen.getByTestId('error')).toHaveTextContent(
+        'FORBIDDEN: Not allowed to list users'
+      );
+    });
   });
 });
