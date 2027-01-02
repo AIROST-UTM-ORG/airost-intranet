@@ -4,7 +4,7 @@ import DropIndicator from "./DropIndicator";
 import AddCard from "./AddCard";
 import usePBMCreate from "../hooks/usePBMCreate";
 import usePBMRefresh from "../hooks/usePBMRefresh";
-const Column = ({ title, headingColor, cards, column, setCards, projectId, projectMembers = [], user }) => {
+const Column = ({ title, headingColor, cards, column, setCards, projectId, projectMembers = [], membershipStatus, refreshMembers, user }) => {
     const [active, setActive] = useState(false);
     const createCard = usePBMCreate({projectId});
     const projectBoardMutation = usePBMRefresh({projectId, cards});
@@ -128,7 +128,7 @@ const Column = ({ title, headingColor, cards, column, setCards, projectId, proje
                 }`}
             >
                 {filteredCards.map((c) => {
-                return <Card key={c._id} card={c} handleDragStart={handleDragStart} projectId={projectId} projectMembers={projectMembers}/>;
+                return <Card key={c._id} card={c} handleDragStart={handleDragStart} projectId={projectId} projectMembers={projectMembers} membershipStatus={membershipStatus} refreshMembers={refreshMembers}/>;
                 })}
                 <DropIndicator beforeId={null} column={column} />
                 <AddCard 
@@ -137,6 +137,8 @@ const Column = ({ title, headingColor, cards, column, setCards, projectId, proje
                     setCards={setCards} 
                     addNewCard={addNewCard} 
                     projectMembers={projectMembers}
+                    membershipStatus={membershipStatus}
+                    refreshMembers={refreshMembers}
                 />
             </div>
             </div>

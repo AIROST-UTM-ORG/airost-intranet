@@ -8,7 +8,7 @@ import {v4 as uuidv4} from 'uuid'
 import { message } from "antd";
 import useFetchUsers from "features/members/hooks/useFetchUsers";
 
-const AddCard = ({ column, cards, setCards, addNewCard, projectMembers = [] }) => {
+const AddCard = ({ column, cards, setCards, addNewCard, projectMembers = [], membershipStatus = "ready", refreshMembers }) => {
     const [adding, setAdding] = useState(false);
     const [messageApi, contextHolder] = message.useMessage();
     const[task_id,setTaskId]=useState(uuidv4())
@@ -38,6 +38,10 @@ const AddCard = ({ column, cards, setCards, addNewCard, projectMembers = [] }) =
     const onSubmit = async (data) => {
         try{
             if (!data.title.trim().length) return;
+            if (membershipStatus !== "ready" || (data.assignee && !projectMembers.some(member => member._id === data.assignee))) {
+                messageApi.error("Project membership must be loaded before assigning a task.");
+                return;
+            }
             if (
                 startDate?.startDate &&
                 calendarDate(startDate.startDate) < todayInKualaLumpur()
@@ -148,12 +152,22 @@ const AddCard = ({ column, cards, setCards, addNewCard, projectMembers = [] }) =
                     </select>
                     <select
                         {...register("assignee")}
+                        aria-label="Task assignee"
+                        disabled={membershipStatus === "error" || membershipStatus === "idle"}
+                        onFocus={() => refreshMembers?.()}
                         className="select select-bordered select-xs w-full max-w-xs bg-neutral-800 col-span-3">
-                            <option value="">No assignee</option>
+                            <option value="" disabled={membershipStatus === "loading"}>No assignee</option>
                             {projectMembers.map(member => {
-                                return (<option key={member._id} value={member._id}>{member.name}</option>)
+                                return (<option key={member._id} value={member._id} disabled={membershipStatus === "loading"}>{member.name}</option>)
                             })}
                     </select>
+                    {membershipStatus === "loading" && <p role="status" className="col-span-3">Loading project members…</p>}
+                    {membershipStatus === "error" && (
+                        <div role="alert" className="col-span-3">
+                            Could not load project members.{" "}
+                            <button type="button" onClick={refreshMembers}>Retry</button>
+                        </div>
+                    )}
                 <div className="mt-1.5 flex items-center justify-end gap-1.5 col-span-3">
                     <button
                     type="button"
@@ -164,6 +178,7 @@ const AddCard = ({ column, cards, setCards, addNewCard, projectMembers = [] }) =
                     </button>
                     <button
                     type="submit"
+                    disabled={membershipStatus !== "ready"}
                     className="btn btn-xs"
                     >
                     <span>Add</span>
@@ -177,7 +192,8 @@ const AddCard = ({ column, cards, setCards, addNewCard, projectMembers = [] }) =
             layout
             onClick={() => {
                 setTaskId(uuidv4())
-                setAdding(true) 
+                setAdding(true)
+                refreshMembers?.()
             }}
             className="flex w-full items-center gap-1.5 px-3 py-1.5 text-xs text-neutral-400 transition-colors hover:text-neutral-50"
             >

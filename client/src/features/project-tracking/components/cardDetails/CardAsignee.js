@@ -2,7 +2,7 @@ import { useEffect, useState } from "react";
 import useFetchUsers from "../../../members/hooks/useFetchUsers";
 import { BsPersonCircle } from "react-icons/bs";
 
-export default function CardAsignee({ value, displayValue, onTaskUpdate, projectMembers = [] }) {
+export default function CardAsignee({ value, displayValue, onTaskUpdate, projectMembers = [], membershipStatus = "ready", refreshMembers }) {
   const [assigneeValue, setAssigneeValue] = useState(value ?? "");
   const [isEditing, setIsEditing] = useState(false);
   const users = useFetchUsers();
@@ -12,6 +12,22 @@ export default function CardAsignee({ value, displayValue, onTaskUpdate, project
   useEffect(() => setAssigneeValue(value ?? ""), [value]);
 
   if (isEditing) {
+    if (membershipStatus === "loading" || membershipStatus === "idle") {
+      return (
+        <span role="status" className="loading loading-spinner loading-sm text-neutral-400">
+          <span className="sr-only">Loading project members…</span>
+        </span>
+      );
+    }
+    if (membershipStatus === "error") {
+      return (
+        <div role="alert">
+          <span>Could not load project members.</span>{" "}
+          <button type="button" onClick={refreshMembers}>Retry</button>{" "}
+          <button type="button" onClick={() => setIsEditing(false)}>Cancel</button>
+        </div>
+      );
+    }
     return (
       <select
         aria-label="Task assignee"
@@ -55,7 +71,10 @@ export default function CardAsignee({ value, displayValue, onTaskUpdate, project
   return (
     <p
       className="text-xs text-neutral-400 flex flex-row gap-1 items-center"
-      onClick={() => setIsEditing(true)}
+      onClick={() => {
+        setIsEditing(true);
+        refreshMembers?.();
+      }}
     >
       <BsPersonCircle />
       {assigneeName}

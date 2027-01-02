@@ -11,7 +11,7 @@ import CardAsignee from "./cardDetails/CardAsignee";
 import ActivityTimeline from "./ActivityTimeline";
 
 
-const CardDetailsModal = ({card, onTaskUpdate, projectMembers = []}) => {
+const CardDetailsModal = ({card, onTaskUpdate, projectMembers = [], membershipStatus, refreshMembers}) => {
     const [activeTab, setActiveTab] = useState('details');
     const [activityKey, setActivityKey] = useState(0); // Key to force re-mount
     const priorityConsts = consts.priorityConsts;
@@ -88,7 +88,7 @@ const CardDetailsModal = ({card, onTaskUpdate, projectMembers = []}) => {
                     <div className="flex flex-row items-center gap-2">
                         <CardPriority value={card.priority} id={card._id} onTaskUpdate={onTaskUpdate}/>
                     </div>
-                    <CardAsignee value={card.assignee} displayValue={card.assigneeDisplay} onTaskUpdate={onTaskUpdate} projectMembers={projectMembers}/>
+                    <CardAsignee value={card.assignee} displayValue={card.assigneeDisplay} onTaskUpdate={onTaskUpdate} projectMembers={projectMembers} membershipStatus={membershipStatus} refreshMembers={refreshMembers}/>
                     {/*Assignee*/}
                     <p className="text-xs text-neutral-400 flex flex-row gap-1 items-center"><IoMdCreate/>{card.createdByDisplay || card.createdBy}</p>
                     {/*Created By (No need to eidt)*/}
