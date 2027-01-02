@@ -6,7 +6,6 @@ import { useForm } from "react-hook-form";
 import { calendarDate, pickerDate, todayInKualaLumpur } from "./calendarDate";
 import {v4 as uuidv4} from 'uuid'
 import { message } from "antd";
-import useFetchUsers from "features/members/hooks/useFetchUsers";
 
 const AddCard = ({ column, cards, setCards, addNewCard, projectMembers = [], membershipStatus = "ready", refreshMembers }) => {
     const [adding, setAdding] = useState(false);
