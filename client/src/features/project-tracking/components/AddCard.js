@@ -1,14 +1,13 @@
-import React, { useState } from "react";
+import React, { useEffect, useState } from "react";
 import { FiPlus} from "react-icons/fi";
 import { motion } from "framer-motion";
-import useFetchUsers from "../../members/hooks/useFetchUsers";
 import Datepicker from "react-tailwindcss-datepicker"; 
 import { useForm } from "react-hook-form";
 import { calendarDate, pickerDate, todayInKualaLumpur } from "./calendarDate";
 import {v4 as uuidv4} from 'uuid'
 import { message } from "antd";
 
-const AddCard = ({ column, cards, setCards, addNewCard }) => {
+const AddCard = ({ column, cards, setCards, addNewCard, projectMembers = [], membershipStatus = "ready", refreshMembers }) => {
     const [adding, setAdding] = useState(false);
     const [messageApi, contextHolder] = message.useMessage();
     const[task_id,setTaskId]=useState(uuidv4())
@@ -21,11 +20,12 @@ const AddCard = ({ column, cards, setCards, addNewCard }) => {
         endDate: null,
     });
     const [dateError, setDateError] = useState("");
-    const users = useFetchUsers();
     const {
         register,
         handleSubmit,
         reset,
+        getValues,
+        setValue,
         formState: { errors },
       } = useForm({
         defaultValues:{
@@ -35,10 +35,21 @@ const AddCard = ({ column, cards, setCards, addNewCard }) => {
             priority: "low",
         }
       })
+
+    useEffect(() => {
+        const assignee = getValues("assignee");
+        if (membershipStatus === "ready" && assignee && !projectMembers.some(member => member._id === assignee)) {
+            setValue("assignee", "");
+        }
+    }, [membershipStatus, projectMembers, getValues, setValue]);
       
     const onSubmit = async (data) => {
         try{
             if (!data.title.trim().length) return;
+            if (data.assignee && (membershipStatus !== "ready" || !projectMembers.some(member => member._id === data.assignee))) {
+                messageApi.error("Please select a valid project member or No assignee.");
+                return;
+            }
             if (
                 startDate?.startDate &&
                 calendarDate(startDate.startDate) < todayInKualaLumpur()
@@ -149,12 +160,20 @@ const AddCard = ({ column, cards, setCards, addNewCard }) => {
                     </select>
                     <select
                         {...register("assignee")}
+                        aria-label="Task assignee"
                         className="select select-bordered select-xs w-full max-w-xs bg-neutral-800 col-span-3">
                             <option value="">No assignee</option>
-                            {users.data.map(user => {
-                                return (<option key={user._id} value={user._id}>{user.name}</option>)
+                            {projectMembers.map(member => {
+                                return (<option key={member._id} value={member._id} disabled={membershipStatus !== "ready"}>{member.name}</option>)
                             })}
                     </select>
+                    {membershipStatus === "loading" && <p role="status" className="col-span-3">Loading project members…</p>}
+                    {membershipStatus === "error" && (
+                        <div role="alert" className="col-span-3">
+                            Could not load project members.{" "}
+                            <button type="button" onClick={refreshMembers}>Retry</button>
+                        </div>
+                    )}
                 <div className="mt-1.5 flex items-center justify-end gap-1.5 col-span-3">
                     <button
                     type="button"
@@ -178,7 +197,8 @@ const AddCard = ({ column, cards, setCards, addNewCard }) => {
             layout
             onClick={() => {
                 setTaskId(uuidv4())
-                setAdding(true) 
+                setAdding(true)
+                refreshMembers?.()
             }}
             className="flex w-full items-center gap-1.5 px-3 py-1.5 text-xs text-neutral-400 transition-colors hover:text-neutral-50"
             >

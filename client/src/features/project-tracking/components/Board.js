@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from "react";
+import React, { useEffect, useMemo, useRef, useState } from "react";
 import Column from "./Column";
 import BurnBarrel from "./BurnBarrel";
 import { useQuery } from '@tanstack/react-query';
@@ -13,8 +13,44 @@ const Board = () => {
     const {projectId} = useParams();
     const { user } = useAuth();
 
-    const projectTitle = useGetProjects()?.data
-        ?.find(project => String(project.projectId) === String(projectId))?.title;
+    const projectsQuery = useGetProjects();
+    const [membershipRequest, setMembershipRequest] = useState({ status: "idle" });
+    const requestId = useRef(0);
+    const currentProject = projectsQuery.data
+        ?.find(project => String(project.projectId) === String(projectId));
+    const projectTitle = currentProject?.title;
+
+    useEffect(() => {
+        requestId.current += 1;
+        setMembershipRequest({ status: "idle" });
+        return () => { requestId.current += 1; };
+    }, [projectId]);
+
+    const refreshMembers = async () => {
+        const id = ++requestId.current;
+        setMembershipRequest({ status: "loading" });
+        try {
+            const result = await projectsQuery.refetch({ cancelRefetch: false });
+            const project = result.data?.find(item => String(item.projectId) === String(projectId));
+            if (result.isError || !Array.isArray(project?.members)) throw new Error("Membership unavailable");
+            if (id === requestId.current) setMembershipRequest({ status: "ready" });
+        } catch {
+            if (id === requestId.current) setMembershipRequest({ status: "error" });
+        }
+    };
+
+    const projectMembers = useMemo(() => {
+        if (!Array.isArray(currentProject?.members)) return [];
+        const seen = new Set();
+        return currentProject.members.reduce((list, member) => {
+            const id = member?.user?._id ?? member?.userId;
+            const name = member?.user?.name;
+            if (!id || !name || seen.has(String(id))) return list;
+            seen.add(String(id));
+            list.push({ _id: String(id), name });
+            return list;
+        }, []);
+    }, [currentProject]);
 
     const getProjectBoard = async () => {
         const response = await apiClient.get(`/projects/tracking/${projectId}`);
@@ -47,6 +83,9 @@ const Board = () => {
                     cards={cards}
                     setCards={setCards}
                     projectId={projectId}
+                    projectMembers={projectMembers}
+                    membershipStatus={membershipRequest.status}
+                    refreshMembers={refreshMembers}
                     user={user}
                 />
                 <Column
@@ -56,6 +95,9 @@ const Board = () => {
                     cards={cards}
                     setCards={setCards}
                     projectId={projectId}
+                    projectMembers={projectMembers}
+                    membershipStatus={membershipRequest.status}
+                    refreshMembers={refreshMembers}
                     user={user}
                 />
                 <Column
@@ -65,6 +107,9 @@ const Board = () => {
                     cards={cards}
                     setCards={setCards}
                     projectId={projectId}
+                    projectMembers={projectMembers}
+                    membershipStatus={membershipRequest.status}
+                    refreshMembers={refreshMembers}
                     user={user}
                 />
                 <Column
@@ -74,6 +119,9 @@ const Board = () => {
                     cards={cards}
                     setCards={setCards}
                     projectId={projectId}
+                    projectMembers={projectMembers}
+                    membershipStatus={membershipRequest.status}
+                    refreshMembers={refreshMembers}
                     user={user}
                 />
                 <BurnBarrel 
