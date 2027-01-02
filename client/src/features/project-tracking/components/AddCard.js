@@ -152,7 +152,6 @@ const AddCard = ({ column, cards, setCards, addNewCard, projectMembers = [], mem
                     <select
                         {...register("assignee")}
                         aria-label="Task assignee"
-                        onFocus={() => refreshMembers?.()}
                         className="select select-bordered select-xs w-full max-w-xs bg-neutral-800 col-span-3">
                             <option value="">No assignee</option>
                             {projectMembers.map(member => {
