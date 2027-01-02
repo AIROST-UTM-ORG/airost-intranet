@@ -28,13 +28,14 @@ describe('CardDetailsModal task updates', () => {
     onTaskUpdate = jest.fn();
   });
 
-  const renderModal = (overrides = {}, members = projectMembers) =>
+  const renderModal = (overrides = {}, members = projectMembers, membershipStatus = 'ready') =>
     render(
       <Provider store={store}>
         <CardDetailsModal
           card={{ ...card, ...overrides }}
           onTaskUpdate={onTaskUpdate}
           projectMembers={members}
+          membershipStatus={membershipStatus}
         />
       </Provider>
     );
@@ -153,5 +154,15 @@ describe('CardDetailsModal task updates', () => {
     expect(screen.getByRole('alert')).toHaveTextContent('Member was removed.');
     expect(screen.getByLabelText('Task assignee')).toHaveValue('user-1');
     expect(screen.getByLabelText('Task assignee')).toBeEnabled();
+  });
+
+  test.each(['loading', 'error'])('allows clearing an assignee while membership is %s', async (status) => {
+    renderModal({}, [...projectMembers, { _id: 'user-3', name: 'Sam Member' }], status);
+    fireEvent.click(screen.getByText('Alex Member'));
+    const select = screen.getByLabelText('Task assignee');
+    expect(Array.from(select.options).find(option => option.value === 'user-3')).toBeDisabled();
+    expect(Array.from(select.options).find(option => option.value === '')).toBeEnabled();
+    await act(async () => fireEvent.change(select, { target: { value: '' } }));
+    expect(onTaskUpdate).toHaveBeenCalledWith('assignee', null);
   });
 });

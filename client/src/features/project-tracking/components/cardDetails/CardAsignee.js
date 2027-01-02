@@ -19,6 +19,10 @@ export default function CardAsignee({ value, displayValue, onTaskUpdate, project
 
   const saveAssignee = async (nextValue) => {
     if (saving.current) return;
+    if (nextValue && (membershipStatus !== "ready" || !projectMembers.some(member => member._id === nextValue))) {
+      setError("Please select a verified project member or Unassigned.");
+      return;
+    }
     saving.current = true;
     setIsSaving(true);
     setError("");
@@ -36,24 +40,13 @@ export default function CardAsignee({ value, displayValue, onTaskUpdate, project
   };
 
   if (isEditing) {
-    if (membershipStatus === "loading" || membershipStatus === "idle") {
-      return (
-        <span role="status" className="loading loading-spinner loading-sm text-neutral-400">
-          <span className="sr-only">Loading project members…</span>
-        </span>
-      );
-    }
-    if (membershipStatus === "error") {
-      return (
-        <div role="alert">
-          <span>Could not load project members.</span>{" "}
-          <button type="button" onClick={refreshMembers}>Retry</button>{" "}
-          <button type="button" onClick={() => setIsEditing(false)}>Cancel</button>
-        </div>
-      );
-    }
     return (
-      <div className="flex flex-col gap-1">
+      <div className="flex flex-col gap-1" onBlur={(event) => {
+        if (!event.currentTarget.contains(event.relatedTarget) && !saving.current) {
+          setError("");
+          setIsEditing(false);
+        }
+      }}>
       <select
         aria-label="Task assignee"
         disabled={isSaving}
@@ -65,12 +58,6 @@ export default function CardAsignee({ value, displayValue, onTaskUpdate, project
         onChange={(event) => {
           saveAssignee(event.target.value);
         }}
-        onBlur={() => {
-          if (!saving.current) {
-            setError("");
-            setIsEditing(false);
-          }
-        }}
         onKeyDown={(event) => {
           if (event.key === "Escape" && !saving.current) {
             setError("");
@@ -79,15 +66,28 @@ export default function CardAsignee({ value, displayValue, onTaskUpdate, project
         }}
       >
         {hasUnknownAssignee && (
-          <option value="__current_assignee__" disabled>Current assignee (outside project)</option>
+          <option value="__current_assignee__" disabled>
+            {membershipStatus === "ready" ? "Current assignee (outside project)" : "Current assignee"}
+          </option>
         )}
         <option value="">Unassigned</option>
         {projectMembers.map((member) => (
-          <option key={member._id} value={member._id}>
+          <option key={member._id} value={member._id} disabled={membershipStatus !== "ready"}>
             {member.name}
           </option>
         ))}
       </select>
+      {(membershipStatus === "loading" || membershipStatus === "idle") && (
+        <span role="status" className="loading loading-spinner loading-sm text-neutral-400">
+          <span className="sr-only">Loading project members…</span>
+        </span>
+      )}
+      {membershipStatus === "error" && (
+        <div role="alert" className="text-xs text-red-400">
+          Could not load project members.{" "}
+          <button type="button" onClick={refreshMembers}>Retry</button>
+        </div>
+      )}
       {isSaving && (
         <span role="status" className="loading loading-spinner loading-sm text-neutral-400">
           <span className="sr-only">Saving assignee…</span>

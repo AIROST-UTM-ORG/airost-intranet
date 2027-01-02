@@ -37,8 +37,8 @@ const AddCard = ({ column, cards, setCards, addNewCard, projectMembers = [], mem
     const onSubmit = async (data) => {
         try{
             if (!data.title.trim().length) return;
-            if (membershipStatus !== "ready" || (data.assignee && !projectMembers.some(member => member._id === data.assignee))) {
-                messageApi.error("Project membership must be loaded before assigning a task.");
+            if (data.assignee && (membershipStatus !== "ready" || !projectMembers.some(member => member._id === data.assignee))) {
+                messageApi.error("Please select a valid project member or No assignee.");
                 return;
             }
             if (
@@ -152,12 +152,11 @@ const AddCard = ({ column, cards, setCards, addNewCard, projectMembers = [], mem
                     <select
                         {...register("assignee")}
                         aria-label="Task assignee"
-                        disabled={membershipStatus === "error" || membershipStatus === "idle"}
                         onFocus={() => refreshMembers?.()}
                         className="select select-bordered select-xs w-full max-w-xs bg-neutral-800 col-span-3">
-                            <option value="" disabled={membershipStatus === "loading"}>No assignee</option>
+                            <option value="">No assignee</option>
                             {projectMembers.map(member => {
-                                return (<option key={member._id} value={member._id} disabled={membershipStatus === "loading"}>{member.name}</option>)
+                                return (<option key={member._id} value={member._id} disabled={membershipStatus !== "ready"}>{member.name}</option>)
                             })}
                     </select>
                     {membershipStatus === "loading" && <p role="status" className="col-span-3">Loading project members…</p>}
@@ -177,7 +176,6 @@ const AddCard = ({ column, cards, setCards, addNewCard, projectMembers = [], mem
                     </button>
                     <button
                     type="submit"
-                    disabled={membershipStatus !== "ready"}
                     className="btn btn-xs"
                     >
                     <span>Add</span>

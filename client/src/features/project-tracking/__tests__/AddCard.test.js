@@ -70,6 +70,21 @@ describe('AddCard assignee selection', () => {
     });
   });
 
+  test.each(['loading', 'error'])('creates an unassigned task while membership is %s', async (status) => {
+    const addNewCard = jest.fn().mockResolvedValue(undefined);
+    render(
+      <AddCard column="todo" cards={[]} setCards={jest.fn()} addNewCard={addNewCard}
+        projectMembers={projectMembers} membershipStatus={status} />
+    );
+    fireEvent.click(screen.getByText('Add card'));
+    const select = screen.getByLabelText('Task assignee');
+    expect(Array.from(select.options).find(option => option.value === 'user-1')).toBeDisabled();
+    fireEvent.change(screen.getByPlaceholderText('Add new task...'), { target: { value: 'Unassigned task' } });
+    fireEvent.click(screen.getByText('Add'));
+    await waitFor(() => expect(addNewCard).toHaveBeenCalledTimes(1));
+    expect(addNewCard.mock.calls[0][0][0].assignee).toBeNull();
+  });
+
   test('creates a task assigned to a project member', async () => {
     const addNewCard = jest.fn().mockResolvedValue(undefined);
     const setCards = jest.fn();
