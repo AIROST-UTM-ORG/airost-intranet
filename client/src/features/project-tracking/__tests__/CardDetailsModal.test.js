@@ -114,6 +114,8 @@ describe('CardDetailsModal task updates', () => {
       target: { value: '2020-01-01' },
     }));
     expect(onTaskUpdate).toHaveBeenCalledWith('startDate', '2020-01-01');
+  });
+
   test('lists only project members and Unassigned in the assignee dropdown', () => {
     renderModal({ assignee: null, assigneeDisplay: '' });
     fireEvent.click(screen.getByText('Unassigned'));
