@@ -32,8 +32,11 @@ test("highlights dates due today and overdue in Kuala Lumpur time", () => {
   expect(screen.getByText("Due today")).toHaveClass("truncate");
   expect(screen.getByText("Due today").parentElement).toHaveClass("text-amber-400");
   rerender(<CardDateBadge startDate="2026-12-24" dueDate="2026-12-25" />);
-  expect(screen.getByText("Due 25 Dec").parentElement).toHaveClass("text-red-400");
-  expect(screen.getByText(/Due: Friday, 25 December 2026/)).toBeInTheDocument();
+  const overdue = screen.getByText("Overdue: 25 Dec");
+  expect(overdue.parentElement).toHaveClass("text-red-400");
+  expect(overdue.closest('[tabindex="0"]')).toHaveAccessibleDescription(
+    expect.stringContaining("Overdue: Friday, 25 December 2026")
+  );
 });
 
 test("keeps completed tasks neutral after their due date", () => {

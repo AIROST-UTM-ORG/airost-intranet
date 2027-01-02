@@ -14,7 +14,7 @@ const CardDateBadge = ({ startDate, dueDate, today = todayInKualaLumpur(), compl
   if (dueState === "today") {
     label = "Due today";
   } else if (dueState === "overdue") {
-    label = `Due ${formatDay(due, "d MMM")}`;
+    label = `Overdue: ${formatDay(due, "d MMM")}`;
   } else if (start && due) {
     if (start === due) {
       label = formatDay(start, "d MMM yyyy");
@@ -30,7 +30,7 @@ const CardDateBadge = ({ startDate, dueDate, today = todayInKualaLumpur(), compl
 
   const fullDates = [
     start && `Start: ${formatDay(start, "EEEE, d MMMM yyyy")}`,
-    due && `Due: ${formatDay(due, "EEEE, d MMMM yyyy")}`,
+    due && `${dueState === "overdue" ? "Overdue" : "Due"}: ${formatDay(due, "EEEE, d MMMM yyyy")}`,
   ].filter(Boolean).join("; ");
 
   return (
