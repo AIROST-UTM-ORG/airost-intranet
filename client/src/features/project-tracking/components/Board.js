@@ -33,17 +33,16 @@ const Board = () => {
             const result = await projectsQuery.refetch({ cancelRefetch: false });
             const project = result.data?.find(item => String(item.projectId) === String(projectId));
             if (result.isError || !Array.isArray(project?.members)) throw new Error("Membership unavailable");
-            if (id === requestId.current) setMembershipRequest({ status: "ready", project });
+            if (id === requestId.current) setMembershipRequest({ status: "ready" });
         } catch {
             if (id === requestId.current) setMembershipRequest({ status: "error" });
         }
     };
 
-    const membersProject = membershipRequest.status === "ready" ? membershipRequest.project : currentProject;
     const projectMembers = useMemo(() => {
-        if (!Array.isArray(membersProject?.members)) return [];
+        if (!Array.isArray(currentProject?.members)) return [];
         const seen = new Set();
-        return membersProject.members.reduce((list, member) => {
+        return currentProject.members.reduce((list, member) => {
             const id = member?.user?._id ?? member?.userId;
             const name = member?.user?.name;
             if (!id || !name || seen.has(String(id))) return list;
@@ -51,7 +50,7 @@ const Board = () => {
             list.push({ _id: String(id), name });
             return list;
         }, []);
-    }, [membersProject]);
+    }, [currentProject]);
 
     const getProjectBoard = async () => {
         const response = await apiClient.get(`/projects/tracking/${projectId}`);

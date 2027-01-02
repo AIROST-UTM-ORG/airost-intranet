@@ -1,5 +1,5 @@
 import React from 'react';
-import { fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { MemoryRouter, Route, Routes } from 'react-router-dom';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import apiClient from '../../../shared/api/client';
@@ -52,6 +52,9 @@ test('refreshes membership on opening and allows retry after failure without sho
   resolveRefresh({ data: [project(['Alice'])] });
   expect(await screen.findByText('Alice')).toBeInTheDocument();
   expect(screen.queryByText('Bob')).not.toBeInTheDocument();
+
+  act(() => client.setQueryData(['projects'], [project(['Alice', 'Charlie'])]));
+  expect(await screen.findByText('Charlie')).toBeInTheDocument();
 
   fireEvent.click(screen.getByText('Open assignees'));
   await waitFor(() => expect(screen.getByTestId('membership-status')).toHaveTextContent('error'));
