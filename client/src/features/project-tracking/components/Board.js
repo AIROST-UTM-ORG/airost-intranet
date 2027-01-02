@@ -7,11 +7,25 @@ import { useParams } from "react-router-dom";
 import useAuth from "../../../hooks/useAuth";
 import useGetProjects from "../../projects/hooks/useGetProjects";
 import apiClient from "../../../shared/api/client";
+import { todayInKualaLumpur } from "./calendarDate";
 
 const Board = () => {
     const [cards, setCards] = useState([]);
+    const [today, setToday] = useState(todayInKualaLumpur);
     const {projectId} = useParams();
     const { user } = useAuth();
+
+    useEffect(() => {
+        const refreshToday = () => setToday(todayInKualaLumpur());
+        const interval = window.setInterval(refreshToday, 60_000);
+        window.addEventListener("focus", refreshToday);
+        document.addEventListener("visibilitychange", refreshToday);
+        return () => {
+            window.clearInterval(interval);
+            window.removeEventListener("focus", refreshToday);
+            document.removeEventListener("visibilitychange", refreshToday);
+        };
+    }, []);
 
     const projectTitle = useGetProjects()?.data
         ?.find(project => String(project.projectId) === String(projectId))?.title;
@@ -43,6 +57,7 @@ const Board = () => {
                 <Column
                     title="Backlog"
                     column="backlog"
+                    today={today}
                     headingColor="text-neutral-500"
                     cards={cards}
                     setCards={setCards}
@@ -52,6 +67,7 @@ const Board = () => {
                 <Column
                     title="TODO"
                     column="todo"
+                    today={today}
                     headingColor="text-yellow-200"
                     cards={cards}
                     setCards={setCards}
@@ -61,6 +77,7 @@ const Board = () => {
                 <Column
                     title="In progress"
                     column="doing"
+                    today={today}
                     headingColor="text-blue-200"
                     cards={cards}
                     setCards={setCards}
@@ -70,6 +87,7 @@ const Board = () => {
                 <Column
                     title="Done"
                     column="done"
+                    today={today}
                     headingColor="text-emerald-200"
                     cards={cards}
                     setCards={setCards}

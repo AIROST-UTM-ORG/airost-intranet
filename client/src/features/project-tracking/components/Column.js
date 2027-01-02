@@ -4,7 +4,7 @@ import DropIndicator from "./DropIndicator";
 import AddCard from "./AddCard";
 import usePBMCreate from "../hooks/usePBMCreate";
 import usePBMRefresh from "../hooks/usePBMRefresh";
-const Column = ({ title, headingColor, cards, column, setCards, projectId, user }) => {
+const Column = ({ title, headingColor, cards, column, setCards, projectId, user, today }) => {
     const [active, setActive] = useState(false);
     const createCard = usePBMCreate({projectId});
     const projectBoardMutation = usePBMRefresh({projectId, cards});
@@ -128,7 +128,7 @@ const Column = ({ title, headingColor, cards, column, setCards, projectId, user 
                 }`}
             >
                 {filteredCards.map((c) => {
-                return <Card key={c._id} card={c} handleDragStart={handleDragStart} projectId={projectId}/>;
+                return <Card key={c._id} card={c} handleDragStart={handleDragStart} projectId={projectId} today={today}/>;
                 })}
                 <DropIndicator beforeId={null} column={column} />
                 <AddCard 

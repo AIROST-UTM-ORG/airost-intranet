@@ -1,5 +1,5 @@
 import React from 'react';
-import { render, screen, waitFor, fireEvent } from '@testing-library/react';
+import { act, render, screen, waitFor, fireEvent } from '@testing-library/react';
 import { MemoryRouter, Route, Routes, Link } from 'react-router-dom';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import apiClient from '../../../shared/api/client';
@@ -18,10 +18,10 @@ jest.mock('../../projects/hooks/useGetProjects', () => () => ({
 }));
 
 jest.mock('../components/Column', () => {
-  return function MockColumn({ title, column, cards }) {
+  return function MockColumn({ title, column, cards, today }) {
     const columnCards = cards.filter((c) => c.column === column);
     return (
-      <div data-testid={`column-${column}`}>
+      <div data-testid={`column-${column}`} data-today={today}>
         {title}: {columnCards.length} cards
         <ul>
           {columnCards.map((c) => (
@@ -75,6 +75,18 @@ describe('Board component', () => {
       </AuthContext.Provider>
     );
   };
+
+  test('refreshes the calendar day while the board remains open', () => {
+    jest.useFakeTimers();
+    jest.setSystemTime(new Date('2026-12-26T15:59:30Z'));
+    apiClient.get.mockReturnValueOnce(new Promise(() => {}));
+    const { unmount } = renderBoard();
+    expect(screen.getByTestId('column-todo')).toHaveAttribute('data-today', '2026-12-26');
+    act(() => jest.advanceTimersByTime(60_000));
+    expect(screen.getByTestId('column-todo')).toHaveAttribute('data-today', '2026-12-27');
+    unmount();
+    jest.useRealTimers();
+  });
 
   test('scopes queryKey to ["projectBoard", projectId] and renders fetched cards via useEffect', async () => {
     const mockTasks = [
