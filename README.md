@@ -13,6 +13,8 @@ The system consists of three components:
 Architecture contracts and specifications are located in `docs/architecture/`:
 
 - [Database schema](docs/architecture/database_schema.md) for data models and collections.
+- [Frontend design guidelines](docs/architecture/frontend-design.md) for frontend architecture, libraries, and component conventions.
+- [UI design system](docs/architecture/ui-design.md) for visual tokens, layout shell, styling, UI states, and accessibility rules.
 - [Technology stack](docs/architecture/techstack.md) for frontend, backend, and infrastructure specifications.
 - [Feature specifications](docs/architecture/features.md) for feature scope and implementation roadmap.
 
