@@ -144,13 +144,24 @@ const validateProjectMembers = (members) => {
   });
 };
 
+const parseProjectVersion = (value) => {
+  if (
+    typeof value !== "number" ||
+    !Number.isSafeInteger(value) ||
+    value < 0
+  )
+    invalid("Project version must be a non-negative integer.");
+  return value;
+};
+
 const validateUpdateProjectSetup = (req) => {
   const body = req.body;
   if (!body || typeof body !== "object" || Array.isArray(body))
     invalid("Request body must be an object.");
-  const allowed = new Set(["title", "description", "lead", "members"]);
+  const allowed = new Set(["title", "description", "lead", "members", "version"]);
   if (Object.keys(body).some((field) => !allowed.has(field)))
     invalid("Project setup contains unsupported fields.");
+  const version = parseProjectVersion(body.version);
   if (
     body.title === undefined &&
     body.description === undefined &&
@@ -175,6 +186,7 @@ const validateUpdateProjectSetup = (req) => {
   return {
     sanitizedData: {
       projectId: parseProjectId(req.params.projectId),
+      version,
       ...(body.title !== undefined ? { title: body.title.trim() } : {}),
       ...(body.description !== undefined
         ? { description: body.description }

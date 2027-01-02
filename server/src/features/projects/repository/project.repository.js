@@ -108,8 +108,28 @@ const updateProjectByProjectId = (projectId, fields, session) =>
     { $set: fields },
     { new: true, runValidators: true, session },
   );
+const projectVersionFilter = (expectedVersion) =>
+  expectedVersion === 0
+    ? { $or: [{ version: 0 }, { version: { $exists: false } }] }
+    : { version: expectedVersion };
+const updateProjectSetupWithVersion = (
+  projectId,
+  fields,
+  expectedVersion,
+  session,
+) =>
+  Project.findOneAndUpdate(
+    { projectId, ...projectVersionFilter(expectedVersion) },
+    {
+      ...(Object.keys(fields).length ? { $set: fields } : {}),
+      $inc: { version: 1, __v: 1 },
+    },
+    { new: true, runValidators: true, session },
+  );
 const bumpProjectVersion = (projectId, session) =>
   Project.updateOne({ projectId }, { $inc: { __v: 1 } }, { session });
+const incrementProjectSetupVersion = (projectId, session) =>
+  Project.updateOne({ projectId }, { $inc: { version: 1 } }, { session });
 const findAssignedTask = async (
   projectId,
   userId,
@@ -180,7 +200,9 @@ module.exports = {
   deleteProjectByProjectId,
   findProjectByProjectId,
   updateProjectByProjectId,
+  updateProjectSetupWithVersion,
   bumpProjectVersion,
+  incrementProjectSetupVersion,
   findAssignedTask,
   findAllBoards,
   findBoard,

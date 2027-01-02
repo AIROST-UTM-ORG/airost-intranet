@@ -5,6 +5,16 @@ import CloseConfirmationModal from "../../../shared/components/Dialog/CloseConfi
 import ProjectMembersFieldset from "./ProjectMembersFieldset";
 import useProjectTaskAssignments from "../hooks/useProjectTaskAssignments";
 
+const getNonLeadMembers = (project) =>
+  (project?.members || [])
+    .filter((member) => member.role !== "lead")
+    .map(({ userId, role }) => ({ userId: String(userId), role }));
+
+const getLeadId = (project) => {
+  const leadMembership = project?.members?.find((member) => member.role === "lead");
+  return String(project?.leadId || leadMembership?.userId || "");
+};
+
 const ProjectSetupModal = ({
   project,
   users,
@@ -12,26 +22,30 @@ const ProjectSetupModal = ({
   onClose,
   onSubmit,
   submitError,
+  isConflict = false,
+  onReloadProject,
   memberSectionLabel = "Select project members",
 }) => {
-  const leadMembership = project?.members?.find((member) => member.role === "lead");
+  const [initialLeadId, setInitialLeadId] = useState(() => getLeadId(project));
+  const [loadedVersion, setLoadedVersion] = useState(() =>
+    project ? (project.version ?? 0) : null,
+  );
   const { register, handleSubmit, reset, watch, formState: { errors, isDirty } } = useForm({
     defaultValues: {
       title: project?.title || "",
       description: project?.description || "",
-      lead: String(project?.leadId || leadMembership?.userId || ""),
+      lead: getLeadId(project),
     },
   });
   const initialMembersRef = useRef(null);
-  const initialLeadId = String(project?.leadId || leadMembership?.userId || "");
   if (initialMembersRef.current === null) {
-    initialMembersRef.current = (project?.members || [])
-      .filter((member) => member.role !== "lead")
-      .map(({ userId, role }) => ({ userId: String(userId), role }));
+    initialMembersRef.current = getNonLeadMembers(project);
   }
   const [selectedMembers, setSelectedMembers] = useState(() => initialMembersRef.current);
   const [showDiscardConfirmation, setShowDiscardConfirmation] = useState(false);
   const [outgoingLeadTaskError, setOutgoingLeadTaskError] = useState("");
+  const [isReloading, setIsReloading] = useState(false);
+  const [reloadError, setReloadError] = useState("");
   const [taskAssignmentsUnavailable, setTaskAssignmentsUnavailable] = useState(Boolean(project));
   const availableUsers = Array.isArray(users.data) ? users.data : users.data?.data || [];
   const projectLeadId = watch("lead");
@@ -56,6 +70,7 @@ const ProjectSetupModal = ({
   const submittedMembers = selectedMembers.filter(({ userId }) => userId !== projectLeadId);
 
   const submitProjectSetup = (data) => {
+    if (isConflict || isReloading) return;
     const outgoingLeadIsSelectedMember = selectedMembers.some(({ userId }) => userId === initialLeadId);
     const outgoingLeadTaskCount = taskCountByMember.get(initialLeadId) || 0;
     const outgoingLeadHasAssignedTasks = project
@@ -74,11 +89,51 @@ const ProjectSetupModal = ({
     }
 
     setOutgoingLeadTaskError("");
-    onSubmit({ ...data, title: data.title.trim(), members: submittedMembers });
+    setReloadError("");
+    onSubmit({
+      ...data,
+      title: data.title.trim(),
+      members: submittedMembers,
+      ...(project ? { version: loadedVersion } : {}),
+    });
+  };
+
+  const handleReloadLatestProject = async () => {
+    if (!onReloadProject || isReloading) return;
+    setIsReloading(true);
+    setReloadError("");
+    try {
+      const freshProject = await onReloadProject();
+      if (!freshProject) {
+        setReloadError("This project could no longer be found. Close this dialog to return to the projects list.");
+        return;
+      }
+      const nextLeadId = getLeadId(freshProject);
+      const nextMembers = getNonLeadMembers(freshProject);
+      initialMembersRef.current = nextMembers;
+      setInitialLeadId(nextLeadId);
+      setSelectedMembers(nextMembers);
+      setLoadedVersion(freshProject.version ?? 0);
+      setOutgoingLeadTaskError("");
+      reset({
+        title: freshProject.title || "",
+        description: freshProject.description || "",
+        lead: nextLeadId,
+      });
+      if (typeof taskBoardQuery.refetch === "function") {
+        taskBoardQuery.refetch();
+      }
+    } catch (error) {
+      setReloadError(
+        error?.normalizedMessage || "Failed to reload the latest project details. Please try again.",
+      );
+    } finally {
+      setIsReloading(false);
+    }
   };
 
   const requestClose = () => {
-    if (isSaving) return;
+    if (isSaving || isReloading) return;
     if (isDirty || membersAreDirty) {
       setShowDiscardConfirmation(true);
       return;
@@ -172,13 +227,39 @@ const ProjectSetupModal = ({
             projectLeadId={projectLeadId}
             memberSectionLabel={memberSectionLabel}
           />
-          {submitError && (
+          {isConflict && (
+            <div className="alert alert-warning flex flex-col items-start gap-2 text-sm" role="alert">
+              <p>
+                {submitError || "This project was modified by another administrator. Reload the latest project details before saving again."}
+              </p>
+              {onReloadProject && (
+                <button
+                  type="button"
+                  className="btn btn-sm btn-outline"
+                  onClick={handleReloadLatestProject}
+                  disabled={isReloading}
+                >
+                  {isReloading ? "Reloading..." : "Reload latest project"}
+                </button>
+              )}
+            </div>
+          )}
+          {!isConflict && submitError && (
             <div className="rounded-lg border border-red-200 bg-red-50 p-3 text-sm text-red-800" role="alert">
               {submitError}
             </div>
           )}
+          {reloadError && (
+            <div className="alert alert-error text-sm" role="alert">
+              {reloadError}
+            </div>
+          )}
           <div>
-            <button className="btn btn-neutral text-sm" type="submit" disabled={isSaving || users.isLoading || users.isError || taskAssignmentsUnavailable}>
+            <button
+              className="btn btn-neutral text-sm"
+              type="submit"
+              disabled={isSaving || isReloading || isConflict || users.isLoading || users.isError || taskAssignmentsUnavailable}
+            >
               {isSaving ? (project ? "Saving..." : "Creating...") : (project ? "Save changes" : "Submit")}
             </button>
           </div>

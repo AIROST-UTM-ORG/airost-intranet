@@ -78,9 +78,29 @@ describe('project request validation', () => {
   test('reads projectId from route params for project setup updates', () => {
     const result = validateUpdateProjectSetup({
       params: { projectId: '15' },
-      body: { title: '  Updated Title  ' },
+      body: { title: '  Updated Title  ', version: 2 },
     });
-    expect(result.sanitizedData).toEqual({ projectId: 15, title: 'Updated Title' });
+    expect(result.sanitizedData).toEqual({ projectId: 15, version: 2, title: 'Updated Title' });
+  });
+
+  test('validates project setup version as a required non-negative integer', () => {
+    const result = validateUpdateProjectSetup({
+      params: { projectId: '7' },
+      body: { title: '  Updated Project  ', version: 0 },
+    });
+
+    expect(result.sanitizedData).toEqual({
+      projectId: 7,
+      version: 0,
+      title: 'Updated Project',
+    });
+
+    for (const invalidVersion of [undefined, null, -1, 1.5, '0', NaN, Number.MAX_SAFE_INTEGER + 1]) {
+      expect(() => validateUpdateProjectSetup({
+        params: { projectId: '7' },
+        body: { title: 'Updated Project', version: invalidVersion },
+      })).toThrow(AppError);
+    }
   });
 
   test('supports canonical route projectId on board mutations and rejects body mismatches', () => {

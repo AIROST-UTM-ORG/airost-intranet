@@ -18,8 +18,19 @@ export const updateProjectSetup = (projectId, project) =>
   apiRequest({
     method: "PUT",
     url: `/projects/${projectId}/setup`,
-    data: normalizeProjectPayload(project),
+    data: {
+      ...normalizeProjectPayload(project),
+      version: project.version,
+    },
   });
+
+export const isProjectSetupConflictError = (error) => {
+  if (!error) return false;
+  const code = error.code ?? error.response?.data?.error?.code;
+  if (code === "PROJECT_SETUP_CONFLICT") return true;
+  const status = error.status ?? error.response?.status;
+  return status === 409 && code !== "MEMBER_HAS_ASSIGNED_TASKS";
+};
 
 export const deleteProject = (projectId) =>
   apiRequest({ method: "DELETE", url: `/projects/${projectId}` });
