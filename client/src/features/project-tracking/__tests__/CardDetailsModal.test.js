@@ -124,13 +124,16 @@ describe('CardDetailsModal task updates', () => {
     expect(options).toEqual(['Unassigned', 'Alex Member']);
   });
 
-  test('keeps non-member display name read-only without exposing them as an option', () => {
+  test('allows clearing an existing non-member assignment without offering it for selection', () => {
     renderModal({ assignee: 'user-2', assigneeDisplay: 'Outside Member' });
     fireEvent.click(screen.getByText('Outside Member'));
 
     const select = screen.getByLabelText('Task assignee');
     const options = Array.from(select.options).map((option) => option.textContent);
-    expect(select.value).toBe('');
-    expect(options).toEqual(['Unassigned', 'Alex Member']);
+    expect(select.value).toBe('__current_assignee__');
+    expect(options).toEqual(['Current assignee (outside project)', 'Unassigned', 'Alex Member']);
+    expect(select.selectedOptions[0].disabled).toBe(true);
+    fireEvent.change(select, { target: { value: '' } });
+    expect(onTaskUpdate).toHaveBeenCalledWith('assignee', null);
   });
 });

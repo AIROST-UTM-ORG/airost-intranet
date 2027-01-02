@@ -6,6 +6,8 @@ export default function CardAsignee({ value, displayValue, onTaskUpdate, project
   const [assigneeValue, setAssigneeValue] = useState(value ?? "");
   const [isEditing, setIsEditing] = useState(false);
   const users = useFetchUsers();
+  const hasUnknownAssignee = Boolean(assigneeValue && assigneeValue !== "no_assignee" &&
+    !projectMembers.some((member) => member._id === assigneeValue));
 
   useEffect(() => setAssigneeValue(value ?? ""), [value]);
 
@@ -15,10 +17,8 @@ export default function CardAsignee({ value, displayValue, onTaskUpdate, project
         aria-label="Task assignee"
         className="select select-bordered select-xs w-full max-w-xs bg-neutral-800 col-span-3"
         value={
-          assigneeValue === "no_assignee" ||
-          !projectMembers.some((member) => member._id === assigneeValue)
-            ? ""
-            : assigneeValue
+          hasUnknownAssignee ? "__current_assignee__" :
+            assigneeValue === "no_assignee" ? "" : assigneeValue
         }
         onChange={(event) => {
           const nextValue = event.target.value;
@@ -31,6 +31,9 @@ export default function CardAsignee({ value, displayValue, onTaskUpdate, project
           if (event.key === "Escape") setIsEditing(false);
         }}
       >
+        {hasUnknownAssignee && (
+          <option value="__current_assignee__" disabled>Current assignee (outside project)</option>
+        )}
         <option value="">Unassigned</option>
         {projectMembers.map((member) => (
           <option key={member._id} value={member._id}>
